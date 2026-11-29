@@ -712,7 +712,6 @@ const SR=48000;
 let piper=null;
 async function voceInit(cb){
   if(TEST) return;
-  if(S().provVoce==='puter'){ await incarcaPuter(); return; }
   try{ if(!piper) piper = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm'); }
   catch(e){ throw new Error('Mihai (Piper): nu s-a încărcat biblioteca — '+e.message); }
   let stoc=[]; try{ stoc = await piper.stored(); }catch(e){}
@@ -729,7 +728,7 @@ async function vocePropozitie(text){
     let audio; try{ audio=await puter.ai.txt2speech(text,{provider:'elevenlabs',model:'eleven_multilingual_v2'}); }catch(e){ audio=await puter.ai.txt2speech(text,'ro-RO'); }
     const ab=await (await fetch(audio.src)).arrayBuffer(); return decodeaza(ab);
   }
-  const wav = await piper.predict({text, voiceId:'ro_RO-mihai-medium'});
+  let wav; try{ wav = await piper.predict({text, voiceId:'ro_RO-mihai-medium'}); }catch(e){ throw new Error('Mihai (Piper): browserul n-a putut rula vocea ('+((e&&(e.message||e.name))||String(e)||'fără detalii')+')'); }
   return decodeaza(await wav.arrayBuffer());
 }
 function taieLiniste(buf){ // scoate liniștea de la capete (păstrează 40ms)
@@ -841,7 +840,7 @@ async function voceMihaiToate(P, cb){
 async function genereazaVocea(P){
   const s=P.setari; const cb=(f,t)=>progresPas('voce',f,t);
   let ord = s.provVoce==='gemini'? ['gemini','piper'] : s.provVoce==='piper'? ['piper','gemini'] : s.provVoce==='puter'? ['puter','gemini'] : (s.geminiKey? ['gemini','piper'] : ['piper']);
-  if(IOS){ ord=ord.filter(v=>v!=='piper'); if(!ord.includes('puter')) ord.push('puter'); } // pe iPhone, Piper (63 MB) umple memoria; rezerva e Puter
+  if(IOS) ord=ord.filter(v=>v!=='piper'); if(!ord.includes('puter')) ord.push('puter'); // pe iPhone, Piper (63 MB) umple memoria; rezerva e Puter
   const lista=ord.filter(v=>v!=='gemini'||s.geminiKey); let erori=[];
   if(!lista.length) throw new Error('Pe iPhone vocea merge doar cu Gemini: pune cheia gratuită în Setări (aistudio.google.com/apikey).');
   for(const v of lista){
@@ -850,7 +849,7 @@ async function genereazaVocea(P){
       if(v==='gemini') await voceGeminiToate(P,cb); else if(v==='puter') await vocePuterToate(P,cb); else await voceMihaiToate(P,cb);
       pas('voce', erori.length?'warn':'ok', `${v==='gemini'?'Gemini':v==='puter'?'Puter (ElevenLabs)':'Mihai'} · ${P.scene.reduce((a,x)=>a+x.voce.durata,0).toFixed(1)}s de narațiune`+(erori.length?` (prima variantă n-a mers: ${erori[0]})`:''));
       P.vocea=v; return;
-    }catch(e){ log('voce fail',v,e.message); erori.push(e.message); }
+    }catch(e){ const m=(e&&(e.message||e.name))||String(e)||'eroare necunoscută'; const t=/^(Vocea|Mihai|Puter)/.test(m)? m : (v==='puter'?'Puter: ':v==='piper'?'Mihai (Piper): ':'Vocea Gemini: ')+m; log('voce fail',v,t); erori.push(t); }
   }
   throw new Error(erori.join(' | ')+(s.geminiKey?'':' — pune o cheie Gemini gratuită în Setări pentru vocea Gemini'));
 }
