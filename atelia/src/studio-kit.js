@@ -177,6 +177,7 @@ function stDim(x, x1, y1, x2, y2, txt, off, k) {
 function stChip() {
  const c = $('#trialChip'); if (!c) return; const id = LS.get('atelia.domain') || 'mob', d = DOMAINS.find(x => x.id === id) || DOMAINS[0];
  const left = typeof trialLeft === 'function' ? trialLeft() : 0;
+ if (typeof planActive === 'function' && planActive()) { c.textContent = `${d.ic} ${d.n} · ${planName()} ✓`; return; }
  c.textContent = `${d.ic} ${d.n} · ${left > 0 ? WL(`test gratuit: ${left} ${left === 1 ? 'zi' : 'zile'}`, `free trial: ${left} ${left === 1 ? 'day' : 'days'}`) : WL('testul s-a încheiat', 'trial ended')}`;
 }
 const ROLE_DOMAIN = {mobila: 'mob', arhitect: 'arh', designer: 'int', constructor: 'ren', client: 'int'};
