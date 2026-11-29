@@ -56,7 +56,7 @@ NEW_WELCOME = r'''const DOMAINS=[
  {id:'ext',ic:'🌿',n:'Amenajări exterioare',d:'Terase, pergole, garduri, foișoare'},
  {id:'com',ic:'🏬',n:'Mobilier comercial',d:'Magazine, baruri, recepții, standuri'},
  {id:'met',ic:'⚙️',n:'Confecții metalice',d:'Scări, balustrade, porți'}];
-const TRIAL_DAYS=7;
+const TRIAL_DAYS=14;
 function trialLeft(){let t=+LS.get('atelia.trialStart');if(!t){t=Date.now();LS.set('atelia.trialStart',String(t));}
  return Math.max(0,TRIAL_DAYS-Math.floor((Date.now()-t)/864e5));}
 function trialChip(){const left=trialLeft();let c=$('#trialChip');
@@ -66,7 +66,7 @@ function openDomains(){
  modalState={domains:1};const left=trialLeft();
  openModal(`${mhead('Alege domeniul','Același motor 3D — proiectare, ofertă și producție')}
  <div class="dgrid">${DOMAINS.map(x=>`<button class="dcard${x.on?' on':''}" data-d="${x.id}"><span class="dic">${x.ic}</span><b>${x.n}</b><small>${x.d}</small>${x.on?'<em>Activ</em>':'<em class="soon">În curând</em>'}</button>`).join('')}</div>
- <div class="trialbox">${left>0?`Ai <b>${left} ${left===1?'zi':'zile'}</b> de test gratuit, cu toate funcțiile.`:'Perioada de test s-a încheiat. Abonamentele vin în curând.'}<br><small>Personal ~5 €/lună · Firmă ~39 €/lună (oferte, debitare, CNC, logo propriu)</small></div>`);
+ <div class="trialbox">${left>0?`Ai <b>${left} ${left===1?'zi':'zile'}</b> de test gratuit, cu toate funcțiile.`:'Perioada de test s-a încheiat. Continui gratuit sau treci pe Pro.'}<br><small>După test: varianta gratuită rămâne · Pro 29 €/lună · Atelier 59 €/lună (CNC, logo, echipă) · lansare: 19 €/lună pentru primii 100</small></div>`);
  $$('.dcard').forEach(b=>b.onclick=()=>{const d=DOMAINS.find(x=>x.id===b.dataset.d);
   if(d.on){LS.set('atelia.welcome','1');closeModal(true);if(LS.get('atelia.help')!=='2')setTimeout(openHelp,400);}
   else toast(`${d.n} — modul în lucru, vine în curând`);});
@@ -196,8 +196,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #prodOv .sub{color:var(--mut);font-size:13px;margin-bottom:12px}`;document.head.appendChild(st);})();
 '''
 # append legal footer to the domains modal
-must("<small>Personal ~5 €/lună · Firmă ~39 €/lună (oferte, debitare, CNC, logo propriu)</small></div>`);",
-     "<small>Personal ~5 €/lună · Firmă ~39 €/lună (oferte, debitare, CNC, logo propriu)</small></div>${LEGAL_LINKS}`);", count=1)
+must("<small>După test: varianta gratuită rămâne · Pro 29 €/lună · Atelier 59 €/lună (CNC, logo, echipă) · lansare: 19 €/lună pentru primii 100</small></div>`);",
+     "<small>După test: varianta gratuită rămâne · Pro 29 €/lună · Atelier 59 €/lună (CNC, logo, echipă) · lansare: 19 €/lună pentru primii 100</small></div>${LEGAL_LINKS}`);", count=1)
 must("setTimeout(()=>{$('#splash').classList.add('off');startFlow();},700);",
      LEGAL + "\nsetTimeout(()=>{$('#splash').classList.add('off');startFlow();},700);", count=1)
 
