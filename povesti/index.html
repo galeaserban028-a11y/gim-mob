@@ -799,16 +799,36 @@ function impartePeLiniste(total, texte, pz, t0, t1){ // granițe între texte, l
     lim.push(cand?cand.t:Math.max(prev+0.3,tinta)); }
   lim.push(t1); return lim;
 }
-function vocePeScene(d, texte, scene){ // împarte audio-ul unei bucăți pe scenele ei, tăind pe pauzele din vorbire
+function aliniazaPropozitii(d, sil, finScena, T0, T1){ // granițele propozițiilor: alese dintre pauzele reale, astfel încât fiecare propoziție să aibă cât timp de vorbire „cere” numărul ei de silabe (programare dinamică — nu se acumulează decalaj)
+  const N=sil.length; if(N<=1) return [T0,T1];
+  const w=Math.round(0.02*SR), nf=Math.ceil(d.length/w); let pk=0; for(let i=0;i<d.length;i+=7) pk=Math.max(pk,Math.abs(d[i])); const prag=pk*0.04;
+  const V=new Float32Array(nf+1); for(let f=0;f<nf;f++){ let e=0; const a=f*w, b=Math.min(d.length,a+w); for(let k=a;k<b;k+=2) e=Math.max(e,Math.abs(d[k])); V[f+1]=V[f]+(e>=prag?0.02:0); }
+  const vorbit=(t0,t1)=>V[Math.max(0,Math.min(nf,Math.round(t1/0.02)))]-V[Math.max(0,Math.min(nf,Math.round(t0/0.02)))];
+  const cand=pauze(d).filter(p=>p.t>T0+0.2&&p.t<T1-0.2); const M=cand.length; if(M<N-1) return null;
+  const totS=sil.reduce((a,b)=>a+b,0), r=vorbit(T0,T1)/totS;
+  const pts=[{t:T0,len:0},...cand,{t:T1,len:0}]; // 0 = început, M+1 = sfârșit
+  const cost=(j,a,b)=>{ const e=r*sil[j], v=vorbit(pts[a].t,pts[b].t); const c=(v-e)*(v-e)/(e+0.4); return b===M+1? c : c-(finScena[j]?1.1:0.7)*Math.min(pts[b].len,1.2); };
+  const INF=1e18, dp=[], din=[]; for(let j=0;j<N;j++){ dp.push(new Float64Array(M+2).fill(INF)); din.push(new Int32Array(M+2).fill(-1)); }
+  for(let b=1;b<=M+1;b++){ if(N===1? b===M+1 : b<=M) dp[0][b]=cost(0,0,b); }
+  for(let j=1;j<N;j++){ const ult=j===N-1; for(let b=ult?M+1:j+1; b<=(ult?M+1:M); b++){ let best=INF, bi=-1; for(let a=j;a<b;a++){ if(dp[j-1][a]>=INF) continue; const c=dp[j-1][a]+cost(j,a,b); if(c<best){ best=c; bi=a; } } dp[j][b]=best; din[j][b]=bi; } }
+  if(dp[N-1][M+1]>=INF) return null;
+  const lim=new Array(N+1); lim[N]=T1; let b=M+1; for(let j=N-1;j>=1;j--){ b=din[j][b]; lim[j]=pts[b].t; } lim[0]=T0; return lim;
+}
+let NR_BUC=0;
+function vocePeScene(d, texte, scene){ const nb=NR_BUC++; // împarte audio-ul unei bucăți pe scenele ei, tăind pe pauzele din vorbire
   let a=0,b=d.length-1; const prag=0.01; while(a<d.length&&Math.abs(d[a])<prag) a++; while(b>a&&Math.abs(d[b])<prag) b--;
-  const T0=a/SR, T1=(b+1)/SR, pz=pauze(d); const lim=impartePeLiniste(d, texte, pz, T0, T1);
+  const T0=a/SR, T1=(b+1)/SR;
+  const props=texte.map(t=>propozitii(t)); const sil=[], fin=[]; props.forEach(ps=>ps.forEach((p,k)=>{ sil.push(p.split(/\s+/).filter(Boolean).reduce((s,c)=>s+silabe(c)+0.35,0)); fin.push(k===ps.length-1); }));
+  let lp=aliniazaPropozitii(d, sil, fin, T0, T1);
+  if(!lp){ const pz=pauze(d); lp=impartePeLiniste(d, props.flat(), pz, T0, T1); } // rezervă: prea puține pauze
+  let q=0;
   scene.forEach((sc,i)=>{
-    const s0= i===0? Math.max(0,T0-0.03) : lim[i], s1= i===scene.length-1? Math.min(d.length/SR,T1+0.12) : lim[i+1];
+    const n=props[i].length, g0=lp[q], g1=lp[q+n];
+    const s0= i===0? Math.max(0,T0-0.03) : g0, s1= i===scene.length-1? Math.min(d.length/SR,T1+0.12) : g1;
     const ia=Math.round(s0*SR), ib=Math.round(s1*SR);
-    const samples=d.slice(ia,Math.max(ia+1,ib)); const dur=samples.length/SR;
-    const prop=propozitii(texte[i]); const pzLoc=pz.map(p=>({t:p.t-ia/SR,len:p.len})).filter(p=>p.t>0&&p.t<dur);
-    const lp=impartePeLiniste(null, prop, pzLoc, 0, dur);
-    sc.voce={samples, durata:dur, continua:true, segmente:prop.map((t,k)=>({text:t,start:lp[k],end:lp[k+1]}))};
+    const samples=d.slice(ia,Math.max(ia+1,ib)); const dur=samples.length/SR, o=ia/SR;
+    sc.voce={samples, durata:dur, continua:true, offBucata:o, buc:nb, segmente:props[i].map((t,k)=>({text:t,start:Math.max(0,lp[q+k]-o),end:Math.min(dur,lp[q+k+1]-o)}))};
+    q+=n;
   });
 }
 async function voceGeminiToate(P, cb){
@@ -1275,8 +1295,11 @@ function cuvinteCuTimp(scena){ // sincronizare: durata după silabe, apoi fiecar
   for(const seg of scena.voce.segmente){
     let s0=seg.start, s1=seg.end; while(s0<s1-0.05&&E(s0)<prag) s0+=0.01; while(s1>s0+0.05&&E(s1)<prag) s1-=0.01; s1+=0.03; // doar partea în care se vorbește
     const w=seg.text.split(/\s+/).filter(Boolean); if(!w.length) continue;
-    const g=w.map(c=>silabe(c)+0.35+(/[,;:]$/.test(c)?0.9:0)); const tot=g.reduce((a,b)=>a+b,0);
-    const lim=[s0]; let acc=0; for(let k=0;k<w.length-1;k++){ acc+=g[k]; let tt=s0+(s1-s0)*acc/tot;
+    let g=w.map(c=>silabe(c)+0.35+(/[,;:]$/.test(c)?0.9:0)); let tot=g.reduce((a,b)=>a+b,0);
+    // timpul „vorbit” cumulat: pauzele de respirație din mijlocul propoziției nu mai împing cuvintele înainte
+    const f0=Math.round(s0/0.01), f1=Math.min(nf,Math.round(s1/0.01)), C=[0]; for(let f=f0;f<f1;f++) C.push(C[C.length-1]+(en[f]>=prag?1:0)); const Ctot=C[C.length-1]||1; if(Ctot>3){ g=w.map(c=>silabe(c)+0.08); tot=g.reduce((a,b)=>a+b,0); } // în timp vorbit contează doar silabele
+    const laVorbit=q=>{ const tinta=q*Ctot; let lo=0,hi=C.length-1; while(lo<hi){ const m=(lo+hi)>>1; if(C[m]<tinta) lo=m+1; else hi=m; } let f=f0+lo; while(f<f1-1&&en[f]<prag) f++; return f*0.01; };
+    const lim=[s0]; let acc=0; for(let k=0;k<w.length-1;k++){ acc+=g[k]; let tt=Ctot>3? laVorbit(acc/tot) : s0+(s1-s0)*acc/tot;
       let best=tt, bv=E(tt); for(let dt=-0.12;dt<=0.12;dt+=0.01){ const c=tt+dt; if(c<=lim[lim.length-1]+0.08||c>=s1-0.05) continue; const v=E(c)*(1+Math.abs(dt)*2.5); if(v<bv){ bv=v; best=c; } }
       lim.push(Math.max(best,lim[lim.length-1]+0.08)); }
     lim.push(s1);
@@ -2164,13 +2187,14 @@ setTimeout(function(){ if(!window.__gata){ var d=document.createElement('div'); 
 if(new URLSearchParams(location.search).has('test')){
   const of=window.fetch; window.fetch=async(u,o)=>{ const s=String(u);
     if(s.includes('generativelanguage')&&o&&o.body&&o.body.includes('AUDIO')){
-      const txt=JSON.parse(o.body).contents[0].parts[0].text; const par=txt.split('\n\n').slice(1); const R=24000; const out=[]; window.__adevar=[];
+      const txt=JSON.parse(o.body).contents[0].parts[0].text; const par=txt.split('\n\n').slice(1); const R=24000; const out=[]; const ADV=[]; (window.__adevarBuc=window.__adevarBuc||[]).push(ADV); window.__adevar=ADV;
       const sil=sec=>{ for(let i=0;i<sec*R;i++) out.push(Math.round((Math.random()-0.5)*30)); };
       const sl=w=>{ const m=w.toLowerCase().match(/[aeiouăâîy]+/g); return Math.max(1,m?m.length:1); };
-      sil(0.2); par.forEach(pp=>{ (pp.match(/[^.!?]+[.!?]*/g)||[pp]).forEach(se=>{ const ws=se.trim().split(/\s+/).filter(Boolean);
-        ws.forEach((w,wi)=>{ window.__adevar.push({w, t:out.length/R}); const n=sl(w); const d=n*0.16*(0.8+Math.random()*0.4);
+      const REAL=new URLSearchParams(location.search).has('real');
+      sil(0.2); par.forEach(pp=>{ (pp.match(/[^.!?…]+[.!?…]*/g)||[pp]).forEach(se=>{ const ws=se.trim().split(/\s+/).filter(Boolean); const viteza=REAL? 0.6+Math.random()*0.9 : 1;
+        ws.forEach((w,wi)=>{ ADV.push({w, t:out.length/R}); const n=sl(w); const d=viteza*n*0.16*(0.8+Math.random()*0.4); if(REAL&&wi>0&&Math.random()<0.12) sil(0.15+Math.random()*0.25);
           for(let i=0;i<d*R;i++){ const t=i/R, ph=(t%(d/n))/(d/n); out.push(Math.round(9000*Math.sin(Math.PI*ph)**0.6*Math.sin(2*Math.PI*(130+40*Math.sin(t*3))*t))); }
-          if(wi<ws.length-1) sil(/[,;:]$/.test(w)?0.2:0.04+Math.random()*0.04); }); sil(0.24); }); sil(0.45); });
+          if(wi<ws.length-1) sil(/[,;:]$/.test(w)?0.2:0.04+Math.random()*0.04); }); sil(REAL?0.15+Math.random()*0.55:0.24); }); sil(REAL?0.3+Math.random()*0.6:0.45); });
       const u=new Uint8Array(out.length*2); const dv=new DataView(u.buffer); out.forEach((v,i)=>dv.setInt16(i*2,v,true));
       let bin=''; for(let i=0;i<u.length;i+=32768) bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
       return new Response(JSON.stringify({candidates:[{content:{parts:[{inlineData:{mimeType:'audio/L16;codec=pcm;rate=24000',data:btoa(bin)}}]}}]}),{headers:{'content-type':'application/json'}}); }
