@@ -129,12 +129,12 @@ function openWindows() {
 function winRender() {
  const ov = $('#winApp'), it = WS.items.find(i => i.id === WS.sel) || WS.items[0] || null; if (it) WS.sel = it.id;
  const total = WS.items.reduce((a, i) => a + winPrice(i).total, 0), V = vatInfo(total);
- ov.innerHTML = `<div class="wtop"><button class="ckb" id="wBack">← ${WL('Mobilă', 'Furniture')}</button><input class="inp" id="wName" value="${esc(WS.name)}"><div class="wtot">${WL('Total', 'Total')}: <b>${lei(V.gross)}</b>${V.payer ? ` <small>${WL('cu TVA', 'incl. VAT')}</small>` : ''}</div>
+ ov.innerHTML = `<div class="wtop"><button class="ckb" id="wBack">☰ ${WL('Domenii', 'Domains')}</button><input class="inp" id="wName" value="${esc(WS.name)}"><div class="wtot">${WL('Total', 'Total')}: <b>${lei(V.gross)}</b>${V.payer ? ` <small>${WL('cu TVA', 'incl. VAT')}</small>` : ''}</div>
   <button class="ckb" id="wSys">${WL('Prețuri & sistem', 'Prices & system')}</button><button class="ckb" id="wCut">${WL('Debitare profile', 'Profile cutting')}</button><button class="btn gold" id="wOffer">${WL('Ofertă PDF', 'Quote PDF')}</button></div>
  <div class="wbody"><div class="wlist">${WS.items.map(i => { const p = winPrice(i); return `<button class="witem${i === it ? ' on' : ''}" data-wi="${i.id}"><canvas width="64" height="64" data-wc="${i.id}"></canvas><span><b>${esc(i.name)} · ${esc(WIN_KINDS[i.kind].n)}</b><small>${i.w}×${i.h} · ${i.qty} ${WL('buc', 'pcs')} · ${lei(p.total)}</small></span></button>`; }).join('')}
   <div class="wadd">${Object.entries(WIN_KINDS).map(([k, v]) => `<button class="ckb" data-wk="${k}">+ ${esc(v.n)}</button>`).join('')}</div></div>
  <div class="wedit">${it ? winEditor(it) : `<div class="note">${WL('Adaugă prima poziție din stânga: fereastră, ușă de balcon, ușă de intrare sau glisantă.', 'Add your first position on the left: window, balcony door, entrance door or sliding door.')}</div>`}</div></div>`;
- $('#wBack').onclick = () => { ov.hidden = true; };
+ $('#wBack').onclick = () => openDomains();
  $('#wName').onchange = e => { WS.name = e.target.value.replace(/[<>]/g, '').slice(0, 80); winSave(); };
  $$('[data-wk]').forEach(b => b.onclick = () => { const n = winNew(b.dataset.wk); WS.items.push(n); WS.sel = n.id; winSave(); winRender(); });
  $$('[data-wi]').forEach(b => b.onclick = () => { WS.sel = b.dataset.wi; winRender(); });

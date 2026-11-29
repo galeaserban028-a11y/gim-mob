@@ -3015,12 +3015,12 @@ function openWindows() {
 function winRender() {
  const ov = $('#winApp'), it = WS.items.find(i => i.id === WS.sel) || WS.items[0] || null; if (it) WS.sel = it.id;
  const total = WS.items.reduce((a, i) => a + winPrice(i).total, 0), V = vatInfo(total);
- ov.innerHTML = `<div class="wtop"><button class="ckb" id="wBack">← ${WL('Mobilă', 'Furniture')}</button><input class="inp" id="wName" value="${esc(WS.name)}"><div class="wtot">${WL('Total', 'Total')}: <b>${lei(V.gross)}</b>${V.payer ? ` <small>${WL('cu TVA', 'incl. VAT')}</small>` : ''}</div>
+ ov.innerHTML = `<div class="wtop"><button class="ckb" id="wBack">☰ ${WL('Domenii', 'Domains')}</button><input class="inp" id="wName" value="${esc(WS.name)}"><div class="wtot">${WL('Total', 'Total')}: <b>${lei(V.gross)}</b>${V.payer ? ` <small>${WL('cu TVA', 'incl. VAT')}</small>` : ''}</div>
   <button class="ckb" id="wSys">${WL('Prețuri & sistem', 'Prices & system')}</button><button class="ckb" id="wCut">${WL('Debitare profile', 'Profile cutting')}</button><button class="btn gold" id="wOffer">${WL('Ofertă PDF', 'Quote PDF')}</button></div>
  <div class="wbody"><div class="wlist">${WS.items.map(i => { const p = winPrice(i); return `<button class="witem${i === it ? ' on' : ''}" data-wi="${i.id}"><canvas width="64" height="64" data-wc="${i.id}"></canvas><span><b>${esc(i.name)} · ${esc(WIN_KINDS[i.kind].n)}</b><small>${i.w}×${i.h} · ${i.qty} ${WL('buc', 'pcs')} · ${lei(p.total)}</small></span></button>`; }).join('')}
   <div class="wadd">${Object.entries(WIN_KINDS).map(([k, v]) => `<button class="ckb" data-wk="${k}">+ ${esc(v.n)}</button>`).join('')}</div></div>
  <div class="wedit">${it ? winEditor(it) : `<div class="note">${WL('Adaugă prima poziție din stânga: fereastră, ușă de balcon, ușă de intrare sau glisantă.', 'Add your first position on the left: window, balcony door, entrance door or sliding door.')}</div>`}</div></div>`;
- $('#wBack').onclick = () => { ov.hidden = true; };
+ $('#wBack').onclick = () => openDomains();
  $('#wName').onchange = e => { WS.name = e.target.value.replace(/[<>]/g, '').slice(0, 80); winSave(); };
  $$('[data-wk]').forEach(b => b.onclick = () => { const n = winNew(b.dataset.wk); WS.items.push(n); WS.sel = n.id; winSave(); winRender(); });
  $$('[data-wi]').forEach(b => b.onclick = () => { WS.sel = b.dataset.wi; winRender(); });
@@ -3149,6 +3149,1197 @@ async function winOfferPDF() {
 @media(max-width:860px){.wbody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.wlist{max-height:34vh;border-right:0;border-bottom:1px solid var(--line)}.wtot{margin-left:0}}`;
  document.head.appendChild(st);
 }
+
+/* ---- src/studio-kit.js ---- */
+/* ================== STUDIOURI DE DOMENIU — piese comune (Atelia) ==================
+   Fiecare domeniu (interior, arhitectură, renovări, exterior, comercial, metal) are studioul lui,
+   pe ecran complet, cu aceeași bară de sus: Domenii · nume proiect · acțiuni · total. */
+const ST = {reg: {}, cur: null, conv: []};
+const DEF_F = () => (typeof defaultsFactor === 'function' ? defaultsFactor() : 1);
+const r2 = v => Math.round((+v || 0) * 100) / 100;
+const fmtN = (v, d = 2) => (+v || 0).toLocaleString(LANG === 'en' ? 'en-GB' : 'ro-RO', {maximumFractionDigits: d, minimumFractionDigits: 0});
+const stClamp = (v, a, b) => Math.min(b, Math.max(a, +v || 0));
+const cleanTxt = (v, n = 60) => String(v || '').replace(/[<>]/g, '').slice(0, n);
+function stLoad(key, def) { let v = null; try { v = JSON.parse(LS.get(key) || 'null'); } catch (e) { v = null; } return v && typeof v === 'object' ? Object.assign(def(), v) : def(); }
+function stSave(key, v) { LS.set(key, JSON.stringify(v)); }
+/* înregistrare domeniu: {ic,n,d,open,convert(factor)} */
+function stRegister(id, def) {
+ ST.reg[id] = def; if (def.convert) ST.conv.push(def.convert);
+ let d = DOMAINS.find(x => x.id === id);
+ if (!d) { d = {id, ic: def.ic, n: def.n, d: def.d}; const at = DOMAINS.findIndex(x => x.id === def.after); DOMAINS.splice(at >= 0 ? at + 1 : DOMAINS.length, 0, d); }
+ d.on = 1; if (def.n) d.n = def.n; if (def.d) d.d = def.d;
+}
+function stApp() { let ov = $('#stApp'); if (!ov) { ov = document.createElement('div'); ov.id = 'stApp'; ov.hidden = true; document.body.appendChild(ov); } return ov; }
+function stOpen(id) {
+ const def = ST.reg[id]; if (!def) return;
+ closeModal(true); const w = $('#winApp'); if (w) w.hidden = true;
+ if (ST.cur && ST.cur !== id && ST.reg[ST.cur].close) ST.reg[ST.cur].close();
+ ST.cur = id; LS.set('atelia.domain', id); LS.set('atelia.welcome', '1');
+ const ov = stApp(); ov.hidden = false; ov.dataset.st = id; def.open(ov); stChip();
+}
+function stClose() { const ov = $('#stApp'); if (ov) ov.hidden = true; if (ST.cur && ST.reg[ST.cur].close) ST.reg[ST.cur].close(); ST.cur = null; }
+/* bara de sus comună */
+function stTop(title, name, acts, total) {
+ return `<div class="sttop"><button class="ckb" data-stdom title="${WL('Schimbă domeniul', 'Switch domain')}">☰ ${WL('Domenii', 'Domains')}</button>
+ <span class="stttl">${title}</span><input class="inp" data-stname value="${esc(name)}" aria-label="${WL('Numele proiectului', 'Project name')}">
+ <div class="stacts">${acts}</div>${total != null ? `<div class="sttot">${WL('Total', 'Total')}: <b>${total}</b></div>` : ''}</div>`;
+}
+function stBindTop(ov, onName) {
+ const b = ov.querySelector('[data-stdom]'); if (b) b.onclick = () => openDomains();
+ const n = ov.querySelector('[data-stname]'); if (n) n.onchange = e => onName(cleanTxt(e.target.value, 80));
+}
+/* câmpuri */
+const stNum = (k, l, v, extra = '') => `<label class="pf"><span>${l}</span><input class="inp" type="number" inputmode="decimal" step="any" data-f="${k}" value="${v}" ${extra}></label>`;
+const stTxt = (k, l, v) => `<label class="pf"><span>${l}</span><input class="inp" data-f="${k}" value="${esc(v || '')}"></label>`;
+const stSel = (k, l, v, opts) => `<label class="pf"><span>${l}</span><select class="inp" data-f="${k}">${Object.entries(opts).map(([o, t]) => `<option value="${o}"${String(v) === o ? ' selected' : ''}>${esc(Array.isArray(t) ? t[0] : (t && t.n) || t)}</option>`).join('')}</select></label>`;
+const stChk = (k, l, v) => `<label class="chk"><input type="checkbox" data-f="${k}"${v ? ' checked' : ''}><span>${l}</span></label>`;
+function stBindFields(root, obj, after, nums) {
+ root.querySelectorAll('[data-f]').forEach(e => e.onchange = () => {
+  const k = e.dataset.f; let v;
+  if (e.type === 'checkbox') v = e.checked;
+  else if (e.type === 'number' || (nums && nums.includes(k))) v = Math.max(0, +String(e.value).replace(',', '.') || 0);
+  else v = cleanTxt(e.value);
+  obj[k] = v; after(k, v);
+ });
+}
+/* tabel materiale: rows [{g, n, q, u, pu}] → HTML */
+function stRowsTotal(rows) { return rows.reduce((a, r) => a + (r.pu || 0) * (r.q || 0), 0); }
+function stTable(rows, edit) {
+ let g = null, h = '';
+ rows.forEach((r, i) => { if (r.g !== g) { g = r.g; h += `<tr class="stg"><td colspan="5">${esc(g || '')}</td></tr>`; }
+  h += `<tr><td>${esc(r.n)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</td><td class="num">${fmtN(r.q)}</td><td>${esc(r.u)}</td><td class="num">${edit && r.pk ? `<input class="inp stp" type="number" step="any" data-pk="${r.pk}" value="${r2(r.pu)}">` : money(r.pu)}</td><td class="num">${money((r.pu || 0) * (r.q || 0))}</td></tr>`; });
+ const t = stRowsTotal(rows), V = vatInfo(t);
+ return `<table class="sttab"><thead><tr><th>${WL('Material / lucrare', 'Item')}</th><th class="num">${WL('Cant.', 'Qty')}</th><th>${WL('U.M.', 'Unit')}</th><th class="num">${WL('Preț unitar', 'Unit price')}</th><th class="num">${WL('Valoare', 'Amount')}</th></tr></thead><tbody>${h}</tbody>
+ <tfoot><tr><td colspan="4">${WL('Total fără TVA', 'Total excl. VAT')}</td><td class="num">${money(t)}</td></tr>${V.payer ? `<tr><td colspan="4">TVA ${VAT_RATE}%</td><td class="num">${money(V.vat)}</td></tr><tr><td colspan="4"><b>${WL('Total cu TVA', 'Total incl. VAT')}</b></td><td class="num"><b>${money(V.gross)}</b></td></tr>` : ''}</tfoot></table>`;
+}
+function stBindPrices(root, prices, after) {
+ root.querySelectorAll('[data-pk]').forEach(e => e.onchange = () => { prices[e.dataset.pk] = Math.max(0, +String(e.value).replace(',', '.') || 0); after(); });
+}
+async function stCSV(file, rows) {
+ const sep = ';', q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+ const lines = [[WL('Grupă', 'Group'), WL('Material / lucrare', 'Item'), WL('Cantitate', 'Quantity'), WL('U.M.', 'Unit'), WL('Preț unitar', 'Unit price') + ' ' + CUR(), WL('Valoare', 'Amount') + ' ' + CUR(), WL('Observații', 'Notes')].map(q).join(sep)];
+ const dn = v => { const t = String(r2(v)); return LANG === 'en' ? t : t.replace('.', ','); };
+ rows.forEach(r => lines.push([r.g, r.n, dn(r.q), r.u, dn(r.pu), dn(r.pu * r.q), r.note || ''].map(q).join(sep)));
+ await saveFile(file, '﻿' + lines.join('\r\n'));
+}
+/* PDF: copertă cu imagini + tabel; images = [{c:canvas, t:'titlu'}] */
+async function stPDF(file, title, sub, images, rows, notes) {
+ const pages = [], firm = typeof atFirm === 'function' ? atFirm() : 'Atelia Build', contact = typeof atContact === 'function' ? atContact() : '';
+ let pg = newPage(false), x = pg.x, m = pg.mm, W = pg.c.width, y;
+ const head = () => { x.fillStyle = '#111'; let fs = 7; do { x.font = `700 ${m(fs)}px Inter,Arial`; fs -= .3; } while (x.measureText(title).width > W - m(70) && fs > 4); x.fillText(title, m(15), m(22)); x.font = `400 ${m(3.4)}px Inter,Arial`; x.fillStyle = '#666';
+  x.fillText(sub, m(15), m(29)); x.fillText(`${firm}${contact ? ' · ' + contact : ''}`.slice(0, 120), m(15), m(34.5)); x.fillText(new Date().toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ro-RO'), W - m(45), m(22));
+  x.strokeStyle = '#c9a55a'; x.lineWidth = m(.6); x.beginPath(); x.moveTo(m(15), m(38)); x.lineTo(W - m(15), m(38)); x.stroke(); return m(46); };
+ y = head();
+ for (const im of images || []) {
+  const maxW = W - m(30), maxH = m(96), k = Math.min(maxW / im.c.width, maxH / im.c.height), iw = im.c.width * k, ih = im.c.height * k;
+  if (y + ih + m(12) > pg.c.height - m(20)) { pages.push(pg); pg = newPage(false); x = pg.x; y = head(); }
+  if (im.t) { x.fillStyle = '#333'; x.font = `600 ${m(3.6)}px Inter,Arial`; x.fillText(im.t, m(15), y); y += m(3); }
+  x.drawImage(im.c, m(15) + (maxW - iw) / 2, y, iw, ih); x.strokeStyle = '#ddd'; x.lineWidth = 1; x.strokeRect(m(15) + (maxW - iw) / 2, y, iw, ih); y += ih + m(9);
+ }
+ if (rows && rows.length) {
+  const cols = [m(15), m(112), m(132), m(150), m(173)], rowH = m(6.2);
+  const th = () => { x.fillStyle = '#f1ece1'; x.fillRect(m(15), y - m(4.4), W - m(30), m(6.4)); x.fillStyle = '#333'; x.font = `600 ${m(3.1)}px Inter,Arial`;
+   [WL('Material / lucrare', 'Item'), WL('Cant.', 'Qty'), WL('U.M.', 'Unit'), WL('Preț unitar', 'Unit price'), WL('Valoare', 'Amount')].forEach((t, i) => x.fillText(t, cols[i] + m(1), y)); y += rowH; };
+  if (y > pg.c.height - m(60)) { pages.push(pg); pg = newPage(false); x = pg.x; y = head(); }
+  th(); let g = null;
+  for (const r of rows) {
+   if (y > pg.c.height - m(30)) { pages.push(pg); pg = newPage(false); x = pg.x; y = head(); th(); }
+   if (r.g !== g) { g = r.g; x.fillStyle = '#8a6d2f'; x.font = `700 ${m(3.1)}px Inter,Arial`; x.fillText(String(g || ''), m(16), y); y += rowH; }
+   x.fillStyle = '#222'; x.font = `400 ${m(3)}px Inter,Arial`;
+   let n = String(r.n); while (x.measureText(n).width > m(95) && n.length > 4) n = n.slice(0, -2); if (n !== String(r.n)) n += '…';
+   x.fillText(n, cols[0] + m(1), y); x.fillText(fmtN(r.q), cols[1] + m(1), y); x.fillText(String(r.u), cols[2] + m(1), y); x.fillText(money(r.pu), cols[3] + m(1), y); x.fillText(money(r.pu * r.q), cols[4] + m(1), y);
+   x.strokeStyle = '#eee'; x.beginPath(); x.moveTo(m(15), y + m(2)); x.lineTo(W - m(15), y + m(2)); x.stroke(); y += rowH;
+  }
+  const t = stRowsTotal(rows), V = vatInfo(t); y += m(2); x.font = `700 ${m(3.6)}px Inter,Arial`; x.fillStyle = '#111';
+  x.fillText(`${WL('Total fără TVA', 'Total excl. VAT')}: ${money(t)}`, m(110), y); y += m(6);
+  if (V.payer) { x.font = `400 ${m(3.3)}px Inter,Arial`; x.fillText(`TVA ${VAT_RATE}%: ${money(V.vat)}`, m(110), y); y += m(6); x.font = `700 ${m(3.8)}px Inter,Arial`; x.fillText(`${WL('Total cu TVA', 'Total incl. VAT')}: ${money(V.gross)}`, m(110), y); y += m(6); }
+ }
+ const N = (notes || []).concat([WL('Cantitățile sunt estimative și se confirmă prin măsurători la fața locului. Verificarea tehnică, normele locale și execuția rămân în responsabilitatea profesionistului care folosește documentul.', 'Quantities are estimates and must be confirmed by on-site measurement. Technical checks, local regulations and execution remain the responsibility of the professional using this document.')]);
+ x.font = `400 ${m(2.8)}px Inter,Arial`; x.fillStyle = '#777'; y = Math.max(y + m(6), pg.c.height - m(14) - N.length * m(8));
+ for (const t of N) { const words = String(t).split(' '); let line = ''; for (const w of words) { if (x.measureText(line + w).width > W - m(30)) { x.fillText(line, m(15), y); y += m(3.8); line = ''; } line += w + ' '; } x.fillText(line, m(15), y); y += m(4.4); }
+ pages.push(pg);
+ const safe = String(file).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '_');
+ await pagesToPDF(pages, `Atelia_${safe}.pdf`);
+}
+/* mini-vizualizator 3D (randare la cerere) */
+function stViewer(host) {
+ const r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+ r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+ r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+ host.appendChild(r.domElement); r.domElement.className = 'stgl';
+ const scene = new THREE.Scene(); scene.background = new THREE.Color('#15171a');
+ const cam = new THREE.PerspectiveCamera(45, 1, 0.05, 200);
+ const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = false; ctl.maxPolarAngle = Math.PI * 0.495;
+ scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f70, 1.15));
+ const sun = new THREE.DirectionalLight(0xfff4e2, 1.6); sun.position.set(6, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+ Object.assign(sun.shadow.camera, {left: -12, right: 12, top: 12, bottom: -12, near: 0.5, far: 40}); scene.add(sun);
+ const group = new THREE.Group(); scene.add(group);
+ let raf = 0, onFrame = null;
+ const draw = () => { raf = 0; if (onFrame) onFrame(cam); r.render(scene, cam); };
+ const req = () => { if (!raf) raf = requestAnimationFrame(draw); };
+ ctl.addEventListener('change', req);
+ const fit = () => { const w = host.clientWidth || 600, h = host.clientHeight || 400; r.setSize(w, h, false); r.domElement.style.width = '100%'; r.domElement.style.height = '100%'; cam.aspect = w / h; cam.updateProjectionMatrix(); req(); };
+ const ro = new ResizeObserver(fit); ro.observe(host); fit();
+ return {scene, group, cam, ctl, req, set onFrame(f) { onFrame = f; },
+  clear() { group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(mm => { if (mm.map) mm.map.dispose(); mm.dispose(); }); }); group.clear(); },
+  frame(cx, cy, cz, dist) { ctl.target.set(cx, cy, cz); cam.position.set(cx + dist * 0.75, cy + dist * 0.62, cz + dist * 0.95); ctl.update(); req(); },
+  snap(w = 1400, h = 900) { const ow = host.clientWidth, oh = host.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (onFrame) onFrame(cam); r.render(scene, cam);
+   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(r.domElement, 0, 0); r.setSize(ow, oh, false); cam.aspect = ow / oh; cam.updateProjectionMatrix(); req(); return c; },
+  dispose() { ro.disconnect(); this.clear(); ctl.dispose(); r.dispose(); r.forceContextLoss && r.forceContextLoss(); r.domElement.remove(); }};
+}
+/* canvas 2D la dimensiunea reală a ecranului (clar pe telefon) */
+function stFit2D(cv, draw) {
+ const host = cv.parentElement, fit = () => { const d = Math.min(2, devicePixelRatio || 1), w = host.clientWidth || 600, h = host.clientHeight || 400; cv._dpr = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + 'px'; cv.style.height = h + 'px'; draw(); };
+ const ro = new ResizeObserver(fit); ro.observe(host); cv._ro = ro; fit();
+}
+/* atingere scurtă în 3D → selectează obiectul cu userData.iid */
+function stPick(V, cb) {
+ const el = V.ctl.domElement; let p0 = null;
+ el.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; });
+ el.addEventListener('pointerup', e => { if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 6) return; const r = el.getBoundingClientRect();
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), V.cam);
+  const hits = ray.intersectObjects(V.group.children, true).filter(h => { let o = h.object; while (o && o.visible) o = o.parent; return !o; });
+  for (const h of hits) { let o = h.object; while (o && !o.userData.iid) o = o.parent; if (o) return cb(o.userData.iid); } cb(null); });
+}
+const stMat = (col, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: new THREE.Color(col), roughness: 0.72, metalness: 0}, o));
+function stBox(g, w, h, d, x, y, z, mat, ry = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, .001), Math.max(h, .001), Math.max(d, .001)), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); return m; }
+function stCyl(g, rt, rb, h, x, y, z, mat, seg = 20) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
+/* textură procedurală */
+function stTex(kind, base) {
+ const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 512, 512);
+ const sh = (a) => `rgba(0,0,0,${a})`, li = (a) => `rgba(255,255,255,${a})`;
+ if (kind === 'wood') { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? sh(.06) : li(.05); x.fillRect(0, i * 64, 512, 64); x.fillStyle = sh(.25); x.fillRect(0, i * 64, 512, 2); x.fillRect(((i * 197) % 512), i * 64, 2, 64); }
+  for (let i = 0; i < 260; i++) { x.strokeStyle = sh(.05 + Math.random() * .05); x.beginPath(); const yy = Math.random() * 512; x.moveTo(0, yy); x.bezierCurveTo(170, yy + 4, 340, yy - 4, 512, yy); x.stroke(); } }
+ else if (kind === 'tile' || kind === 'tilebig') { const n = kind === 'tile' ? 4 : 2, s = 512 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? sh(.03) : li(.03); x.fillRect(i * s, j * s, s, s); } x.strokeStyle = sh(.22); x.lineWidth = 4; for (let i = 0; i <= n; i++) { x.beginPath(); x.moveTo(i * s, 0); x.lineTo(i * s, 512); x.moveTo(0, i * s); x.lineTo(512, i * s); x.stroke(); } }
+ else if (kind === 'concrete') { for (let i = 0; i < 3000; i++) { x.fillStyle = Math.random() < .5 ? sh(.05) : li(.05); x.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 3, 2 + Math.random() * 3); } }
+ else if (kind === 'carpet') { for (let i = 0; i < 9000; i++) { x.fillStyle = Math.random() < .5 ? sh(.07) : li(.06); x.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5); } }
+ else if (kind === 'deck') { for (let i = 0; i < 4; i++) { x.fillStyle = sh(.35); x.fillRect(0, i * 128 + 122, 512, 6); for (let k = 0; k < 40; k++) { x.strokeStyle = sh(.06); x.beginPath(); const yy = i * 128 + Math.random() * 120; x.moveTo(0, yy); x.lineTo(512, yy + (Math.random() - .5) * 6); x.stroke(); } } }
+ const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/* cote pe canvas 2D */
+function stDim(x, x1, y1, x2, y2, txt, off, k) {
+ const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L * off, ny = dx / L * off;
+ x.save(); x.strokeStyle = '#8b8b8b'; x.fillStyle = '#d8d8d8'; x.lineWidth = 1;
+ x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 + nx * 1.15, y1 + ny * 1.15); x.moveTo(x2, y2); x.lineTo(x2 + nx * 1.15, y2 + ny * 1.15);
+ x.moveTo(x1 + nx, y1 + ny); x.lineTo(x2 + nx, y2 + ny); x.stroke();
+ [[x1, y1], [x2, y2]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a + nx - 4, b + ny + 4); x.lineTo(a + nx + 4, b + ny - 4); x.stroke(); });
+ x.font = `600 ${k || 12}px Inter,Arial`; x.textAlign = 'center'; x.textBaseline = 'middle';
+ const mx = (x1 + x2) / 2 + nx * 1.6, my = (y1 + y2) / 2 + ny * 1.6; x.translate(mx, my); let a = Math.atan2(dy, dx); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; x.rotate(a); x.fillText(txt, 0, 0); x.restore();
+}
+/* chip în bara principală + revenire automată în ultimul domeniu */
+function stChip() {
+ const c = $('#trialChip'); if (!c) return; const id = LS.get('atelia.domain') || 'mob', d = DOMAINS.find(x => x.id === id) || DOMAINS[0];
+ const left = typeof trialLeft === 'function' ? trialLeft() : 0;
+ c.textContent = `${d.ic} ${d.n} · ${left > 0 ? WL(`test gratuit: ${left} ${left === 1 ? 'zi' : 'zile'}`, `free trial: ${left} ${left === 1 ? 'day' : 'days'}`) : WL('testul s-a încheiat', 'trial ended')}`;
+}
+const ROLE_DOMAIN = {mobila: 'mob', arhitect: 'arh', designer: 'int', constructor: 'ren', client: 'int'};
+{
+ const _od = openDomains;
+ openDomains = function () {
+  _od();
+  const p = typeof getProfile === 'function' ? getProfile() : null, rec = p && ROLE_DOMAIN[p.role], cur = LS.get('atelia.domain');
+  $$('.dcard').forEach(b => {
+   const id = b.dataset.d, d = DOMAINS.find(x => x.id === id); if (!d || !d.on) return;
+   if (id === rec && !b.querySelector('.drec')) b.insertAdjacentHTML('beforeend', `<i class="drec">${WL('Recomandat pentru profilul tău', 'Recommended for your profile')}</i>`);
+   if (id === cur) b.classList.add('cur');
+   const prev = b.onclick;
+   b.onclick = () => {
+    if (ST.reg[id]) return stOpen(id);
+    stClose(); LS.set('atelia.domain', id); const wa = $('#winApp'); if (wa && id !== 'win') wa.hidden = true;
+    if (id === 'win') { LS.set('atelia.welcome', '1'); openWindows(); } else if (prev) prev();
+    stChip();
+   };
+  });
+ };
+ if (typeof trialChip === 'function') { const _tc = trialChip; trialChip = function () { _tc(); stChip(); }; }
+ /* la pornire: dacă ultimul domeniu e un studio, îl redeschidem după ce primul pas (termeni, profil) e gata */
+ let tries = 0;
+ const boot = () => {
+  const id = LS.get('atelia.domain'); if (!id || id === 'mob' || ++tries > 120) return;
+  const M = $('#modal'), ready = LS.get('atelia.welcome') === '1' && (!M || M.hidden) && $('#splash') && $('#splash').classList.contains('off');
+  if (!ready) return setTimeout(boot, 500);
+  if (ST.reg[id]) { if (!ST.reg[id].noBoot) stOpen(id); } else if (id === 'win' && typeof openWindows === 'function') openWindows();
+ };
+ setTimeout(boot, 1500);
+ /* conversia prețurilor la schimbarea monedei */
+ if (typeof convertPrices === 'function') { const _cp = convertPrices; convertPrices = function (f) { _cp(f); ST.conv.forEach(fn => { try { fn(f); } catch (e) {} }); }; }
+ const st = document.createElement('style'); st.textContent = `
+#stApp{position:fixed;inset:0;z-index:56;background:var(--bg,#0d0d0d);color:var(--txt);display:flex;flex-direction:column;font-family:Inter,Arial}
+#stApp[hidden]{display:none}
+.sttop{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#101010}
+.sttop .inp{flex:1 1 180px;max-width:300px;height:38px}.sttop .ckb,.sttop .btn,.sttabs .ckb,.stvbar .ckb{flex:0 0 auto;width:auto;padding:8px 12px;min-height:38px}
+#stApp{color-scheme:dark}#stApp select.inp{background:#161616;color:var(--txt)}.stttl{font-weight:700;font-size:14px;color:var(--gold);white-space:nowrap}
+.stacts{display:flex;gap:6px;flex-wrap:wrap}.sttot{margin-left:auto;font-size:14px;white-space:nowrap}.sttot b{color:var(--gold)}
+.stbody{flex:1;display:grid;grid-template-columns:270px 1fr 330px;min-height:0}
+.stbody.two{grid-template-columns:300px 1fr}
+.stside{border-right:1px solid var(--line);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.stright{border-left:1px solid var(--line);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.stmain{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.stview{position:relative;flex:1;min-height:260px;background:#121417;overflow:hidden}
+.stview canvas{display:block;width:100%;height:100%;touch-action:none}
+.stvbar{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:2;flex-wrap:wrap}
+.stvbar .ckb{background:rgba(20,20,20,.86);backdrop-filter:blur(4px)}
+.stvbar .ckb.on{border-color:var(--gold);color:var(--gold)}
+.sthint{position:absolute;bottom:10px;left:10px;right:10px;font-size:12px;color:#9a9a9a;pointer-events:none;text-shadow:0 1px 2px #000}
+.stbot{padding:10px 12px;overflow:auto;max-height:40vh;border-top:1px solid var(--line);flex:none}
+.sth{font:700 11px Inter,Arial;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:4px 0 2px}
+.stcat{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stcat button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#171717;border:1px solid var(--line);border-radius:12px;padding:9px;color:var(--txt);cursor:pointer;font:600 12px Inter,Arial;min-height:56px}
+.stcat button:hover{border-color:#5a4a28}.stcat button span{font-size:20px}.stcat button small{font-weight:400;color:var(--mut);font-size:11px}
+.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stgrid .pf{margin:0}.stgrid .full{grid-column:1/-1}
+#stApp .pf span{font-size:12px}#stApp select.inp{height:40px;padding:6px 8px;appearance:auto}
+.stsw{display:flex;flex-wrap:wrap;gap:6px}.stsw button{width:30px;height:30px;border-radius:50%;border:2px solid #333;cursor:pointer;padding:0}
+.stsw button.on{border-color:var(--gold);box-shadow:0 0 0 2px #000 inset}
+.stcard{background:#151515;border:1px solid var(--line);border-radius:12px;padding:10px}
+.stkpi{display:grid;grid-template-columns:1fr 1fr;gap:6px}.stkpi div{background:#151515;border:1px solid var(--line);border-radius:10px;padding:8px}.stkpi b{display:block;font-size:17px;color:var(--gold)}.stkpi small{color:var(--mut);font-size:11px}
+.sttabw{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.sttab{width:100%;border-collapse:collapse;font-size:12.5px}.sttab th,.sttab td{padding:7px 8px;border-bottom:1px solid #222;text-align:left;vertical-align:middle}
+.sttab th{background:#161616;color:var(--mut);font-weight:600;position:sticky;top:0}.sttab .num{text-align:right;white-space:nowrap}
+.sttab td small{display:block;color:var(--mut);font-size:11px}.sttab tr.stg td{color:var(--gold);font-weight:700;background:#14120d}
+.sttab tfoot td{font-weight:600;background:#141414}.sttab .stp{width:86px;height:30px;padding:2px 6px;text-align:right}
+.stlist{display:flex;flex-direction:column;gap:6px}
+.stitem{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#161616;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--txt);cursor:pointer;text-align:left;font:13px Inter,Arial}
+.stitem.on{border-color:var(--gold);background:#1c1810}.stitem small{color:var(--mut);display:block;font-size:11px}
+.sttabs{display:flex;gap:6px;flex-wrap:wrap}.sttabs .ckb.on{border-color:var(--gold);color:var(--gold)}
+.stnote{font-size:12px;color:var(--mut);line-height:1.45}
+.stwarn{font-size:12.5px;line-height:1.4;padding:8px 10px;border-radius:10px;background:#1f1a10;border:1px solid #5a4a28}
+.stwarn.err{background:#241313;border-color:#7a2d2d}.stwarn.ok{background:#11201a;border-color:#2d6b4f}
+.dcard.cur{box-shadow:0 0 0 1px var(--gold) inset}.dcard .drec{font-style:normal;font-size:10.5px;color:var(--gold);margin-top:4px}
+@media(max-width:1100px){.stbody{grid-template-columns:250px 1fr}.stright{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:none}}
+@media(max-width:860px){.stbody,.stbody.two{grid-template-columns:1fr;display:flex;flex-direction:column;overflow:auto}.stside,.stright{border:0;border-bottom:1px solid var(--line);overflow:visible}
+ .stview{min-height:56vh;flex:none}.stbot{max-height:none}.sttot{margin-left:auto}.sttop{gap:6px;padding:8px}.sttop .inp{max-width:none;flex:1 1 140px}.stttl{display:none}
+ .stacts{flex-wrap:nowrap;overflow-x:auto;width:100%;order:3;scrollbar-width:none}.stacts>*{flex:0 0 auto}.stacts select.inp{max-width:150px!important}
+ .stmain{order:0;flex:none}.stside{order:1;flex:none}.stright{order:2;flex:none}.stcat{display:flex;overflow-x:auto;scrollbar-width:none}.stcat button{flex:0 0 132px}}`;
+ document.head.appendChild(st);
+}
+
+/* ---- src/interior.js ---- */
+/* ================== DOMENIUL 3: DESIGN INTERIOR (Atelia) ==================
+   Camere cu pereți, ferestre și uși; mobilier și decor tras cu degetul pe plan;
+   3D cu pereții din fața camerei ascunși automat; stiluri care recolorează tot;
+   aranjare automată după tipul camerei; verificări de circulație; listă de cumpărături
+   cu vopsea și pardoseală calculate; prezentare PDF pentru client. */
+const IT = {
+ sofa: {n: WL('Canapea 3 locuri', '3-seat sofa'), ic: '🛋️', c: 'liv', w: 2200, d: 950, h: 820, col: 'tex', p: 3200, wall: 1},
+ sofa_l: {n: WL('Canapea colțar', 'Corner sofa'), ic: '🛋️', c: 'liv', w: 2800, d: 1750, h: 820, col: 'tex', p: 5400, wall: 1},
+ armchair: {n: WL('Fotoliu', 'Armchair'), ic: '💺', c: 'liv', w: 850, d: 850, h: 800, col: 'tex2', p: 1400},
+ coffee: {n: WL('Măsuță cafea', 'Coffee table'), ic: '◻️', c: 'liv', w: 1100, d: 600, h: 420, col: 'wood', p: 650},
+ tv: {n: WL('Comodă TV + televizor', 'TV unit + TV'), ic: '📺', c: 'liv', w: 1800, d: 420, h: 480, col: 'wood', p: 1900, wall: 1},
+ rug: {n: WL('Covor', 'Rug'), ic: '🟫', c: 'liv', w: 2000, d: 1400, h: 10, col: 'tex3', p: 700, flat: 1},
+ shelfu: {n: WL('Bibliotecă', 'Bookcase'), ic: '📚', c: 'liv', w: 900, d: 350, h: 2000, col: 'wood', p: 1100, wall: 1},
+ floorlamp: {n: WL('Lampă de podea', 'Floor lamp'), ic: '🪔', c: 'liv', w: 400, d: 400, h: 1650, col: 'metal', p: 450},
+ bed: {n: WL('Pat dublu 160×200', 'Double bed 160×200'), ic: '🛏️', c: 'bed', w: 1760, d: 2150, h: 1050, col: 'tex', p: 2900, wall: 1},
+ bed1: {n: WL('Pat single 90×200', 'Single bed 90×200'), ic: '🛏️', c: 'bed', w: 1000, d: 2100, h: 900, col: 'tex', p: 1300, wall: 1},
+ nightst: {n: WL('Noptieră', 'Nightstand'), ic: '🗄️', c: 'bed', w: 480, d: 400, h: 520, col: 'wood', p: 420, wall: 1},
+ wardrobe: {n: WL('Dulap haine', 'Wardrobe'), ic: '🚪', c: 'bed', w: 1800, d: 600, h: 2400, col: 'wood', p: 4200, wall: 1},
+ dresser: {n: WL('Comodă', 'Dresser'), ic: '🗄️', c: 'bed', w: 1200, d: 450, h: 850, col: 'wood', p: 1300, wall: 1},
+ mirror: {n: WL('Oglindă', 'Mirror'), ic: '🪞', c: 'bed', w: 700, d: 30, h: 1500, col: 'metal', p: 380, wall: 1, e: 300},
+ dtable: {n: WL('Masă dining', 'Dining table'), ic: '🍽️', c: 'din', w: 1800, d: 900, h: 750, col: 'wood', p: 2100},
+ chair: {n: WL('Scaun', 'Chair'), ic: '🪑', c: 'din', w: 460, d: 520, h: 820, col: 'tex2', p: 380},
+ desk: {n: WL('Birou', 'Desk'), ic: '🖥️', c: 'din', w: 1400, d: 700, h: 750, col: 'wood', p: 1200, wall: 1},
+ ochair: {n: WL('Scaun birou', 'Office chair'), ic: '🪑', c: 'din', w: 650, d: 650, h: 1150, col: 'tex2', p: 900},
+ pendant: {n: WL('Lustră suspendată', 'Pendant light'), ic: '💡', c: 'din', w: 450, d: 450, h: 350, col: 'metal', p: 520, ceil: 1},
+ plant: {n: WL('Plantă în ghiveci', 'Potted plant'), ic: '🪴', c: 'dec', w: 500, d: 500, h: 1300, col: 'pot', p: 260},
+ curtain: {n: WL('Draperie', 'Curtains'), ic: '🎐', c: 'dec', w: 2400, d: 80, h: 2500, col: 'tex3', p: 600, wall: 1, flat2: 1},
+ art: {n: WL('Tablou', 'Wall art'), ic: '🖼️', c: 'dec', w: 1000, d: 30, h: 700, col: 'art', p: 350, wall: 1, e: 1150},
+ clight: {n: WL('Plafonieră', 'Ceiling light'), ic: '🔆', c: 'dec', w: 500, d: 500, h: 90, col: 'metal', p: 300, ceil: 1},
+ pouf: {n: WL('Taburet / puf', 'Pouf'), ic: '🟤', c: 'dec', w: 500, d: 500, h: 420, col: 'tex2', p: 250}
+};
+const ICATS = {liv: WL('Living', 'Living'), bed: WL('Dormitor', 'Bedroom'), din: WL('Dining & birou', 'Dining & office'), dec: WL('Decor & lumini', 'Decor & lighting')};
+const STYLES = {
+ scand: {n: WL('Scandinav', 'Scandinavian'), wall: '#eeebe4', floor: 'wood', fc: '#d2b48c', tex: '#c9c5bc', tex2: '#8fa39a', tex3: '#e4dccd', wood: '#d9bf98', metal: '#2b2b2b', pot: '#e8e2d6', art: '#a7b8c0'},
+ modern: {n: WL('Modern', 'Modern'), wall: '#e6e6e3', floor: 'tilebig', fc: '#cfccc6', tex: '#5b5f66', tex2: '#2f3640', tex3: '#9aa0a6', wood: '#3a3530', metal: '#1c1c1c', pot: '#2b2b2b', art: '#c9a55a'},
+ indus: {n: WL('Industrial', 'Industrial'), wall: '#b9b3ab', floor: 'concrete', fc: '#8f8e8a', tex: '#6b4a34', tex2: '#3d3a36', tex3: '#7a6a5a', wood: '#5c4030', metal: '#151515', pot: '#4a4a48', art: '#c2643c'},
+ japandi: {n: 'Japandi', wall: '#ece6db', floor: 'wood', fc: '#c4a27a', tex: '#d6cbb8', tex2: '#6e6a5e', tex3: '#cdbfa6', wood: '#8a6a4a', metal: '#2a2724', pot: '#b9ad9a', art: '#57534a'},
+ clasic: {n: WL('Clasic elegant', 'Classic elegant'), wall: '#e9e1d0', floor: 'wood', fc: '#8b5e3c', tex: '#2f4a5a', tex2: '#8a2f3a', tex3: '#c8b27d', wood: '#5a3a24', metal: '#b08d48', pot: '#efe9dc', art: '#5b4a3a'},
+ boho: {n: 'Boho', wall: '#efe4d3', floor: 'wood', fc: '#b07f52', tex: '#c98d5c', tex2: '#7d8b5a', tex3: '#d9a57a', wood: '#9b7048', metal: '#3b2f25', pot: '#c96f4a', art: '#d4a04c'}};
+const FLOORS = {wood: {n: WL('Parchet / lemn', 'Wood / parquet'), p: 120}, tile: {n: WL('Gresie 30×30', 'Tiles 30×30'), p: 85}, tilebig: {n: WL('Gresie mare 60×60', 'Large tiles 60×60'), p: 110},
+ concrete: {n: WL('Beton / microciment', 'Concrete / microcement'), p: 260}, carpet: {n: WL('Mochetă', 'Carpet'), p: 65}};
+const WALLC = ['#f4f1ea', '#eeebe4', '#e6e6e3', '#ece6db', '#e9e1d0', '#d9d3c7', '#b9b3ab', '#c8d3cc', '#a9b8b0', '#c9d4de', '#2f3a45', '#d8c3a5', '#e3c9c0', '#7a8a6a', '#3b3b3b'];
+const ROOMT = {living: WL('Living', 'Living room'), dormitor: WL('Dormitor', 'Bedroom'), dining: WL('Dining', 'Dining room'), birou: WL('Birou', 'Home office'), copil: WL('Cameră copil', 'Kids room')};
+let IS = null, I3 = null, IV = '3d', ISel = null;
+const iDef = () => ({name: WL('Design interior — proiect nou', 'Interior design — new project'), rooms: [], cur: 0, style: 'scand', fin: {paint: r2(48 * DEF_F()), cov: 10, coats: 2}});
+const iRoom = () => IS.rooms[IS.cur] || IS.rooms[0];
+function iNewRoom(kind = 'living') {
+ const s = STYLES[IS.style] || STYLES.scand;
+ return {id: nid(), name: ROOMT[kind] || ROOMT.living, kind, W: 4200, L: 3800, H: 2650, wall: s.wall, floor: s.floor, fc: s.fc, fp: r2(FLOORS[s.floor].p * DEF_F()), items: [],
+  open: [{id: nid(), side: 'N', kind: 'win', off: 1400, w: 1400, h: 1450, sill: 850}, {id: nid(), side: 'S', kind: 'door', off: 400, w: 900, h: 2100, sill: 0}]};
+}
+function iLoad() { IS = stLoad('atelia.int', iDef); if (!IS.rooms.length) { IS.rooms.push(iNewRoom('living')); iAutoFurnish(IS.rooms[0]); } if (!IS.fin) IS.fin = iDef().fin; }
+function iSave() { stSave('atelia.int', IS); }
+function iItem(t, p = {}) { const d = IT[t], s = STYLES[IS.style] || STYLES.scand;
+ return Object.assign({id: nid(), t, name: d.n, w: d.w, d: d.d, h: d.h, x: 0, z: 0, r: 0, e: d.e || 0, col: s[d.col] || '#999', p: r2(d.p * DEF_F()), link: ''}, p); }
+/* geometrie */
+function iFoot(it) { const a = it.r * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return {hw: (it.w * c + it.d * s) / 2, hd: (it.w * s + it.d * c) / 2}; }
+function iCorners(it) { const a = it.r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), hw = it.w / 2, hd = it.d / 2;
+ return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, lz]) => [it.x + lx * c + lz * s, it.z - lx * s + lz * c]); }
+function iClamp(it, R) { const f = iFoot(it); it.x = stClamp(it.x, f.hw, Math.max(f.hw, R.W - f.hw)); it.z = stClamp(it.z, f.hd, Math.max(f.hd, R.L - f.hd));
+ const sn = 160; if (it.x - f.hw < sn) it.x = f.hw; if (R.W - it.x - f.hw < sn) it.x = R.W - f.hw; if (it.z - f.hd < sn) it.z = f.hd; if (R.L - it.z - f.hd < sn) it.z = R.L - f.hd; }
+/* aranjare automată după tipul camerei */
+function iAutoFurnish(R) { iFurnish(R); iAvoidDoors(R); R.items.forEach(i => iClamp(i, R)); }
+function iFurnish(R) {
+ const A = (t, p) => { const it = iItem(t, p); iClamp(it, R); R.items.push(it); return it; };
+ R.items = []; const W = R.W, L = R.L;
+ if (R.kind === 'dormitor' || R.kind === 'copil') {
+  const single = R.kind === 'copil' || W < 3000; const bed = A(single ? 'bed1' : 'bed', {x: W / 2, z: 0});
+  bed.z = bed.d / 2; const bw = bed.w;
+  if (W - bw > 1100) { A('nightst', {x: W / 2 - bw / 2 - 260, z: 200}); A('nightst', {x: W / 2 + bw / 2 + 260, z: 200}); }
+  if (L - bed.d > 1500) A('wardrobe', {x: 300, z: L - 1250, r: 90, w: Math.min(2000, L - bed.d - 700)});
+  if (W > 3200) A('dresser', {x: W - 225, z: L / 2 + 300, r: -90});
+  A('rug', {x: W / 2, z: bed.d * 0.75, w: Math.min(2400, W - 600), d: 1600});
+  A('clight', {x: W / 2, z: L / 2}); A('plant', {x: W - 300, z: L - 300});
+  if (R.kind === 'copil' && W > 2800) { A('desk', {x: W - 350, z: L - 900, r: -90, w: 1200}); A('ochair', {x: W - 950, z: L - 900, r: 90}); }
+ } else if (R.kind === 'dining') {
+  const tw = Math.min(2200, Math.max(1200, W - 1800)), t = A('dtable', {x: W / 2, z: L / 2, w: tw});
+  const n = Math.max(2, Math.floor(tw / 600)); for (let i = 0; i < n; i++) { const x = W / 2 - tw / 2 + tw / n * (i + .5); A('chair', {x, z: L / 2 - t.d / 2 - 230, r: 0}); A('chair', {x, z: L / 2 + t.d / 2 + 230, r: 180}); }
+  A('pendant', {x: W / 2, z: L / 2}); A('shelfu', {x: W / 2, z: 175, w: Math.min(1600, W - 800)}); A('plant', {x: 300, z: L - 300});
+ } else if (R.kind === 'birou') {
+  A('desk', {x: W / 2, z: 350, w: Math.min(1600, W - 800)}); A('ochair', {x: W / 2, z: 1050, r: 180}); A('shelfu', {x: 175, z: L / 2, r: 90, w: Math.min(1800, L - 1200)});
+  A('armchair', {x: W - 600, z: L - 600, r: -135}); A('floorlamp', {x: W - 260, z: L - 1250}); A('plant', {x: W - 300, z: 300}); A('rug', {x: W / 2, z: L / 2 + 200, w: 1800, d: 1300});
+ } else {
+  const sofa = A(W > 4600 && L > 4200 ? 'sofa_l' : 'sofa', {x: W / 2, z: L, r: 180}); sofa.z = L - sofa.d / 2;
+  A('tv', {x: W / 2, z: 210, w: Math.min(2000, W - 1200)});
+  A('coffee', {x: W / 2, z: L - sofa.d - 650}); A('rug', {x: W / 2, z: L - sofa.d - 600, w: Math.min(2400, W - 900), d: 1700});
+  if (W > 3600) A('armchair', {x: 600, z: L - sofa.d - 650, r: 90});
+  A('floorlamp', {x: W - 300, z: L - 300}); A('plant', {x: 300, z: 300}); A('pendant', {x: W / 2, z: L - sofa.d - 650});
+  const win = R.open.find(o => o.side === 'N' && o.kind === 'win'); if (win) A('curtain', {x: win.off + win.w / 2, z: 40, w: Math.min(W, win.w + 800)});
+  if (L > 4500) A('shelfu', {x: W - 175, z: L / 2 - 600, r: -90});
+ }
+}
+function iAvoidDoors(R) {
+ for (const o of R.open.filter(o => o.kind === 'door')) { const z = iOpenZone(R, o, o.w + 100), ns = o.side === 'N' || o.side === 'S';
+  for (const it of R.items) { const d = IT[it.t]; if (d.flat || d.ceil || d.flat2 || it.t === 'art' || it.t === 'mirror') continue; const f = iFoot(it);
+   if (!(it.x - f.hw < z[2] && it.x + f.hw > z[0] && it.z - f.hd < z[3] && it.z + f.hd > z[1])) continue;
+   const c = [[z[0] - f.hw - 60, it.z], [z[2] + f.hw + 60, it.z], [it.x, z[1] - f.hd - 60], [it.x, z[3] + f.hd + 60]].filter(([X, Z]) => X >= f.hw && X <= R.W - f.hw && Z >= f.hd && Z <= R.L - f.hd)
+    .sort((p, q) => Math.hypot(p[0] - it.x, p[1] - it.z) - Math.hypot(q[0] - it.x, q[1] - it.z));
+   if (c.length) { it.x = c[0][0]; it.z = c[0][1]; }
+   else if (ns && it.w > 1200) { const room = Math.max(z[0], R.W - z[2]) - 120; if (room > 1200) { it.w = Math.min(it.w, room); const f2 = iFoot(it); it.x = z[0] > R.W - z[2] ? z[0] - f2.hw - 60 : z[2] + f2.hw + 60; } } } }
+}
+/* verificări de amenajare */
+function iChecks(R) {
+ const out = [], solid = R.items.filter(i => !IT[i.t].flat && !IT[i.t].ceil && !IT[i.t].flat2 && i.t !== 'art' && i.t !== 'mirror');
+ const box = i => { const f = iFoot(i); return [i.x - f.hw, i.z - f.hd, i.x + f.hw, i.z + f.hd]; };
+ for (let a = 0; a < solid.length; a++) for (let b = a + 1; b < solid.length; b++) { const A = box(solid[a]), B = box(solid[b]);
+  const ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]), oz = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
+  if (ox > 40 && oz > 40) out.push(['err', WL(`${solid[a].name} se suprapune cu ${solid[b].name}`, `${solid[a].name} overlaps ${solid[b].name}`)]); }
+ for (const o of R.open.filter(o => o.kind === 'door')) { const zone = iOpenZone(R, o, o.w);
+  for (const i of solid) { const B = box(i); if (B[0] < zone[2] && B[2] > zone[0] && B[1] < zone[3] && B[3] > zone[1]) out.push(['err', WL(`${i.name} blochează deschiderea ușii`, `${i.name} blocks the door swing`)]); } }
+ for (const o of R.open.filter(o => o.kind === 'win')) { const zone = iOpenZone(R, o, 250);
+  for (const i of solid) { const B = box(i); if (i.h > o.sill + 50 && B[0] < zone[2] && B[2] > zone[0] && B[1] < zone[3] && B[3] > zone[1]) out.push(['warn', WL(`${i.name} acoperă fereastra (e mai înalt decât parapetul)`, `${i.name} covers the window (taller than the sill)`)]); } }
+ const bed = R.items.find(i => i.t === 'bed' || i.t === 'bed1');
+ if (bed) { const B = box(bed); const free = Math.min(B[0], R.W - B[2]); if (bed.t === 'bed' && free < 550 && Math.max(B[0], R.W - B[2]) < 550) out.push(['warn', WL('Lasă cel puțin 55–60 cm de trecere pe o parte a patului', 'Leave at least 55–60 cm of walkway beside the bed')]); }
+ for (const i of R.items.filter(i => i.t === 'pendant' && R.H - iDrop(i) < 2000)) { const over = R.items.some(t => ['dtable', 'coffee', 'desk'].includes(t.t) && Math.abs(t.x - i.x) < t.w / 2 && Math.abs(t.z - i.z) < t.d / 2);
+  if (!over) out.push(['warn', WL('Lustra coboară sub 2 m și nu e deasupra unei mese — te poți lovi de ea', 'The pendant hangs below 2 m and is not above a table — people may hit it')]); }
+ const tv = R.items.find(i => i.t === 'tv'), sofa = R.items.find(i => i.t === 'sofa' || i.t === 'sofa_l');
+ if (tv && sofa) { const d = Math.hypot(tv.x - sofa.x, tv.z - sofa.z); if (d < 1800) out.push(['warn', WL('Canapeaua e prea aproape de televizor (sub 1,8 m)', 'The sofa is too close to the TV (under 1.8 m)')]); }
+ if (!out.length) out.push(['ok', WL('Circulație liberă: nimic suprapus, ușile și ferestrele sunt libere', 'Clear circulation: nothing overlaps, doors and windows are clear')]);
+ return out;
+}
+function iOpenZone(R, o, depth) { // dreptunghiul din cameră din fața golului
+ if (o.side === 'N') return [o.off, 0, o.off + o.w, depth]; if (o.side === 'S') return [o.off, R.L - depth, o.off + o.w, R.L];
+ if (o.side === 'W') return [0, o.off, depth, o.off + o.w]; return [R.W - depth, o.off, R.W, o.off + o.w];
+}
+function iDrop(it) { return it.e || (it.t === 'pendant' ? 900 : it.h); }
+/* listă de cumpărături */
+function iWallArea(R) { const per = 2 * (R.W + R.L) / 1000, gross = per * R.H / 1000, op = R.open.reduce((a, o) => a + o.w * o.h / 1e6, 0); return {per, gross, net: Math.max(0, gross - op), op}; }
+function iRows() {
+ const rows = [];
+ for (const R of IS.rooms) {
+  const g = R.name; R.items.forEach(i => rows.push({g, n: i.name + (i.link ? ' · ' + i.link : ''), q: 1, u: WL('buc', 'pcs'), pu: i.p}));
+  const A = iWallArea(R), fl = R.W * R.L / 1e6, liters = Math.ceil(A.net * IS.fin.coats / Math.max(1, IS.fin.cov) * 1.05 * 10) / 10;
+  rows.push({g, n: WL(`Vopsea lavabilă pereți (${IS.fin.coats} straturi, ${fmtN(A.net, 1)} m²)`, `Wall paint (${IS.fin.coats} coats, ${fmtN(A.net, 1)} m²)`), q: liters, u: 'l', pu: IS.fin.paint, pk: 'paint'});
+  rows.push({g, n: `${FLOORS[R.floor].n} (${fmtN(fl, 1)} m² + 8%)`, q: Math.ceil(fl * 1.08 * 10) / 10, u: 'm²', pu: R.fp, pk: 'fp:' + R.id});
+ }
+ return rows;
+}
+/* 3D */
+function i3Build() {
+ if (!I3) return; I3.clear(); const R = iRoom(), g = I3.group, M = v => v / 1000, W = M(R.W), L = M(R.L), H = M(R.H);
+ const ft = stTex(R.floor, R.fc), rep = R.floor === 'tile' ? 3.33 : R.floor === 'tilebig' ? 1.67 : 1; ft.repeat.set(W * rep / (R.floor === 'wood' ? 1.2 : 1), L * rep / (R.floor === 'wood' ? 1.2 : 1));
+ const floor = new THREE.Mesh(new THREE.BoxGeometry(W + .24, .04, L + .24), stMat('#ffffff', {map: ft, roughness: R.floor === 'tile' || R.floor === 'tilebig' ? .35 : .7}));
+ floor.position.set(W / 2, -.02, L / 2); floor.receiveShadow = true; g.add(floor);
+ const wm = stMat(R.wall, {roughness: .92}), T = .12, walls = {};
+ const sides = {N: {len: R.W, at: (s, e) => [M(s), M(e), -T / 2, 'x']}, S: {len: R.W, at: (s, e) => [M(s), M(e), L + T / 2, 'x']},
+  W: {len: R.L, at: (s, e) => [M(s), M(e), -T / 2, 'z']}, E: {len: R.L, at: (s, e) => [M(s), M(e), W + T / 2, 'z']}};
+ for (const [k, sd] of Object.entries(sides)) {
+  const wg = new THREE.Group(); g.add(wg); walls[k] = wg;
+  const ops = R.open.filter(o => o.side === k).sort((a, b) => a.off - b.off); let pos = k === 'N' || k === 'S' ? -120 : -120; const end = sd.len + 120;
+  const seg = (s, e, y0, y1, mat = wm) => { if (e - s < 1 || y1 - y0 < 1) return; const [a, b, c, ax] = sd.at(s, e), len = b - a, mid = (a + b) / 2, hh = M(y1 - y0), yy = M(y0) + hh / 2;
+   if (ax === 'x') stBox(wg, len, hh, T, mid, yy, c, mat); else stBox(wg, T, hh, len, c, yy, mid, mat); };
+  for (const o of ops) { const s = stClamp(o.off, 0, sd.len), e = stClamp(o.off + o.w, 0, sd.len), top = Math.min(R.H, o.sill + o.h);
+   seg(pos, s, 0, R.H); seg(s, e, 0, o.sill); seg(s, e, top, R.H);
+   const [a, b, c, ax] = sd.at(s, e), len = b - a, mid = (a + b) / 2, hh = M(top - o.sill), yy = M(o.sill) + hh / 2;
+   if (o.kind === 'win') { const gm = stMat('#bcd6e6', {transparent: true, opacity: .35, roughness: .05, metalness: .1}), fm = stMat('#f2f2f0');
+    if (ax === 'x') { stBox(wg, len, hh, .02, mid, yy, c, gm); stBox(wg, len, .06, T + .02, mid, M(o.sill) + .03, c, fm); stBox(wg, len, .06, T + .02, mid, M(top) - .03, c, fm); stBox(wg, .06, hh, T + .02, a + .03, yy, c, fm); stBox(wg, .06, hh, T + .02, b - .03, yy, c, fm); stBox(wg, .05, hh, T, mid, yy, c, fm); }
+    else { stBox(wg, .02, hh, len, c, yy, mid, gm); stBox(wg, T + .02, .06, len, c, M(o.sill) + .03, mid, fm); stBox(wg, T + .02, .06, len, c, M(top) - .03, mid, fm); stBox(wg, T + .02, hh, .06, c, yy, a + .03, fm); stBox(wg, T + .02, hh, .06, c, yy, b - .03, fm); stBox(wg, T, hh, .05, c, yy, mid, fm); } }
+   else { const dm = stMat('#7a5c43', {roughness: .6}); if (ax === 'x') stBox(wg, len - .02, hh - .01, .04, mid, yy, c, dm); else stBox(wg, .04, hh - .01, len - .02, c, yy, mid, dm); }
+   pos = e; }
+  seg(pos, end, 0, R.H);
+  const sk = stMat('#f5f5f2'); const [a, b, c, ax] = sd.at(-60, sd.len + 60); if (ax === 'x') stBox(wg, b - a, .08, .015, (a + b) / 2, .04, k === 'N' ? .008 : L - .008, sk); else stBox(wg, .015, .08, b - a, k === 'W' ? .008 : W - .008, .04, (a + b) / 2, sk);
+ }
+ for (const it of R.items) { const ig = new THREE.Group(); iMesh(ig, it, R); ig.position.set(M(it.x), IT[it.t].ceil ? M(R.H - iDrop(it)) : M(it.e || 0), M(it.z)); ig.rotation.y = it.r * Math.PI / 180; ig.userData.iid = it.id; g.add(ig); if (it.id === ISel) ig.add(iSelBox(it)); }
+ const out = {N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0]}, cen = {N: [W / 2, 0], S: [W / 2, L], W: [0, L / 2], E: [W, L / 2]};
+ I3.onFrame = cam => { for (const k in walls) { const [nx, nz] = out[k], [cx, cz] = cen[k]; walls[k].visible = (cam.position.x - cx) * nx + (cam.position.z - cz) * nz < 0.3; } };
+ I3.req();
+}
+function iSelBox(it) { const M = v => v / 1000, b = new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(-M(it.w) / 2 - .02, 0, -M(it.d) / 2 - .02), new THREE.Vector3(M(it.w) / 2 + .02, M(it.h) + .02, M(it.d) / 2 + .02)), 0xc9a55a); return b; }
+function iMesh(g, it, R) {
+ const M = v => v / 1000, w = M(it.w), d = M(it.d), h = M(it.h), col = new THREE.Color(it.col), m = stMat(col), lite = stMat(col.clone().offsetHSL(0, -.05, .08)), dark = stMat('#222', {roughness: .5}), metal = stMat('#2a2a2a', {metalness: .6, roughness: .35});
+ const B = (bw, bh, bd, x, y, z, mm = m) => stBox(g, bw, bh, bd, x, y, z, mm);
+ const legs = (lw, ld, lh, r = .02, mm = dark) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => stCyl(g, r, r, lh, sx * (lw / 2 - .05), lh / 2, sz * (ld / 2 - .05), mm, 10));
+ switch (it.t) {
+  case 'sofa': case 'armchair': case 'sofa_l': {
+   const dep = it.t === 'sofa_l' ? Math.min(d, .98) : d, z0 = -d / 2 + dep / 2, arm = it.t === 'armchair' ? .16 : .2;
+   legs(w, dep, .1); B(w, .3, dep, 0, .25, z0); B(w, h - .1, .2, 0, (h - .1) / 2 + .1, -d / 2 + .1); B(arm, .62 - .1, dep, -w / 2 + arm / 2, .41, z0); B(arm, .62 - .1, dep, w / 2 - arm / 2, .41, z0);
+   const n = it.t === 'armchair' ? 1 : Math.max(2, Math.round((w - 2 * arm) / .75)), cw = (w - 2 * arm) / n;
+   for (let i = 0; i < n; i++) { B(cw - .02, .14, dep - .26, -w / 2 + arm + cw * (i + .5), .47, z0 + .06, lite); B(cw - .04, .42, .16, -w / 2 + arm + cw * (i + .5), .66, -d / 2 + .27, lite); }
+   if (it.t === 'sofa_l') { const cl = d - dep; B(.9, .3, cl + .01, w / 2 - .45, .25, d / 2 - cl / 2); B(.86, .14, cl, w / 2 - .45, .47, d / 2 - cl / 2, lite); }
+   break; }
+  case 'coffee': B(w, .04, d, 0, h - .02, 0); legs(w, d, h - .04, .018, metal); B(w - .1, .02, d - .1, 0, .12, 0, lite); break;
+  case 'tv': B(w, h, d, 0, h / 2 + .05, 0); legs(w, d, .05, .015, metal); for (let i = 1; i < 3; i++) B(.004, h - .06, .002, -w / 2 + w / 3 * i, h / 2 + .05, d / 2 + .001, dark);
+   { const sw = Math.min(1.45, w * .8), sh = sw * .5625; B(sw, sh, .035, 0, h + .05 + .25 + sh / 2, -d / 2 + .12, stMat('#0b0b0c', {roughness: .15, metalness: .3})); B(.25, .25, .05, 0, h + .05 + .125, -d / 2 + .12, dark); } break;
+  case 'rug': B(w, .012, d, 0, .006, 0, stMat(col, {map: stTex('carpet', it.col), roughness: 1})); break;
+  case 'shelfu': { const t = .022; B(t, h, d, -w / 2 + t / 2, h / 2, 0); B(t, h, d, w / 2 - t / 2, h / 2, 0); B(w, t, d, 0, h - t / 2, 0); B(w, .06, d, 0, .03, 0); B(w, h, .008, 0, h / 2, -d / 2 + .004, lite);
+   const ns = 5; for (let i = 1; i < ns; i++) { const y = .06 + (h - .08) / ns * i; B(w - 2 * t, t, d - .01, 0, y, 0); }
+   const bc = ['#7c3b2e', '#2e4b5c', '#c9a55a', '#4f6b4a', '#ddd2bb', '#3b3b3b']; for (let i = 0; i < ns; i++) { let x = -w / 2 + .05; const y0 = .06 + (h - .08) / ns * i + t; let k = i * 3;
+    while (x < w / 2 - .12 && (i % 2 === 0 || x < 0)) { const bw = .025 + ((k * 7) % 5) * .008, bh = .18 + ((k * 3) % 4) * .03; stBox(g, bw, bh, d * .7, x + bw / 2, y0 + bh / 2, 0, stMat(bc[k % bc.length])); x += bw + .003; k++; } } break; }
+  case 'floorlamp': stCyl(g, .16, .18, .03, 0, .015, 0, metal); stCyl(g, .012, .012, h - .3, 0, (h - .3) / 2, 0, metal); stCyl(g, .14, .22, .3, 0, h - .15, 0, stMat('#f3ead8', {emissive: new THREE.Color('#ffcf8a'), emissiveIntensity: .55, side: THREE.DoubleSide}), 24); break;
+  case 'bed': case 'bed1': { const hb = .08; B(w, .28, d - hb, 0, .2, hb / 2); legs(w, d - hb, .08); B(w - .04, .24, d - hb - .04, 0, .45, hb / 2, stMat('#f4f2ee'));
+   B(w + .02, .05, (d - hb) * .62, 0, .58, d / 2 - (d - hb) * .31, lite); B(w + .02, .3, .03, 0, .42, d / 2 + .005, lite); B(w, h, hb, 0, h / 2, -d / 2 + hb / 2);
+   const np = it.t === 'bed' ? 2 : 1; for (let i = 0; i < np; i++) B((w - .2) / np - .06, .14, .4, -w / 2 + .1 + (w - .2) / np * (i + .5), .63, -d / 2 + hb + .28, stMat('#fbfaf7')); break; }
+  case 'nightst': case 'dresser': { B(w, h - .08, d, 0, (h - .08) / 2 + .08, 0); legs(w, d, .08, .015); const n = it.t === 'dresser' ? 4 : 2; for (let i = 1; i < n; i++) B(w - .02, .004, .002, 0, .08 + (h - .08) / n * i, d / 2 + .001, dark);
+   for (let i = 0; i < n; i++) B(.12, .015, .02, 0, .08 + (h - .08) / n * (i + .5), d / 2 + .01, metal); break; }
+  case 'wardrobe': { B(w, h, d, 0, h / 2, 0); const n = Math.max(2, Math.round(w / .5)); for (let i = 1; i < n; i++) B(.004, h - .1, .002, -w / 2 + w / n * i, h / 2, d / 2 + .001, dark);
+   for (let i = 0; i < n; i++) B(.015, .3, .02, -w / 2 + w / n * (i + .5) + (i % 2 ? -1 : 1) * (w / n / 2 - .06), h * .5, d / 2 + .012, metal); break; }
+  case 'mirror': B(w, h, .025, 0, h / 2, 0, metal); B(w - .04, h - .04, .006, 0, h / 2, .014, stMat('#cfd8dd', {metalness: .95, roughness: .04})); break;
+  case 'dtable': case 'desk': B(w, .04, d, 0, h - .02, 0); legs(w, d, h - .04, it.t === 'desk' ? .018 : .03, it.t === 'desk' ? metal : m); if (it.t === 'desk') B(.4, .14, d - .1, w / 2 - .25, h - .11, 0, lite); break;
+  case 'chair': B(w, .05, d - .04, 0, .45, .02); legs(w, d - .04, .43, .015, it.col === '#222' ? metal : dark); B(w, .38, .04, 0, .45 + .22, -d / 2 + .04); break;
+  case 'ochair': stCyl(g, .3, .3, .03, 0, .05, 0, metal, 5); stCyl(g, .025, .025, .4, 0, .25, 0, metal); B(w * .75, .08, d * .72, 0, .48, 0); B(w * .7, .55, .06, 0, .85, -d * .32); break;
+  case 'pendant': { const cord = Math.max(.05, M(iDrop(it)) - h); stCyl(g, .004, .004, cord, 0, h + cord / 2, 0, dark, 6);
+   stCyl(g, w * .12, w / 2, h, 0, h / 2, 0, stMat(it.col, {metalness: .5, roughness: .35, side: THREE.DoubleSide}), 28); stCyl(g, w / 2 - .02, w / 2 - .02, .01, 0, .006, 0, stMat('#fff4dc', {emissive: new THREE.Color('#ffd79a'), emissiveIntensity: 1}), 28); break; }
+  case 'clight': stCyl(g, w / 2, w / 2, h, 0, h / 2, 0, stMat('#fbf7ee', {emissive: new THREE.Color('#ffe6bd'), emissiveIntensity: .6}), 32); break;
+  case 'plant': { stCyl(g, w * .32, w * .26, h * .3, 0, h * .15, 0, stMat(it.col), 20); const lf = stMat('#4f7a45', {roughness: .9});
+   for (let i = 0; i < 7; i++) { const a = i * 2.4, r = w * .2 * (i % 3) / 2; const s = new THREE.Mesh(new THREE.SphereGeometry(w * (.26 - i * .012), 12, 10), lf); s.position.set(Math.cos(a) * r, h * .42 + i * h * .075, Math.sin(a) * r); s.castShadow = true; g.add(s); } break; }
+  case 'curtain': { const n = Math.max(6, Math.round(w / .12)); for (let i = 0; i < n; i++) stBox(g, w / n + .01, h, .03, -w / 2 + w / n * (i + .5), h / 2, (i % 2 ? .02 : -.01), i % 2 ? m : lite); stCyl(g, .012, .012, w + .2, 0, h + .02, 0, metal).rotation.z = Math.PI / 2; break; }
+  case 'art': B(w, h, .03, 0, h / 2, 0, stMat('#1d1d1d')); B(w - .06, h - .06, .01, 0, h / 2, .018, stMat(it.col)); B((w - .06) * .45, (h - .06) * .55, .005, -(w - .06) * .14, h / 2 + .03, .025, stMat(new THREE.Color(it.col).offsetHSL(.08, .1, .15))); break;
+  case 'pouf': stCyl(g, w / 2, w / 2, h, 0, h / 2, 0, m, 28); break;
+  default: B(w, h, d, 0, h / 2, 0);
+ }
+}
+/* plan 2D */
+function iDraw(cv, light) {
+ const dpr = cv._dpr || 1, R = iRoom(), x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const Wc = cv.width / dpr, Hc = cv.height / dpr, pad = Math.max(58, Math.min(84, Wc * .08)), k = Math.min((Wc - 2 * pad) / R.W, (Hc - 2 * pad) / R.L), ox = (Wc - R.W * k) / 2, oz = (Hc - R.L * k) / 2;
+ const P = (X, Z) => [ox + X * k, oz + Z * k]; cv._t = {k, ox, oz};
+ x.fillStyle = light ? '#ffffff' : '#121417'; x.fillRect(0, 0, Wc, Hc);
+ x.fillStyle = light ? '#f6f3ee' : '#1b1e22'; x.fillRect(ox, oz, R.W * k, R.L * k);
+ x.strokeStyle = light ? '#efe9df' : '#22262b'; x.lineWidth = 1; for (let g = 500; g < R.W; g += 500) { x.beginPath(); x.moveTo(...P(g, 0)); x.lineTo(...P(g, R.L)); x.stroke(); } for (let g = 500; g < R.L; g += 500) { x.beginPath(); x.moveTo(...P(0, g)); x.lineTo(...P(R.W, g)); x.stroke(); }
+ const T = 120 * k; x.fillStyle = light ? '#333' : '#c9c4ba'; x.fillRect(ox - T, oz - T, R.W * k + 2 * T, T); x.fillRect(ox - T, oz + R.L * k, R.W * k + 2 * T, T); x.fillRect(ox - T, oz, T, R.L * k); x.fillRect(ox + R.W * k, oz, T, R.L * k);
+ for (const o of R.open) { let a, b; const s = o.off, e = o.off + o.w;
+  if (o.side === 'N') { a = P(s, 0); b = P(e, 0); x.clearRect(a[0], a[1] - T, b[0] - a[0], T); } else if (o.side === 'S') { a = P(s, R.L); b = P(e, R.L); x.clearRect(a[0], a[1], b[0] - a[0], T); }
+  else if (o.side === 'W') { a = P(0, s); b = P(0, e); x.clearRect(a[0] - T, a[1], T, b[1] - a[1]); } else { a = P(R.W, s); b = P(R.W, e); x.clearRect(a[0], a[1], T, b[1] - a[1]); }
+  x.fillStyle = light ? '#fff' : '#121417'; const rr = o.side === 'N' ? [a[0], a[1] - T, b[0] - a[0], T] : o.side === 'S' ? [a[0], a[1], b[0] - a[0], T] : o.side === 'W' ? [a[0] - T, a[1], T, b[1] - a[1]] : [a[0], a[1], T, b[1] - a[1]]; x.fillRect(...rr);
+  if (o.kind === 'win') { x.strokeStyle = '#6fa8d6'; x.lineWidth = 2; x.strokeRect(...rr); x.beginPath(); if (o.side === 'N' || o.side === 'S') { x.moveTo(rr[0], rr[1] + T / 2); x.lineTo(rr[0] + rr[2], rr[1] + T / 2); } else { x.moveTo(rr[0] + T / 2, rr[1]); x.lineTo(rr[0] + T / 2, rr[1] + rr[3]); } x.stroke(); }
+  else { x.strokeStyle = light ? '#555' : '#c9a55a'; x.lineWidth = 1.5; const L = o.w * k; x.beginPath();
+   if (o.side === 'N') { x.moveTo(a[0], a[1]); x.lineTo(a[0], a[1] + L); x.moveTo(a[0], a[1] + L); x.arc(a[0], a[1], L, Math.PI / 2, 0, true); }
+   else if (o.side === 'S') { x.moveTo(a[0], a[1]); x.lineTo(a[0], a[1] - L); x.moveTo(a[0], a[1] - L); x.arc(a[0], a[1], L, -Math.PI / 2, 0); }
+   else if (o.side === 'W') { x.moveTo(a[0], a[1]); x.lineTo(a[0] + L, a[1]); x.moveTo(a[0] + L, a[1]); x.arc(a[0], a[1], L, 0, Math.PI / 2); }
+   else { x.moveTo(a[0], a[1]); x.lineTo(a[0] - L, a[1]); x.moveTo(a[0] - L, a[1]); x.arc(a[0], a[1], L, Math.PI, Math.PI / 2, true); } x.stroke(); } }
+ const order = R.items.slice().sort((a, b) => (IT[b.t].flat ? 1 : 0) - (IT[a.t].flat ? 1 : 0));
+ for (const it of order) { const c = iCorners(it).map(([X, Z]) => P(X, Z)), sel = it.id === ISel, ceil = IT[it.t].ceil;
+  x.beginPath(); c.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath();
+  x.fillStyle = it.col; x.globalAlpha = IT[it.t].flat ? .45 : ceil ? .25 : .9; x.fill(); x.globalAlpha = 1;
+  x.setLineDash(ceil ? [5, 4] : []); x.strokeStyle = sel ? '#c9a55a' : (light ? '#444' : '#0b0b0b'); x.lineWidth = sel ? 3 : 1.2; x.stroke(); x.setLineDash([]);
+  const a = it.r * Math.PI / 180, fx = (c[2][0] + c[3][0]) / 2, fz = (c[2][1] + c[3][1]) / 2; if (!IT[it.t].flat && !ceil) { x.strokeStyle = sel ? '#c9a55a' : 'rgba(255,255,255,.55)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(c[2][0], c[2][1]); x.lineTo(c[3][0], c[3][1]); x.stroke(); }
+  const [cx, cz] = P(it.x, it.z), fs = Math.max(10, Math.min(13, Math.min(it.w, it.d) * k / 4));
+  if (Math.min(it.w, it.d) * k > 26) { x.font = `600 ${fs}px Inter,Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; const lum = new THREE.Color(it.col).getHSL({}).l;
+   x.fillStyle = IT[it.t].flat || ceil ? (light ? '#222' : '#ddd') : lum > .55 ? '#1a1a1a' : '#f2f2f2'; let n = it.name; while (x.measureText(n).width > Math.max(it.w, it.d) * k * .9 && n.length > 3) n = n.slice(0, -2); x.fillText(n, cx, cz); }
+  void fx; void fz; void a; }
+ x.fillStyle = light ? '#222' : '#ddd'; stDim(x, ...P(0, 0), ...P(R.W, 0), `${fmtN(R.W / 10, 1)} cm`, -(T + 22), 13); stDim(x, ...P(0, R.L), ...P(0, 0), `${fmtN(R.L / 10, 1)} cm`, -(T + 22), 13);
+ const s = iRoom().items.find(i => i.id === ISel); if (s) { const f = iFoot(s), [l, t] = P(s.x - f.hw, s.z - f.hd), [rr, bb] = P(s.x + f.hw, s.z + f.hd);
+  x.fillStyle = '#c9a55a'; x.font = '600 11px Inter,Arial'; x.textAlign = 'center';
+  [[l - ox, (l + ox) / 2, (t + bb) / 2, s.x - f.hw], [ox + R.W * k - rr, (rr + ox + R.W * k) / 2, (t + bb) / 2, R.W - s.x - f.hw], [t - oz, (l + rr) / 2, (t + oz) / 2, s.z - f.hd], [oz + R.L * k - bb, (l + rr) / 2, (bb + oz + R.L * k) / 2, R.L - s.z - f.hd]].forEach(([px, mx, my, v]) => { if (px > 24 && v > 30) x.fillText(`${Math.round(v / 10)} cm`, mx, my); }); }
+ x.textAlign = 'start';
+}
+function i2DBind(cv) {
+ let drag = null;
+ const toW = e => { const r = cv.getBoundingClientRect(), t = cv._t; return [((e.clientX - r.left) - t.ox) / t.k, ((e.clientY - r.top) - t.oz) / t.k]; };
+ const hit = (X, Z) => { const R = iRoom(); const list = R.items.slice().reverse().sort((a, b) => (IT[a.t].flat ? 1 : 0) - (IT[b.t].flat ? 1 : 0));
+  return list.find(it => { const a = -it.r * Math.PI / 180, dx = X - it.x, dz = Z - it.z, lx = dx * Math.cos(a) + dz * Math.sin(a), lz = -dx * Math.sin(a) + dz * Math.cos(a); return Math.abs(lx) <= it.w / 2 + 40 && Math.abs(lz) <= it.d / 2 + 40; }); };
+ cv.onpointerdown = e => { const [X, Z] = toW(e), it = hit(X, Z); ISel = it ? it.id : null; if (it) { drag = {id: it.id, dx: X - it.x, dz: Z - it.z, moved: false}; cv.setPointerCapture(e.pointerId); } iRefresh(true); };
+ cv.onpointermove = e => { if (!drag) return; const R = iRoom(), it = R.items.find(i => i.id === drag.id); if (!it) return; const [X, Z] = toW(e); it.x = Math.round((X - drag.dx) / 10) * 10; it.z = Math.round((Z - drag.dz) / 10) * 10; iClamp(it, R); drag.moved = true; iDraw(cv); };
+ cv.onpointerup = () => { if (drag && drag.moved) { iSave(); iRefresh(true); } drag = null; };
+}
+/* interfață */
+function iOpen(ov) { iLoad(); IV = LS.get('atelia.intview') || '3d'; iRender(ov); }
+function iClose() { if (I3) { I3.dispose(); I3 = null; } }
+function iRefresh(keepView) { const ov = $('#stApp'); if (!ov || ov.hidden || ov.dataset.st !== 'int') return; iSide(); iRight(); iTotals(); if (IV === '3d') i3Build(); else iDraw($('#iPlan')); if (!keepView) {} }
+function iTotals() { const t = stRowsTotal(iRows()), V = vatInfo(t); const el = $('#stApp .sttot b'); if (el) el.textContent = money(V.gross); }
+function iRender(ov) {
+ iClose(); const R = iRoom();
+ ov.innerHTML = stTop(WL('🛋️ Design interior', '🛋️ Interior design'), IS.name, `<select class="inp" id="iStyle" style="height:38px;max-width:170px" aria-label="${WL('Stil', 'Style')}">${Object.entries(STYLES).map(([k, s]) => `<option value="${k}"${IS.style === k ? ' selected' : ''}>${WL('Stil', 'Style')}: ${esc(s.n)}</option>`).join('')}</select>
+  <button class="ckb" id="iAuto">✨ ${WL('Aranjează automat', 'Auto-arrange')}</button><button class="ckb" id="iList">🧾 ${WL('Listă cumpărături', 'Shopping list')}</button><button class="btn gold" id="iPDF">${WL('Prezentare PDF', 'Presentation PDF')}</button>`, money(vatInfo(stRowsTotal(iRows())).gross))
+ + `<div class="stbody"><div class="stside" id="iSide"></div><div class="stmain"><div class="sttabs" style="padding:8px 10px;border-bottom:1px solid var(--line)" id="iTabs"></div>
+  <div class="stview" id="iView"><div class="stvbar"><button class="ckb${IV === '3d' ? ' on' : ''}" data-v="3d">3D</button><button class="ckb${IV === '2d' ? ' on' : ''}" data-v="2d">${WL('Plan 2D', '2D plan')}</button></div>
+  ${IV === '2d' ? `<canvas id="iPlan"></canvas><div class="sthint">${WL('Trage piesele cu degetul sau mouse-ul · se lipesc singure de pereți · cotele aurii arată distanța până la pereți', 'Drag items with finger or mouse · they snap to walls · gold numbers show distance to walls')}</div>` : `<div class="sthint">${WL('Rotește camera cu un deget · zoom cu două degete · pereții din față se ascund singuri', 'Orbit with one finger · pinch to zoom · front walls hide automatically')}</div>`}</div></div>
+  <div class="stright" id="iRight"></div></div>`;
+ stBindTop(ov, v => { IS.name = v; iSave(); });
+ $('#iStyle').onchange = e => { iApplyStyle(e.target.value); };
+ $('#iAuto').onclick = () => { const R = iRoom(); if (R.items.length && !confirmSoft()) return; iAutoFurnish(R); ISel = null; iSave(); iRefresh(); toast(WL('Am aranjat camera după tipul ei — mută piesele cum vrei', 'Room arranged by its type — move things as you like')); };
+ $('#iList').onclick = iListModal; $('#iPDF').onclick = () => iPDF().catch(e => toast(e.message));
+ ov.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { IV = b.dataset.v; LS.set('atelia.intview', IV); iRender(ov); });
+ iTabs(); iSide(); iRight();
+ if (IV === '3d') { I3 = stViewer($('#iView')); i3Build(); I3.frame(R.W / 2000, .9, R.L / 2000, Math.max(R.W, R.L) / 1000 * 1.25 + 1.5); stPick(I3, id => { ISel = id; iRefresh(true); }); }
+ else { const cv = $('#iPlan'); stFit2D(cv, () => iDraw(cv)); i2DBind(cv); }
+}
+let _iSoft = 0; function confirmSoft() { if (Date.now() - _iSoft < 4000) return true; _iSoft = Date.now(); toast(WL('Apasă din nou ca să înlocuiești piesele din cameră', 'Tap again to replace the items in this room')); return false; }
+function iTabs() { const el = $('#iTabs'); if (!el) return;
+ el.innerHTML = IS.rooms.map((r, i) => `<button class="ckb${i === IS.cur ? ' on' : ''}" data-room="${i}">${esc(r.name)}</button>`).join('') + `<select class="inp" id="iAddRoom" style="height:34px;max-width:170px"><option value="">+ ${WL('Cameră nouă', 'New room')}</option>${Object.entries(ROOMT).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>`;
+ el.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { IS.cur = +b.dataset.room; ISel = null; iSave(); iRender($('#stApp')); });
+ $('#iAddRoom').onchange = e => { if (!e.target.value) return; const r = iNewRoom(e.target.value); iAutoFurnish(r); IS.rooms.push(r); IS.cur = IS.rooms.length - 1; ISel = null; iSave(); iRender($('#stApp')); }; }
+function iSide() { const el = $('#iSide'); if (!el) return;
+ el.innerHTML = `<div class="sth">${WL('Adaugă în cameră', 'Add to room')}</div>` + Object.entries(ICATS).map(([c, n]) => `<div class="sth" style="color:var(--gold);text-transform:none;letter-spacing:0;font-size:12px">${esc(n)}</div><div class="stcat">${Object.entries(IT).filter(([, d]) => d.c === c).map(([k, d]) => `<button data-add="${k}"><span>${d.ic}</span>${esc(d.n)}<small>${Math.round(d.w / 10)}×${Math.round(d.d / 10)} cm</small></button>`).join('')}</div>`).join('');
+ el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const R = iRoom(), t = b.dataset.add, d = IT[t], it = iItem(t, {x: R.W / 2, z: d.wall ? d.d / 2 : R.L / 2}); iClamp(it, R); R.items.push(it); ISel = it.id; iSave(); iRefresh(); }); }
+function iRight() { const el = $('#iRight'); if (!el) return; const R = iRoom(), it = R.items.find(i => i.id === ISel), chk = iChecks(R);
+ const checks = `<div class="sth">${WL('Verificări', 'Checks')}</div>${chk.map(([l, m]) => `<div class="stwarn ${l === 'err' ? 'err' : l === 'ok' ? 'ok' : ''}">${esc(m)}</div>`).join('')}`;
+ if (it) { const pal = Object.values(STYLES).flatMap(s => [s.tex, s.tex2, s.tex3, s.wood]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 18);
+  el.innerHTML = `<div class="sth">${WL('Piesa selectată', 'Selected item')}</div><div class="stgrid">${stTxt('name', WL('Nume', 'Name'), it.name).replace('class="pf"', 'class="pf full"')}
+  ${stNum('w', WL('Lățime (mm)', 'Width (mm)'), it.w)}${stNum('d', WL('Adâncime (mm)', 'Depth (mm)'), it.d)}${stNum('h', WL('Înălțime (mm)', 'Height (mm)'), it.h)}${stNum('e', IT[it.t].ceil ? WL('Coborâre din tavan (mm)', 'Drop from ceiling (mm)') : WL('De la podea (mm)', 'From floor (mm)'), it.e || 0)}
+  ${stNum('p', WL('Preț', 'Price') + ' (' + CUR() + ')', it.p)}${stTxt('link', WL('Magazin / cod produs', 'Store / product code'), it.link)}</div>
+  <div class="sth">${WL('Culoare / material', 'Colour / material')}</div><div class="stsw">${pal.map(c => `<button style="background:${c}" data-col="${c}" class="${c === it.col ? 'on' : ''}" aria-label="${c}"></button>`).join('')}<input type="color" id="iCol" value="${it.col}" style="width:34px;height:30px;border:0;background:none" aria-label="${WL('Altă culoare', 'Custom colour')}"></div>
+  <div class="ckbtns" style="flex-wrap:wrap"><button class="ckb" data-rot="-90">⟲ 90°</button><button class="ckb" data-rot="90">⟳ 90°</button><button class="ckb" data-rot="15">⟳ 15°</button><button class="ckb" id="iDup">${WL('Duplică', 'Duplicate')}</button><button class="ckb" id="iDel">${WL('Șterge', 'Delete')}</button><button class="ckb" id="iDesel">${WL('Gata', 'Done')}</button></div>${checks}`;
+  stBindFields(el, it, k => { if (['w', 'd', 'h', 'e', 'p'].includes(k)) it[k] = k === 'p' ? r2(it[k]) : Math.round(it[k]); if (k === 'w' || k === 'd') { it.w = Math.max(20, it.w); it.d = Math.max(10, it.d); } iClamp(it, R); iSave(); iRefresh(); }, ['w', 'd', 'h', 'e', 'p']);
+  el.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { it.col = b.dataset.col; iSave(); iRefresh(); }); $('#iCol').onchange = e => { it.col = e.target.value; iSave(); iRefresh(); };
+  el.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { it.r = ((it.r + +b.dataset.rot) % 360 + 360) % 360; if (it.r > 180) it.r -= 360; iClamp(it, R); iSave(); iRefresh(); });
+  $('#iDup').onclick = () => { const c = Object.assign({}, it, {id: nid(), x: it.x + 200, z: it.z + 200}); iClamp(c, R); R.items.push(c); ISel = c.id; iSave(); iRefresh(); };
+  $('#iDel').onclick = () => { R.items = R.items.filter(i => i !== it); ISel = null; iSave(); iRefresh(); }; $('#iDesel').onclick = () => { ISel = null; iRefresh(); };
+  return; }
+ const A = iWallArea(R);
+ el.innerHTML = `<div class="sth">${WL('Camera', 'Room')}</div><div class="stgrid">${stTxt('name', WL('Nume', 'Name'), R.name)}${stSel('kind', WL('Tip', 'Type'), R.kind, ROOMT)}
+  ${stNum('W', WL('Lățime (mm)', 'Width (mm)'), R.W)}${stNum('L', WL('Lungime (mm)', 'Length (mm)'), R.L)}${stNum('H', WL('Înălțime (mm)', 'Height (mm)'), R.H)}${stNum('fp', WL('Pardoseală', 'Flooring') + ' ' + CUR() + '/m²', R.fp)}</div>
+  <div class="stkpi"><div><b>${fmtN(R.W * R.L / 1e6, 1)} m²</b><small>${WL('suprafață podea', 'floor area')}</small></div><div><b>${fmtN(A.net, 1)} m²</b><small>${WL('pereți de vopsit', 'walls to paint')}</small></div></div>
+  <div class="sth">${WL('Culoare pereți', 'Wall colour')}</div><div class="stsw">${WALLC.map(c => `<button style="background:${c}" data-wall="${c}" class="${c === R.wall ? 'on' : ''}" aria-label="${c}"></button>`).join('')}<input type="color" id="iWallC" value="${R.wall}" style="width:34px;height:30px;border:0;background:none" aria-label="${WL('Altă culoare', 'Custom colour')}"></div>
+  <div class="stgrid">${stSel('floor', WL('Pardoseală', 'Flooring'), R.floor, Object.fromEntries(Object.entries(FLOORS).map(([k, f]) => [k, f.n])))}<label class="pf"><span>${WL('Nuanță pardoseală', 'Floor tone')}</span><input type="color" class="inp" data-fc value="${R.fc}" style="height:40px;padding:2px"></label></div>
+  <div class="sth">${WL('Ferestre și uși', 'Windows & doors')}</div><div class="stlist">${R.open.map(o => `<div class="stcard"><div class="stgrid">${stSel('kind:' + o.id, WL('Tip', 'Type'), o.kind, {win: WL('Fereastră', 'Window'), door: WL('Ușă', 'Door')})}${stSel('side:' + o.id, WL('Perete', 'Wall'), o.side, {N: WL('Sus (N)', 'Top (N)'), S: WL('Jos (S)', 'Bottom (S)'), W: WL('Stânga (V)', 'Left (W)'), E: WL('Dreapta (E)', 'Right (E)')})}
+   ${stNum('off:' + o.id, WL('Distanță din colț', 'From corner'), o.off)}${stNum('w:' + o.id, WL('Lățime', 'Width'), o.w)}${stNum('h:' + o.id, WL('Înălțime', 'Height'), o.h)}${o.kind === 'win' ? stNum('sill:' + o.id, WL('Parapet', 'Sill'), o.sill) : ''}</div><button class="ckb" data-delop="${o.id}" style="margin-top:6px">${WL('Șterge', 'Remove')}</button></div>`).join('')}</div>
+  <div class="ckbtns"><button class="ckb" data-addop="win">+ ${WL('Fereastră', 'Window')}</button><button class="ckb" data-addop="door">+ ${WL('Ușă', 'Door')}</button>${IS.rooms.length > 1 ? `<button class="ckb" id="iDelRoom">${WL('Șterge camera', 'Delete room')}</button>` : ''}</div>${checks}
+  <div class="stnote">${WL('Atinge o piesă pe plan sau în 3D din lista din stânga ca s-o modifici.', 'Tap an item in the plan to edit it.')}</div>`;
+ el.querySelectorAll('[data-f]').forEach(e => e.onchange = () => { const [k, oid] = e.dataset.f.split(':'); const tgt = oid ? R.open.find(o => o.id === oid) : R; let v = e.value;
+  if (['W', 'L', 'H', 'off', 'w', 'h', 'sill', 'fp'].includes(k)) v = Math.max(0, +String(v).replace(',', '.') || 0); else v = cleanTxt(v);
+  if (k === 'W' || k === 'L') v = stClamp(v, 1200, 15000); if (k === 'H') v = stClamp(v, 2000, 6000); tgt[k] = k === 'fp' ? r2(v) : v;
+  if (k === 'floor') R.fp = r2(FLOORS[v].p * DEF_F()); if (k === 'kind' && !oid) { R.name = ROOMT[v]; }
+  if (oid && tgt.kind === 'door') tgt.sill = 0; R.items.forEach(i => iClamp(i, R)); iSave(); iTabs(); iRefresh(); });
+ el.querySelectorAll('[data-wall]').forEach(b => b.onclick = () => { R.wall = b.dataset.wall; iSave(); iRefresh(); }); $('#iWallC').onchange = e => { R.wall = e.target.value; iSave(); iRefresh(); };
+ el.querySelector('[data-fc]').onchange = e => { R.fc = e.target.value; iSave(); iRefresh(); };
+ el.querySelectorAll('[data-addop]').forEach(b => b.onclick = () => { const k = b.dataset.addop; R.open.push({id: nid(), side: 'E', kind: k, off: 600, w: k === 'win' ? 1200 : 900, h: k === 'win' ? 1400 : 2100, sill: k === 'win' ? 900 : 0}); iSave(); iRefresh(); });
+ el.querySelectorAll('[data-delop]').forEach(b => b.onclick = () => { R.open = R.open.filter(o => o.id !== b.dataset.delop); iSave(); iRefresh(); });
+ const dr = $('#iDelRoom'); if (dr) dr.onclick = () => { if (!confirmSoft()) return; IS.rooms.splice(IS.cur, 1); IS.cur = 0; ISel = null; iSave(); iRender($('#stApp')); };
+}
+function iApplyStyle(k) { const s = STYLES[k]; if (!s) return; IS.style = k;
+ for (const R of IS.rooms) { R.wall = s.wall; R.floor = s.floor; R.fc = s.fc; R.fp = r2(FLOORS[s.floor].p * DEF_F()); for (const i of R.items) i.col = s[IT[i.t].col] || i.col; }
+ iSave(); iRefresh(); toast(WL(`Stil ${s.n} aplicat în toate camerele`, `${s.n} style applied to every room`)); }
+function iListModal() { modalState = {intlist: 1}; const rows = iRows();
+ openModal(`${mhead(WL('Listă de cumpărături', 'Shopping list'), WL('Toate camerele · prețurile se pot modifica', 'All rooms · prices are editable'))}<div class="sttabw">${stTable(rows, true)}</div>
+ <div class="stgrid" style="margin-top:10px">${stNum('cov', WL('Randament vopsea (m²/l/strat)', 'Paint coverage (m²/l/coat)'), IS.fin.cov)}${stNum('coats', WL('Straturi', 'Coats'), IS.fin.coats)}</div>
+ <div class="ckbtns" style="margin-top:10px"><button class="ckb" id="iCSV">CSV (Excel)</button><button class="btn gold" id="iPDF2">${WL('Prezentare PDF', 'Presentation PDF')}</button></div>`, true);
+ const M = $('#modal'); M.querySelectorAll('[data-pk]').forEach(e => e.onchange = () => { const k = e.dataset.pk, v = Math.max(0, +e.value || 0); if (k === 'paint') IS.fin.paint = v; else if (k.startsWith('fp:')) { const R = IS.rooms.find(r => r.id === k.slice(3)); if (R) R.fp = v; } iSave(); iListModal(); iTotals(); });
+ stBindFields(M.querySelector('.stgrid'), IS.fin, () => { IS.fin.coats = stClamp(Math.round(IS.fin.coats), 1, 4); IS.fin.cov = stClamp(IS.fin.cov, 4, 20); iSave(); iListModal(); iTotals(); }, ['cov', 'coats']);
+ $('#iCSV').onclick = () => stCSV(`Atelia_${WL('lista_cumparaturi', 'shopping_list')}.csv`, rows); $('#iPDF2').onclick = () => iPDF().catch(e => toast(e.message)); }
+async function iPDF() {
+ toast(WL('Pregătesc prezentarea…', 'Preparing the presentation…')); const imgs = [], keep = IS.cur, keepV = IV, keepSel = ISel; ISel = null;
+ for (let i = 0; i < IS.rooms.length; i++) { IS.cur = i; const R = iRoom();
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-3000px;top:0;width:1400px;height:900px'; document.body.appendChild(host);
+  const v = stViewer(host), save = I3; I3 = v; i3Build(); v.frame(R.W / 2000, .9, R.L / 2000, Math.max(R.W, R.L) / 1000 * 1.2 + 1.4); imgs.push({c: v.snap(1400, 900), t: `${R.name} — 3D`}); v.dispose(); host.remove(); I3 = save;
+  const pc = document.createElement('canvas'); pc.width = 2100; pc.height = 1500; pc._dpr = 2.1; iDraw(pc, true); imgs.push({c: pc, t: `${R.name} — ${WL('plan', 'plan')} (${fmtN(R.W / 1000, 2)} × ${fmtN(R.L / 1000, 2)} m)`});
+  const sw = document.createElement('canvas'); sw.width = 1400; sw.height = 160; const x = sw.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1400, 160); const cols = [R.wall, R.fc, ...new Set(R.items.map(i => i.col))].slice(0, 9);
+  cols.forEach((c, j) => { x.fillStyle = c; x.fillRect(10 + j * 152, 10, 140, 110); x.strokeStyle = '#ddd'; x.strokeRect(10 + j * 152, 10, 140, 110); x.fillStyle = '#555'; x.font = '600 20px Inter,Arial'; x.fillText(j === 0 ? WL('Pereți', 'Walls') : j === 1 ? WL('Podea', 'Floor') : c, 14 + j * 152, 148); });
+  imgs.push({c: sw, t: WL('Paletă de culori', 'Colour palette')}); }
+ IS.cur = keep; IV = keepV; ISel = keepSel; iRefresh();
+ await stPDF(IS.name, IS.name, `${WL('Stil', 'Style')}: ${STYLES[IS.style].n} · ${IS.rooms.length} ${WL('camere', 'rooms')}`, imgs, iRows(), [WL('Culorile din imagini sunt orientative; verifică mostrele reale de vopsea și materiale înainte de comandă.', 'Colours on screen are indicative; check real paint and material samples before ordering.')]);
+}
+stRegister('int', {after: 'win', ic: '🛋️', n: WL('Design interior', 'Interior design'), d: WL('Camere 3D, mobilier, culori, listă cumpărături', '3D rooms, furniture, colours, shopping list'), open: iOpen, close: iClose,
+ convert: f => { const s = stLoad('atelia.int', iDef); s.fin.paint = r2(s.fin.paint * f); s.rooms.forEach(R => { R.fp = r2(R.fp * f); R.items.forEach(i => i.p = r2(i.p * f)); }); stSave('atelia.int', s); if (IS) IS = s; }});
+
+/* ---- src/arch.js ---- */
+/* ================== DOMENIUL 4: ARHITECTURĂ & PLANURI (Atelia) ==================
+   Camere dreptunghiulare așezate pe plan (se lipesc singure lângă vecine, cu peretele interior între ele),
+   pereți exteriori/interiori detectați automat, uși și ferestre, cote, suprafețe utile și construite,
+   3D extrudat, export DXF (CAD) și PDF; o cameră se trimite direct în Design interior sau în Renovări. */
+const ART = {liv: [WL('Living', 'Living room'), '#d9c7a8'], dor: [WL('Dormitor', 'Bedroom'), '#c9d4c0'], buc: [WL('Bucătărie', 'Kitchen'), '#e2cfa0'], baie: [WL('Baie', 'Bathroom'), '#b9d1dd'],
+ hol: [WL('Hol', 'Hall'), '#d8d3c8'], bir: [WL('Birou', 'Office'), '#cfc6dc'], dres: [WL('Dressing / debara', 'Storage'), '#ddd2c4'], teh: [WL('Cameră tehnică', 'Utility room'), '#c8c8c8'], bal: [WL('Balcon / terasă', 'Balcony / terrace'), '#e6e1d6']};
+const ATPL = {
+ gars: {n: WL('Garsonieră', 'Studio flat'), r: [['liv', 0, 0, 4200, 4600], ['buc', 4320, 0, 2400, 2800], ['baie', 4320, 2920, 2400, 1680], ['hol', 0, 4720, 6720, 1400]]},
+ ap2: {n: WL('Apartament 2 camere', '2-room flat'), r: [['liv', 0, 0, 4600, 4200], ['dor', 4720, 0, 3600, 4200], ['buc', 0, 4320, 3000, 2800], ['hol', 3120, 4320, 2400, 2800], ['baie', 5640, 4320, 2680, 2800]]},
+ casa: {n: WL('Casă parter, 3 dormitoare', 'Bungalow, 3 bedrooms'), r: [['liv', 0, 0, 6000, 5000], ['buc', 6120, 0, 3600, 3400], ['dor', 0, 5120, 3800, 3600], ['dor', 3920, 5120, 2080, 3600], ['hol', 6120, 3520, 3600, 1600], ['dor', 7440, 5240, 2280, 3480], ['baie', 6120, 5240, 1200, 3480], ['teh', 9840, 0, 1800, 3400]]}};
+let AS = null, ASel = null, AV = '2d', A3 = null;
+const aDef = () => ({name: WL('Plan — proiect nou', 'Floor plan — new project'), ext: 300, int: 120, H: 2700, rooms: [], ops: []});
+function aLoad() { AS = stLoad('atelia.arh', aDef); if (!AS.rooms.length) aTemplate('ap2'); }
+function aSave() { stSave('atelia.arh', AS); }
+function aTemplate(k) { const t = ATPL[k]; AS.rooms = t.r.map(([ty, x, y, w, l]) => ({id: nid(), ty, name: ART[ty][0], x, y, w, l})); AS.ops = [];
+ const R = AS.rooms; const add = (i, side, kind, off, w) => R[i] && AS.ops.push({id: nid(), room: R[i].id, side, kind, off, w, h: kind === 'door' ? 2100 : 1400, sill: kind === 'door' ? 0 : 900});
+ add(0, 'N', 'win', 900, 1800); if (R[1]) add(1, 'N', 'win', 900, 1400); if (R[2]) add(2, k === 'casa' ? 'S' : 'W', 'win', 600, 1200);
+ R.forEach((r, i) => { if (r.ty !== 'hol' && r.ty !== 'liv') { for (const ty of ['hol', 'liv']) { const h = R.find(q => q.ty === ty); const s = h && aSharedSide(r, h); if (s) { add(i, s.side, 'door', Math.max(100, s.from + 150), 800); break; } } } });
+ const h = R.find(q => q.ty === 'hol'), li = R.find(q => q.ty === 'liv'); if (h && li) { const s = aSharedSide(li, h); if (s) AS.ops.push({id: nid(), room: li.id, side: s.side, kind: 'door', off: Math.max(100, s.from + 200), w: 900, h: 2100, sill: 0}); }
+ if (h) { const ex = ['W', 'S', 'E', 'N'].find(sd => aEdgeKind(h, sd) === 'ext'); if (ex) AS.ops.push({id: nid(), room: h.id, side: ex, kind: 'door', off: 300, w: 1000, h: 2150, sill: 0}); }
+ ASel = null; }
+/* vecinătăți */
+function aSharedSide(a, b) { const t = AS.int, tol = 60;
+ const ov = (a1, a2, b1, b2) => [Math.max(a1, b1), Math.min(a2, b2)];
+ const chk = (gap, side, rng, base) => { if (Math.abs(gap - t) <= tol && rng[1] - rng[0] > 300) return {side, from: rng[0] - base, to: rng[1] - base}; return null; };
+ return chk(b.x - (a.x + a.w), 'E', ov(a.y, a.y + a.l, b.y, b.y + b.l), a.y) || chk(a.x - (b.x + b.w), 'W', ov(a.y, a.y + a.l, b.y, b.y + b.l), a.y)
+  || chk(b.y - (a.y + a.l), 'S', ov(a.x, a.x + a.w, b.x, b.x + b.w), a.x) || chk(a.y - (b.y + b.l), 'N', ov(a.x, a.x + a.w, b.x, b.x + b.w), a.x); }
+function aEdgeKind(r, side) { const len = side === 'N' || side === 'S' ? r.w : r.l; let cov = 0;
+ for (const o of AS.rooms) { if (o === r) continue; const s = aSharedSide(r, o); if (s && s.side === side) cov += s.to - s.from; } return cov > len * .5 ? 'int' : 'ext'; }
+function aThick(r, side) { return aEdgeKind(r, side) === 'ext' ? AS.ext : AS.int / 2; }
+function aStats() {
+ let util = 0, built = 0, extLen = 0, intLen = 0, opExt = 0; const H = AS.H / 1000;
+ for (const r of AS.rooms) { util += r.w * r.l / 1e6; const tN = aThick(r, 'N'), tS = aThick(r, 'S'), tW = aThick(r, 'W'), tE = aThick(r, 'E');
+  built += (r.w + tW + tE) * (r.l + tN + tS) / 1e6;
+  for (const [sd, L] of [['N', r.w], ['S', r.w], ['W', r.l], ['E', r.l]]) { if (aEdgeKind(r, sd) === 'ext') extLen += (L + AS.ext) / 1000; else intLen += L / 2000; } }
+ for (const o of AS.ops) { const r = AS.rooms.find(q => q.id === o.room); if (r && aEdgeKind(r, o.side) === 'ext') opExt += o.w * o.h / 1e6; }
+ return {util, built, extLen, intLen, extArea: Math.max(0, extLen * H - opExt), intArea: intLen * H, vol: util * H, opExt};
+}
+function aChecks() {
+ const out = [];
+ for (let i = 0; i < AS.rooms.length; i++) for (let j = i + 1; j < AS.rooms.length; j++) { const a = AS.rooms[i], b = AS.rooms[j];
+  if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.l && b.y < a.y + a.l) out.push(['err', WL(`${a.name} și ${b.name} se suprapun`, `${a.name} and ${b.name} overlap`)]); }
+ for (const r of AS.rooms) { const A = r.w * r.l / 1e6, ops = AS.ops.filter(o => o.room === r.id || aOpOther(o) === r);
+  if (!ops.some(o => o.kind === 'door')) out.push(['warn', WL(`${r.name}: nu are ușă`, `${r.name}: has no door`)]);
+  if (['liv', 'dor', 'bir', 'buc'].includes(r.ty)) { const glass = AS.ops.filter(o => o.room === r.id && o.kind === 'win').reduce((a, o) => a + o.w * o.h / 1e6, 0);
+   if (glass < A / 8) out.push(['warn', WL(`${r.name}: ferestre ${fmtN(glass, 1)} m² — sub 1/8 din podea (${fmtN(A / 8, 1)} m²), lumină naturală slabă`, `${r.name}: windows ${fmtN(glass, 1)} m² — under 1/8 of the floor (${fmtN(A / 8, 1)} m²), poor daylight`)]); }
+  if (r.ty === 'dor' && A < 8) out.push(['warn', WL(`${r.name}: ${fmtN(A, 1)} m² e foarte mic pentru un dormitor — verifică normele locale`, `${r.name}: ${fmtN(A, 1)} m² is very small for a bedroom — check local regulations`)]);
+  if (Math.min(r.w, r.l) < 900 && r.ty !== 'dres') out.push(['warn', WL(`${r.name}: sub 90 cm lățime`, `${r.name}: narrower than 90 cm`)]); }
+ if (AS.H < 2500) out.push(['warn', WL('Înălțimea liberă e sub 2,50 m — verifică normele locale', 'Clear height is under 2.50 m — check local regulations')]);
+ for (const o of AS.ops) { const r = AS.rooms.find(q => q.id === o.room); if (!r) continue; const L = o.side === 'N' || o.side === 'S' ? r.w : r.l; if (o.off < 0 || o.off + o.w > L) out.push(['err', WL(`O ${o.kind === 'door' ? 'ușă' : 'fereastră'} din ${r.name} iese din perete`, `A ${o.kind === 'door' ? 'door' : 'window'} in ${r.name} runs past the wall`)]); }
+ if (!out.length) out.push(['ok', WL('Plan coerent: fără suprapuneri, toate camerele au ușă și lumină suficientă', 'Consistent plan: no overlaps, every room has a door and enough daylight')]);
+ return out;
+}
+function aOpOther(o) { const r = AS.rooms.find(q => q.id === o.room); if (!r) return null; for (const b of AS.rooms) { if (b === r) continue; const s = aSharedSide(r, b); if (s && s.side === o.side && o.off >= s.from - 50 && o.off + o.w <= s.to + 50) return b; } return null; }
+/* desen plan */
+function aDraw(cv, light) {
+ const dpr = cv._dpr || 1, x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const Wc = cv.width / dpr, Hc = cv.height / dpr;
+ x.fillStyle = light ? '#fff' : '#121417'; x.fillRect(0, 0, Wc, Hc); if (!AS.rooms.length) return;
+ const minX = Math.min(...AS.rooms.map(r => r.x)) - AS.ext, minY = Math.min(...AS.rooms.map(r => r.y)) - AS.ext, maxX = Math.max(...AS.rooms.map(r => r.x + r.w)) + AS.ext, maxY = Math.max(...AS.rooms.map(r => r.y + r.l)) + AS.ext;
+ const pad = Math.max(60, Math.min(90, Wc * .08)), k = Math.min((Wc - 2 * pad) / (maxX - minX), (Hc - 2 * pad) / (maxY - minY)), ox = (Wc - (maxX - minX) * k) / 2 - minX * k, oy = (Hc - (maxY - minY) * k) / 2 - minY * k;
+ cv._t = {k, ox, oy}; const P = (X, Y) => [ox + X * k, oy + Y * k];
+ const wallC = light ? '#2b2b2b' : '#d9d4ca';
+ for (const r of AS.rooms) { const [a, b] = P(r.x, r.y); x.fillStyle = light ? ART[r.ty][1] + '55' : ART[r.ty][1] + '22'; x.fillRect(a, b, r.w * k, r.l * k); }
+ for (const r of AS.rooms) { const t = s => aThick(r, s) * k, [a, b] = P(r.x, r.y), w = r.w * k, l = r.l * k; x.fillStyle = wallC;
+  x.fillRect(a - t('W'), b - t('N'), w + t('W') + t('E'), t('N')); x.fillRect(a - t('W'), b + l, w + t('W') + t('E'), t('S')); x.fillRect(a - t('W'), b, t('W'), l); x.fillRect(a + w, b, t('E'), l); }
+ for (const o of AS.ops) { const r = AS.rooms.find(q => q.id === o.room); if (!r) continue; const ext = aEdgeKind(r, o.side) === 'ext', t = (ext ? AS.ext : AS.int) * k, bk = light ? '#fff' : '#121417';
+  let rect, hinge; const s = o.off * k, L = o.w * k, [a, b] = P(r.x, r.y);
+  if (o.side === 'N') rect = [a + s, b - t, L, t]; else if (o.side === 'S') rect = [a + s, b + r.l * k, L, t]; else if (o.side === 'W') rect = [a - t, b + s, t, L]; else rect = [a + r.w * k, b + s, t, L];
+  x.fillStyle = bk; x.fillRect(...rect);
+  if (o.kind === 'win') { x.strokeStyle = '#4f93c9'; x.lineWidth = 1.5; x.strokeRect(...rect); x.beginPath(); if (o.side === 'N' || o.side === 'S') { x.moveTo(rect[0], rect[1] + t / 2); x.lineTo(rect[0] + L, rect[1] + t / 2); } else { x.moveTo(rect[0] + t / 2, rect[1]); x.lineTo(rect[0] + t / 2, rect[1] + L); } x.stroke(); }
+  else { x.strokeStyle = light ? '#444' : '#c9a55a'; x.lineWidth = 1.2; x.beginPath();
+   if (o.side === 'N') { hinge = [a + s, b]; x.moveTo(...hinge); x.lineTo(hinge[0], hinge[1] + L); x.arc(hinge[0], hinge[1], L, Math.PI / 2, 0, true); }
+   else if (o.side === 'S') { hinge = [a + s, b + r.l * k]; x.moveTo(...hinge); x.lineTo(hinge[0], hinge[1] - L); x.arc(hinge[0], hinge[1], L, -Math.PI / 2, 0); }
+   else if (o.side === 'W') { hinge = [a, b + s]; x.moveTo(...hinge); x.lineTo(hinge[0] + L, hinge[1]); x.arc(hinge[0], hinge[1], L, 0, Math.PI / 2); }
+   else { hinge = [a + r.w * k, b + s]; x.moveTo(...hinge); x.lineTo(hinge[0] - L, hinge[1]); x.arc(hinge[0], hinge[1], L, Math.PI, Math.PI / 2, true); } x.stroke(); } }
+ for (const r of AS.rooms) { const [cx, cy] = P(r.x + r.w / 2, r.y + r.l / 2), sel = r.id === ASel; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const fs = Math.max(10, Math.min(15, Math.min(r.w, r.l) * k / 7)); x.fillStyle = light ? '#1a1a1a' : '#f0ece4'; x.font = `700 ${fs}px Inter,Arial`; x.fillText(r.name, cx, cy - fs * .8);
+  x.font = `500 ${fs * .9}px Inter,Arial`; x.fillStyle = light ? '#555' : '#bdb6a8'; x.fillText(`${fmtN(r.w * r.l / 1e6, 2)} m²`, cx, cy + fs * .4); x.fillText(`${fmtN(r.w / 1000, 2)} × ${fmtN(r.l / 1000, 2)}`, cx, cy + fs * 1.5);
+  if (sel) { const [a, b] = P(r.x, r.y); x.strokeStyle = '#c9a55a'; x.lineWidth = 3; x.setLineDash([8, 5]); x.strokeRect(a + 3, b + 3, r.w * k - 6, r.l * k - 6); x.setLineDash([]); } }
+ x.fillStyle = light ? '#222' : '#ddd'; stDim(x, ...P(minX, minY), ...P(maxX, minY), `${fmtN((maxX - minX) / 10, 0)} cm`, -26, 12); stDim(x, ...P(minX, maxY), ...P(minX, minY), `${fmtN((maxY - minY) / 10, 0)} cm`, -26, 12);
+ x.strokeStyle = light ? '#999' : '#666'; x.lineWidth = 1; const nx = Wc - 34, ny = 40; x.beginPath(); x.moveTo(nx, ny - 18); x.lineTo(nx - 8, ny + 8); x.lineTo(nx, ny + 3); x.lineTo(nx + 8, ny + 8); x.closePath(); x.stroke(); x.fillStyle = light ? '#555' : '#aaa'; x.font = '700 11px Inter,Arial'; x.textAlign = 'center'; x.fillText('N', nx, ny + 22); x.textAlign = 'start';
+}
+function a2DBind(cv) {
+ let drag = null; const toW = e => { const r = cv.getBoundingClientRect(), t = cv._t; return [(e.clientX - r.left - t.ox) / t.k, (e.clientY - r.top - t.oy) / t.k]; };
+ cv.onpointerdown = e => { const [X, Y] = toW(e), r = AS.rooms.slice().reverse().find(q => X >= q.x && X <= q.x + q.w && Y >= q.y && Y <= q.y + q.l); ASel = r ? r.id : null; if (r) { drag = {r, dx: X - r.x, dy: Y - r.y, m: 0}; cv.setPointerCapture(e.pointerId); } aRefresh(); };
+ cv.onpointermove = e => { if (!drag) return; const [X, Y] = toW(e), r = drag.r; let nx = Math.round((X - drag.dx) / 10) * 10, ny = Math.round((Y - drag.dy) / 10) * 10;
+  const sn = 250, t = AS.int; for (const o of AS.rooms) { if (o === r) continue;
+   for (const [cand, tgt] of [[nx, o.x + o.w + t], [nx + r.w, o.x - t], [nx, o.x], [nx + r.w, o.x + o.w]]) if (Math.abs(cand - tgt) < sn) { nx += tgt - cand; break; }
+   for (const [cand, tgt] of [[ny, o.y + o.l + t], [ny + r.l, o.y - t], [ny, o.y], [ny + r.l, o.y + o.l]]) if (Math.abs(cand - tgt) < sn) { ny += tgt - cand; break; } }
+  r.x = nx; r.y = ny; drag.m = 1; aDraw(cv); };
+ cv.onpointerup = () => { if (drag && drag.m) { aSave(); aRefresh(); } drag = null; };
+}
+/* 3D extrudat */
+function a3Build() {
+ if (!A3) return; A3.clear(); const g = A3.group, M = v => v / 1000, H = M(AS.H), wm = stMat('#efeae1', {roughness: .9}), fm = stMat('#f2f2f0'), gm = stMat('#bcd6e6', {transparent: true, opacity: .35, roughness: .05});
+ for (const r of AS.rooms) { const f = new THREE.Mesh(new THREE.BoxGeometry(M(r.w), .03, M(r.l)), stMat(ART[r.ty][1], {roughness: .8})); f.position.set(M(r.x + r.w / 2), -.015, M(r.y + r.l / 2)); f.receiveShadow = true; g.add(f);
+  for (const sd of ['N', 'S', 'W', 'E']) { const t = aThick(r, sd), ns = sd === 'N' || sd === 'S', len = ns ? r.w + aThick(r, 'W') + aThick(r, 'E') : r.l, base = ns ? r.x - aThick(r, 'W') : r.y;
+   const c = sd === 'N' ? r.y - t / 2 : sd === 'S' ? r.y + r.l + t / 2 : sd === 'W' ? r.x - t / 2 : r.x + r.w + t / 2; const shift = ns ? aThick(r, 'W') : 0;
+   const ops = AS.ops.filter(o => o.room === r.id && o.side === sd).sort((a, b) => a.off - b.off); let pos = 0;
+   const seg = (s, e, y0, y1, mm = wm) => { if (e - s < 1 || y1 - y0 < 1) return; const mid = base + (s + e) / 2; if (ns) stBox(g, M(e - s), M(y1 - y0), M(t), M(mid), M((y0 + y1) / 2), M(c), mm); else stBox(g, M(t), M(y1 - y0), M(e - s), M(c), M((y0 + y1) / 2), M(mid), mm); };
+   for (const o of ops) { const s = o.off + shift, e = s + o.w, top = Math.min(AS.H, o.sill + o.h); seg(pos, s, 0, AS.H); seg(s, e, 0, o.sill); seg(s, e, top, AS.H); if (o.kind === 'win') seg(s, e, o.sill, top, gm); pos = e; }
+   seg(pos, len, 0, AS.H); } }
+ for (const o of AS.ops.filter(o => o.kind === 'win')) void o; void fm;
+ const xs = AS.rooms.flatMap(r => [r.x, r.x + r.w]), ys = AS.rooms.flatMap(r => [r.y, r.y + r.l]); const cx = M((Math.min(...xs) + Math.max(...xs)) / 2), cz = M((Math.min(...ys) + Math.max(...ys)) / 2), span = M(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+ const gr = new THREE.Mesh(new THREE.PlaneGeometry(span * 3 + 10, span * 3 + 10), stMat('#2a2e33', {roughness: 1})); gr.rotation.x = -Math.PI / 2; gr.position.set(cx, -.04, cz); gr.receiveShadow = true; g.add(gr);
+ A3.req(); return {cx, cz, span};
+}
+/* DXF (R12, doar ENTITIES — se deschide în AutoCAD, BricsCAD, LibreCAD, DraftSight) */
+function aDXF() {
+ const L = []; const ln = (x1, y1, x2, y2, lay, col) => L.push('0', 'LINE', '8', lay, '62', String(col), '10', fmtD(x1), '20', fmtD(-y1), '30', '0', '11', fmtD(x2), '21', fmtD(-y2), '31', '0');
+ const tx = (x0, y0, h, s, lay) => L.push('0', 'TEXT', '8', lay, '62', '7', '10', fmtD(x0), '20', fmtD(-y0), '30', '0', '40', fmtD(h), '1', String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''), '72', '1', '11', fmtD(x0), '21', fmtD(-y0), '31', '0');
+ const rect = (x0, y0, w, h, lay, col) => { ln(x0, y0, x0 + w, y0, lay, col); ln(x0 + w, y0, x0 + w, y0 + h, lay, col); ln(x0 + w, y0 + h, x0, y0 + h, lay, col); ln(x0, y0 + h, x0, y0, lay, col); };
+ for (const r of AS.rooms) { rect(r.x, r.y, r.w, r.l, 'PERETI_INTERIOR', 7); const tN = aThick(r, 'N'), tS = aThick(r, 'S'), tW = aThick(r, 'W'), tE = aThick(r, 'E');
+  if (aEdgeKind(r, 'N') === 'ext') ln(r.x - tW, r.y - tN, r.x + r.w + tE, r.y - tN, 'PERETI_EXTERIOR', 7); if (aEdgeKind(r, 'S') === 'ext') ln(r.x - tW, r.y + r.l + tS, r.x + r.w + tE, r.y + r.l + tS, 'PERETI_EXTERIOR', 7);
+  if (aEdgeKind(r, 'W') === 'ext') ln(r.x - tW, r.y - tN, r.x - tW, r.y + r.l + tS, 'PERETI_EXTERIOR', 7); if (aEdgeKind(r, 'E') === 'ext') ln(r.x + r.w + tE, r.y - tN, r.x + r.w + tE, r.y + r.l + tS, 'PERETI_EXTERIOR', 7);
+  tx(r.x + r.w / 2, r.y + r.l / 2 - 150, 180, r.name, 'TEXTE'); tx(r.x + r.w / 2, r.y + r.l / 2 + 150, 140, `${fmtD(r.w * r.l / 1e6)} m2`, 'TEXTE'); tx(r.x + r.w / 2, r.y + r.l + 260, 110, `${r.w} x ${r.l}`, 'COTE'); }
+ for (const o of AS.ops) { const r = AS.rooms.find(q => q.id === o.room); if (!r) continue; const t = aThick(r, o.side), col = o.kind === 'win' ? 5 : 2, lay = o.kind === 'win' ? 'FERESTRE' : 'USI';
+  if (o.side === 'N') rect(r.x + o.off, r.y - t, o.w, t, lay, col); else if (o.side === 'S') rect(r.x + o.off, r.y + r.l, o.w, t, lay, col); else if (o.side === 'W') rect(r.x - t, r.y + o.off, t, o.w, lay, col); else rect(r.x + r.w, r.y + o.off, t, o.w, lay, col); }
+ return ['0', 'SECTION', '2', 'ENTITIES', ...L, '0', 'ENDSEC', '0', 'EOF'].join('\r\n');
+}
+const fmtD = v => (Math.round(v * 100) / 100).toString();
+/* interfață */
+function aOpen(ov) { aLoad(); AV = LS.get('atelia.arhview') || '2d'; aRender(ov); }
+function aClose() { if (A3) { A3.dispose(); A3 = null; } }
+function aRefresh() { const ov = $('#stApp'); if (!ov || ov.hidden || ov.dataset.st !== 'arh') return; aSide(); aRight(); if (AV === '3d') a3Build(); else aDraw($('#aPlan')); }
+function aRender(ov) {
+ aClose(); const S0 = aStats();
+ ov.innerHTML = stTop(WL('📐 Arhitectură & planuri', '📐 Architecture & plans'), AS.name, `<select class="inp" id="aTpl" style="height:38px;max-width:190px"><option value="">${WL('Pornește din șablon…', 'Start from template…')}</option>${Object.entries(ATPL).map(([k, t]) => `<option value="${k}">${esc(t.n)}</option>`).join('')}</select>
+  <button class="ckb" id="aDXF">DXF (CAD)</button><button class="ckb" id="aCSV">${WL('Tabel suprafețe', 'Area table')}</button><button class="btn gold" id="aPDF">${WL('Plan PDF', 'Plan PDF')}</button>`, `${fmtN(S0.util, 1)} m² ${WL('utili', 'net')}`)
+ + `<div class="stbody"><div class="stside" id="aSide"></div><div class="stmain"><div class="stview" id="aView"><div class="stvbar"><button class="ckb${AV === '2d' ? ' on' : ''}" data-v="2d">${WL('Plan 2D', '2D plan')}</button><button class="ckb${AV === '3d' ? ' on' : ''}" data-v="3d">3D</button></div>
+  ${AV === '2d' ? `<canvas id="aPlan"></canvas><div class="sthint">${WL('Trage camerele: se lipesc singure de vecine, cu peretele interior între ele · pereții exteriori se îngroașă automat', 'Drag rooms: they snap to neighbours with the partition between them · external walls thicken automatically')}</div>` : ''}</div></div><div class="stright" id="aRight"></div></div>`;
+ stBindTop(ov, v => { AS.name = v; aSave(); });
+ $('#aTpl').onchange = e => { if (!e.target.value) return; aTemplate(e.target.value); aSave(); aRender(ov); };
+ $('#aDXF').onclick = () => saveFile(`Atelia_${WL('plan', 'plan')}.dxf`, aDXF());
+ $('#aCSV').onclick = () => stCSV(`Atelia_${WL('suprafete', 'areas')}.csv`, AS.rooms.map(r => ({g: WL('Camere', 'Rooms'), n: `${r.name} (${r.w}×${r.l} mm)`, q: r2(r.w * r.l / 1e6), u: 'm²', pu: 0, note: `${WL('perimetru', 'perimeter')} ${fmtN(2 * (r.w + r.l) / 1000, 2)} m`})));
+ $('#aPDF').onclick = () => aPDF().catch(e => toast(e.message));
+ ov.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { AV = b.dataset.v; LS.set('atelia.arhview', AV); aRender(ov); });
+ aSide(); aRight();
+ if (AV === '3d') { A3 = stViewer($('#aView')); const f = a3Build(); A3.frame(f.cx, .5, f.cz, f.span * 1.15 + 3); } else { const cv = $('#aPlan'); stFit2D(cv, () => aDraw(cv)); a2DBind(cv); }
+}
+function aSide() { const el = $('#aSide'); if (!el) return; const S0 = aStats();
+ el.innerHTML = `<div class="sth">${WL('Camere', 'Rooms')}</div><div class="stlist">${AS.rooms.map(r => `<button class="stitem${r.id === ASel ? ' on' : ''}" data-r="${r.id}"><span>${esc(r.name)}<small>${fmtN(r.w / 1000, 2)} × ${fmtN(r.l / 1000, 2)} m</small></span><b>${fmtN(r.w * r.l / 1e6, 1)} m²</b></button>`).join('')}</div>
+ <select class="inp" id="aAdd"><option value="">+ ${WL('Adaugă cameră', 'Add room')}</option>${Object.entries(ART).map(([k, t]) => `<option value="${k}">${esc(t[0])}</option>`).join('')}</select>
+ <div class="stkpi"><div><b>${fmtN(S0.util, 1)} m²</b><small>${WL('suprafață utilă', 'net floor area')}</small></div><div><b>${fmtN(S0.built, 1)} m²</b><small>${WL('suprafață construită (aprox.)', 'gross built area (approx.)')}</small></div>
+ <div><b>${fmtN(S0.extArea, 1)} m²</b><small>${WL('pereți exteriori (fără goluri)', 'external walls (net of openings)')}</small></div><div><b>${fmtN(S0.intArea, 1)} m²</b><small>${WL('pereți interiori', 'partitions')}</small></div><div><b>${fmtN(S0.vol, 0)} m³</b><small>${WL('volum încălzit', 'heated volume')}</small></div><div><b>${fmtN(S0.extLen, 1)} m</b><small>${WL('lungime pereți ext.', 'external wall length')}</small></div></div>
+ <div class="sth">${WL('Clădire', 'Building')}</div><div class="stgrid" id="aBld">${stNum('ext', WL('Perete exterior (mm)', 'External wall (mm)'), AS.ext)}${stNum('int', WL('Perete interior (mm)', 'Partition (mm)'), AS.int)}${stNum('H', WL('Înălțime liberă (mm)', 'Clear height (mm)'), AS.H)}</div>`;
+ el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ASel = b.dataset.r; aRefresh(); });
+ $('#aAdd').onchange = e => { const t = e.target.value; if (!t) return; const xs = AS.rooms.map(r => r.x + r.w); const r = {id: nid(), ty: t, name: ART[t][0], x: (xs.length ? Math.max(...xs) : 0) + AS.int, y: 0, w: t === 'baie' ? 2200 : 3500, l: t === 'baie' ? 2400 : 3800}; AS.rooms.push(r); ASel = r.id; aSave(); aRender($('#stApp')); };
+ stBindFields($('#aBld'), AS, () => { AS.ext = stClamp(AS.ext, 100, 800); AS.int = stClamp(AS.int, 50, 400); AS.H = stClamp(AS.H, 2000, 6000); aSave(); aRender($('#stApp')); }, ['ext', 'int', 'H']);
+}
+function aRight() { const el = $('#aRight'); if (!el) return; const r = AS.rooms.find(q => q.id === ASel), chk = aChecks();
+ const checks = `<div class="sth">${WL('Verificări', 'Checks')}</div>${chk.map(([l, m]) => `<div class="stwarn ${l === 'err' ? 'err' : l === 'ok' ? 'ok' : ''}">${esc(m)}</div>`).join('')}`;
+ if (!r) { el.innerHTML = `<div class="stnote">${WL('Atinge o cameră pe plan sau în listă ca s-o modifici, să-i pui uși și ferestre sau s-o trimiți în Design interior / Renovări.', 'Tap a room on the plan or in the list to edit it, add doors and windows, or send it to Interior design / Renovation.')}</div>${checks}`; return; }
+ const ops = AS.ops.filter(o => o.room === r.id), sides = {N: WL('Sus (N)', 'Top (N)'), S: WL('Jos (S)', 'Bottom (S)'), W: WL('Stânga (V)', 'Left (W)'), E: WL('Dreapta (E)', 'Right (E)')};
+ el.innerHTML = `<div class="sth">${WL('Camera selectată', 'Selected room')}</div><div class="stgrid">${stTxt('name', WL('Nume', 'Name'), r.name)}${stSel('ty', WL('Tip', 'Type'), r.ty, Object.fromEntries(Object.entries(ART).map(([k, t]) => [k, t[0]])))}
+ ${stNum('w', WL('Lățime interior (mm)', 'Inner width (mm)'), r.w)}${stNum('l', WL('Lungime interior (mm)', 'Inner length (mm)'), r.l)}${stNum('x', 'X (mm)', r.x)}${stNum('y', 'Y (mm)', r.y)}</div>
+ <div class="stkpi"><div><b>${fmtN(r.w * r.l / 1e6, 2)} m²</b><small>${WL('suprafață', 'area')}</small></div><div><b>${fmtN(2 * (r.w + r.l) / 1000, 2)} m</b><small>${WL('perimetru', 'perimeter')}</small></div></div>
+ <div class="sth">${WL('Uși și ferestre', 'Doors & windows')}</div>${ops.map(o => `<div class="stcard"><div class="stgrid">${stSel('kind:' + o.id, WL('Tip', 'Type'), o.kind, {win: WL('Fereastră', 'Window'), door: WL('Ușă', 'Door')})}${stSel('side:' + o.id, WL('Perete', 'Wall'), o.side, sides)}
+  ${stNum('off:' + o.id, WL('Din colț (mm)', 'From corner (mm)'), o.off)}${stNum('w:' + o.id, WL('Lățime (mm)', 'Width (mm)'), o.w)}${stNum('h:' + o.id, WL('Înălțime (mm)', 'Height (mm)'), o.h)}${o.kind === 'win' ? stNum('sill:' + o.id, WL('Parapet (mm)', 'Sill (mm)'), o.sill) : ''}</div><button class="ckb" data-delop="${o.id}" style="margin-top:6px">${WL('Șterge', 'Remove')}</button></div>`).join('')}
+ <div class="ckbtns"><button class="ckb" data-addop="win">+ ${WL('Fereastră', 'Window')}</button><button class="ckb" data-addop="door">+ ${WL('Ușă', 'Door')}</button></div>
+ <div class="sth">${WL('Mai departe', 'Next')}</div><div class="ckbtns" style="flex-wrap:wrap"><button class="btn gold" id="aToInt">🛋️ ${WL('Mobilează în Design interior', 'Furnish in Interior design')}</button><button class="ckb" id="aToRen">🧱 ${WL('Trimite în Renovări', 'Send to Renovation')}</button><button class="ckb" id="aDup">${WL('Duplică', 'Duplicate')}</button><button class="ckb" id="aDel">${WL('Șterge camera', 'Delete room')}</button></div>${checks}`;
+ el.querySelectorAll('[data-f]').forEach(e => e.onchange = () => { const [k, oid] = e.dataset.f.split(':'), tgt = oid ? AS.ops.find(o => o.id === oid) : r; let v = e.value;
+  if (['w', 'l', 'x', 'y', 'off', 'h', 'sill'].includes(k)) v = Math.round(+String(v).replace(',', '.') || 0); else v = cleanTxt(v);
+  if (k === 'w' || k === 'l') v = stClamp(v, 600, 30000); if (k === 'ty') r.name = ART[v][0]; tgt[k] = v; if (tgt.kind === 'door') tgt.sill = 0; aSave(); aRender($('#stApp')); });
+ el.querySelectorAll('[data-addop]').forEach(b => b.onclick = () => { const k = b.dataset.addop, ext = ['N', 'S', 'W', 'E'].find(s => aEdgeKind(r, s) === (k === 'win' ? 'ext' : 'int')) || 'N';
+  AS.ops.push({id: nid(), room: r.id, side: ext, kind: k, off: 300, w: k === 'win' ? 1200 : 800, h: k === 'win' ? 1400 : 2100, sill: k === 'win' ? 900 : 0}); aSave(); aRender($('#stApp')); });
+ el.querySelectorAll('[data-delop]').forEach(b => b.onclick = () => { AS.ops = AS.ops.filter(o => o.id !== b.dataset.delop); aSave(); aRender($('#stApp')); });
+ $('#aDup').onclick = () => { const c = Object.assign({}, r, {id: nid(), x: r.x + r.w + AS.int}); AS.rooms.push(c); ASel = c.id; aSave(); aRender($('#stApp')); };
+ $('#aDel').onclick = () => { AS.rooms = AS.rooms.filter(q => q !== r); AS.ops = AS.ops.filter(o => o.room !== r.id); ASel = null; aSave(); aRender($('#stApp')); };
+ $('#aToInt').onclick = () => aSendInterior(r); $('#aToRen').onclick = () => aSendRenov([r]);
+}
+function aRoomOps(r) { return AS.ops.filter(o => o.room === r.id).map(o => ({id: nid(), side: o.side, kind: o.kind, off: o.off, w: o.w, h: o.h, sill: o.sill}))
+ .concat(AS.ops.filter(o => o.room !== r.id && o.kind === 'door' && aOpOther(o) === r).map(o => { const src = AS.rooms.find(q => q.id === o.room), opp = {N: 'S', S: 'N', W: 'E', E: 'W'}[o.side];
+  const off = opp === 'N' || opp === 'S' ? src.x + o.off - r.x : src.y + o.off - r.y; return {id: nid(), side: opp, kind: 'door', off, w: o.w, h: o.h, sill: 0}; })); }
+function aSendInterior(r) {
+ const s = stLoad('atelia.int', iDef), kind = {liv: 'living', dor: 'dormitor', bir: 'birou', buc: 'dining'}[r.ty] || 'living', st = STYLES[s.style] || STYLES.scand;
+ const room = {id: nid(), name: r.name, kind, W: r.w, L: r.l, H: AS.H, wall: st.wall, floor: st.floor, fc: st.fc, fp: r2(FLOORS[st.floor].p * DEF_F()), items: [], open: aRoomOps(r)};
+ const keep = IS; IS = s; iAutoFurnish(room); IS = keep; s.rooms.push(room); s.cur = s.rooms.length - 1; stSave('atelia.int', s);
+ toast(WL(`${r.name} a ajuns în Design interior, deja mobilată — modific-o cum vrei`, `${r.name} is now in Interior design, already furnished`)); stOpen('int');
+}
+function aSendRenov(list) {
+ const s = stLoad('atelia.ren', rDef);
+ for (const r of list) { const ops = aRoomOps(r); s.rooms.push(rNewRoom({name: r.name, L: r.l, W: r.w, H: AS.H, op: r2(ops.reduce((a, o) => a + o.w * o.h / 1e6, 0)), wet: r.ty === 'baie' || r.ty === 'buc'})); }
+ s.cur = s.rooms.length - 1; stSave('atelia.ren', s); toast(WL('Camerele au ajuns în Renovări, cu dimensiunile și golurile lor', 'Rooms sent to Renovation with their sizes and openings')); stOpen('ren');
+}
+async function aPDF() {
+ const pc = document.createElement('canvas'); pc.width = 2400; pc.height = 1700; pc._dpr = 2.4; aDraw(pc, true);
+ const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-3000px;top:0;width:1400px;height:900px'; document.body.appendChild(host);
+ const keep = A3; A3 = stViewer(host); const f = a3Build(); A3.frame(f.cx, .5, f.cz, f.span * 1.1 + 3); const shot = A3.snap(1400, 900); A3.dispose(); host.remove(); A3 = keep;
+ const S0 = aStats(), rows = AS.rooms.map(r => ({g: WL('Suprafețe', 'Areas'), n: `${r.name} — ${fmtN(r.w / 1000, 2)} × ${fmtN(r.l / 1000, 2)} m`, q: r2(r.w * r.l / 1e6), u: 'm²', pu: 0}));
+ await stPDF(AS.name, AS.name, `${WL('Suprafață utilă', 'Net area')} ${fmtN(S0.util, 2)} m² · ${WL('construită ≈', 'built ≈')} ${fmtN(S0.built, 1)} m² · H ${fmtN(AS.H / 1000, 2)} m`, [{c: pc, t: WL('Plan parter — cote interioare în mm', 'Floor plan — inner dimensions in mm')}, {c: shot, t: '3D'}], rows,
+  [WL(`Pereți exteriori ${AS.ext} mm, interiori ${AS.int} mm. Suprafața construită e calculată aproximativ, pe conturul camerelor plus pereți. Planul nu înlocuiește proiectul tehnic semnat de un arhitect autorizat.`, `External walls ${AS.ext} mm, partitions ${AS.int} mm. Built area is approximate (room outlines plus walls). This plan does not replace a technical design signed by a licensed architect.`)]);
+}
+stRegister('arh', {after: 'int', ic: '📐', n: WL('Arhitectură & planuri', 'Architecture & plans'), d: WL('Plan cotat, suprafețe, 3D, DXF pentru CAD', 'Dimensioned plan, areas, 3D, DXF for CAD'), open: aOpen, close: aClose});
+
+/* ---- src/renov.js ---- */
+/* ================== DOMENIUL 5: RENOVĂRI & CONSTRUCȚII (Atelia) ==================
+   Pe fiecare cameră bifezi lucrările; aplicația calculează materialele în ambalaje reale
+   (litri, saci, cutii, plăci, profile), manopera și devizul cu adaos, pe cameră și total. */
+const RW = {
+ demol: {n: WL('Desfacere finisaje vechi', 'Strip old finishes'), ic: '⛏️'},
+ glet: {n: WL('Glet + șlefuire pereți', 'Skim coat walls'), ic: '🧴'},
+ paint: {n: WL('Zugrăveli pereți', 'Paint walls'), ic: '🎨'},
+ ceil: {n: WL('Zugrăveli tavan', 'Paint ceiling'), ic: '⬜'},
+ lam: {n: WL('Parchet laminat', 'Laminate floor'), ic: '🪵'},
+ tilef: {n: WL('Gresie pardoseală', 'Floor tiles'), ic: '🔲'},
+ tilew: {n: WL('Faianță pereți', 'Wall tiles'), ic: '🧱'},
+ gkw: {n: WL('Perete gips-carton', 'Drywall partition'), ic: '📏'},
+ gkc: {n: WL('Tavan fals gips-carton', 'Drywall ceiling'), ic: '🔳'},
+ elec: {n: WL('Prize / întrerupătoare noi', 'New sockets / switches'), ic: '🔌'}};
+const RP_DEF = {paint: 32, primer: 22, glet: 55, lam: 65, folie: 4, plinta: 18, gres: 75, faian: 70, adez: 38, chit: 28, prof: 18, gk: 38, cw: 22, uw: 16, cd: 18, ud: 14, susp: 2.5, surub: 0.12, vata: 18, banda: 25, doza: 9, priza: 28, cablu: 4.2, saci: 3,
+ lDemol: 25, lGlet: 22, lPaint: 16, lLam: 30, lGres: 75, lFaian: 85, lGkw: 70, lGkc: 85, lElec: 65};
+const RP_N = {paint: [WL('Vopsea lavabilă', 'Emulsion paint'), 'l'], primer: [WL('Amorsă', 'Primer'), 'l'], glet: [WL('Glet de finisaj, sac 20 kg', 'Finishing skim coat, 20 kg bag'), WL('sac', 'bag')], lam: [WL('Parchet laminat', 'Laminate flooring'), 'm²'], folie: [WL('Folie / izolație sub parchet', 'Underlay'), 'm²'],
+ plinta: [WL('Plintă', 'Skirting'), 'm'], gres: [WL('Gresie', 'Floor tiles'), 'm²'], faian: [WL('Faianță', 'Wall tiles'), 'm²'], adez: [WL('Adeziv placări, sac 25 kg', 'Tile adhesive, 25 kg bag'), WL('sac', 'bag')], chit: [WL('Chit de rosturi, 5 kg', 'Grout, 5 kg'), WL('buc', 'pcs')],
+ prof: [WL('Profil colț / terminație', 'Edge trim'), 'm'], gk: [WL('Placă gips-carton 1200×2600', 'Plasterboard 1200×2600'), WL('buc', 'pcs')], cw: [WL('Profil CW 50, 3 m', 'CW 50 stud, 3 m'), WL('buc', 'pcs')], uw: [WL('Profil UW 50, 3 m', 'UW 50 track, 3 m'), WL('buc', 'pcs')],
+ cd: [WL('Profil CD 60, 3 m', 'CD 60 profile, 3 m'), WL('buc', 'pcs')], ud: [WL('Profil UD 28, 3 m', 'UD 28 track, 3 m'), WL('buc', 'pcs')], susp: [WL('Accesorii prindere (tije, brățări)', 'Hangers & clips'), WL('buc', 'pcs')], surub: [WL('Șuruburi gips-carton', 'Drywall screws'), WL('buc', 'pcs')],
+ vata: [WL('Vată minerală 5 cm', 'Mineral wool 5 cm'), 'm²'], banda: [WL('Bandă + chit rosturi gips-carton', 'Joint tape + compound'), WL('set', 'set')], doza: [WL('Doză aparat', 'Back box'), WL('buc', 'pcs')], priza: [WL('Priză / întrerupător', 'Socket / switch'), WL('buc', 'pcs')], cablu: [WL('Cablu CYY-F 3×2,5', 'Cable 3×2.5'), 'm'], saci: [WL('Saci moloz', 'Rubble bags'), WL('buc', 'pcs')],
+ lDemol: [WL('Manoperă desfacere', 'Labour: stripping'), 'm²'], lGlet: [WL('Manoperă glet', 'Labour: skim coat'), 'm²'], lPaint: [WL('Manoperă zugrăvit', 'Labour: painting'), 'm²'], lLam: [WL('Manoperă parchet', 'Labour: laminate'), 'm²'], lGres: [WL('Manoperă gresie', 'Labour: floor tiling'), 'm²'],
+ lFaian: [WL('Manoperă faianță', 'Labour: wall tiling'), 'm²'], lGkw: [WL('Manoperă perete gips-carton', 'Labour: drywall partition'), 'm²'], lGkc: [WL('Manoperă tavan gips-carton', 'Labour: drywall ceiling'), 'm²'], lElec: [WL('Manoperă punct electric', 'Labour: electrical point'), WL('buc', 'pcs')]};
+let RS = null;
+const rDef = () => ({name: WL('Renovare — proiect nou', 'Renovation — new project'), rooms: [], cur: 0, p: Object.fromEntries(Object.entries(RP_DEF).map(([k, v]) => [k, r2(v * DEF_F())])), waste: 10, coats: 2, markup: 15, tab: 'room'});
+function rNewRoom(p = {}) { const wet = !!p.wet; return Object.assign({id: nid(), name: WL('Cameră', 'Room'), L: 4000, W: 3500, H: 2650, op: 4, wet, tileH: wet ? 2100 : 0, gkLen: 0, elecN: 4,
+ w: {demol: false, glet: !wet, paint: !wet, ceil: true, lam: !wet, tilef: wet, tilew: wet, gkw: false, gkc: false, elec: false}}, p); }
+function rLoad() { RS = stLoad('atelia.ren', rDef); RS.p = Object.assign(Object.fromEntries(Object.entries(RP_DEF).map(([k, v]) => [k, r2(v * DEF_F())])), RS.p || {}); if (!RS.rooms.length) { RS.rooms.push(rNewRoom({name: WL('Living', 'Living room')}), rNewRoom({name: WL('Baie', 'Bathroom'), L: 2400, W: 1800, op: 1.6, wet: true})); } }
+function rSave() { stSave('atelia.ren', RS); }
+const rCur = () => RS.rooms[RS.cur] || RS.rooms[0];
+function rGeo(R) { const A = R.L * R.W / 1e6, P = 2 * (R.L + R.W) / 1000, H = R.H / 1000, gross = P * H, net = Math.max(0, gross - R.op); return {A, P, H, gross, net}; }
+/* calcul materiale + manoperă pentru o cameră */
+function rCalc(R) {
+ const G = rGeo(R), p = RS.p, w = R.w, wf = 1 + RS.waste / 100, rows = [], g = R.name;
+ const add = (k, q, note) => { if (q > 0) rows.push({g, n: RP_N[k][0], q: Math.round(q * 100) / 100, u: RP_N[k][1], pu: p[k], pk: k, note}); };
+ const tileWall = w.tilew ? Math.max(0, G.P * Math.min(R.tileH, R.H) / 1000 - Math.min(R.op, G.P * Math.min(R.tileH, R.H) / 1000 * .3)) : 0;
+ const paintWall = w.paint ? Math.max(0, G.net - tileWall) : 0;
+ if (w.demol) { add('lDemol', G.A + (w.tilew ? tileWall : 0), WL('podea + placări vechi', 'floor + old cladding')); add('saci', Math.ceil((G.A + tileWall) * 1.5)); }
+ if (w.glet) { const ar = Math.max(0, G.net - tileWall) + (w.ceil ? G.A : 0); add('glet', Math.ceil(ar * 1.5 / 20), WL(`${fmtN(ar, 1)} m², ~1,5 kg/m² în 2 straturi`, `${fmtN(ar, 1)} m², ~1.5 kg/m² in 2 coats`)); add('lGlet', ar); }
+ const pArea = paintWall + (w.ceil ? G.A : 0);
+ if (pArea > 0) { add('primer', Math.ceil(pArea / 8 * 10) / 10, WL('~8 m²/l', '~8 m²/l')); add('paint', Math.ceil(pArea * RS.coats / 10 * 1.05 * 10) / 10, WL(`${fmtN(pArea, 1)} m² × ${RS.coats} straturi, ~10 m²/l`, `${fmtN(pArea, 1)} m² × ${RS.coats} coats, ~10 m²/l`)); add('lPaint', pArea); }
+ if (w.lam) { add('lam', Math.ceil(G.A * Math.max(wf, 1.07) * 10) / 10, WL(`${fmtN(G.A, 1)} m² + pierderi`, `${fmtN(G.A, 1)} m² + waste`)); add('folie', Math.ceil(G.A * 1.1)); add('plinta', Math.ceil((G.P - .9) * 1.05 * 10) / 10); add('lLam', G.A); }
+ if (w.tilef) { const a = G.A * wf; add('gres', Math.ceil(a * 10) / 10, WL(`${fmtN(G.A, 1)} m² + ${RS.waste}%`, `${fmtN(G.A, 1)} m² + ${RS.waste}%`)); add('lGres', G.A); if (!w.lam) add('plinta', Math.ceil((G.P - .9) * 10) / 10); }
+ if (w.tilew) { add('faian', Math.ceil(tileWall * wf * 10) / 10, WL(`${fmtN(tileWall, 1)} m² până la ${fmtN(R.tileH / 1000, 2)} m`, `${fmtN(tileWall, 1)} m² up to ${fmtN(R.tileH / 1000, 2)} m`)); add('prof', Math.ceil(G.P + 4 * Math.min(R.tileH, R.H) / 1000)); add('lFaian', tileWall); }
+ const tiled = (w.tilef ? G.A : 0) + tileWall; if (tiled > 0) { add('adez', Math.ceil(tiled * 5 / 25), WL('~5 kg/m²', '~5 kg/m²')); add('chit', Math.ceil(tiled * .5 / 5), WL('~0,5 kg/m²', '~0.5 kg/m²')); }
+ if (w.gkw && R.gkLen > 0) { const L = R.gkLen / 1000, a = L * G.H; add('gk', Math.ceil(2 * a / 3.12 * 1.1), WL(`2 fețe × ${fmtN(a, 1)} m²`, `2 faces × ${fmtN(a, 1)} m²`)); add('cw', Math.ceil(L / .6 + 1) * Math.ceil(G.H / 3)); add('uw', Math.ceil(2 * L / 3)); add('vata', Math.ceil(a)); add('surub', Math.ceil(2 * a * 25)); add('banda', Math.ceil(a / 15)); add('lGkw', a); }
+ if (w.gkc) { add('gk', Math.ceil(G.A / 3.12 * 1.1)); add('cd', Math.ceil(G.A * 3.2 / 3)); add('ud', Math.ceil(G.P / 3)); add('susp', Math.ceil(G.A * 2.2)); add('surub', Math.ceil(G.A * 25)); add('banda', Math.ceil(G.A / 15)); add('lGkc', G.A); }
+ if (w.elec && R.elecN > 0) { add('doza', R.elecN); add('priza', R.elecN); add('cablu', Math.ceil(R.elecN * 6)); add('lElec', R.elecN); }
+ return rows;
+}
+function rAllRows() { return RS.rooms.flatMap(rCalc); }
+function rSplit(rows) { const lab = rows.filter(r => r.pk && r.pk[0] === 'l' && r.pk.length > 2 && r.pk[1] === r.pk[1].toUpperCase()); const mat = rows.filter(r => !lab.includes(r)); return {mat: stRowsTotal(mat), lab: stRowsTotal(lab)}; }
+/* totaluri pe materiale, comasate (pentru cumpărare) */
+function rMerged(rows) { const m = {}; rows.forEach(r => { const k = r.pk; if (!m[k]) m[k] = Object.assign({}, r, {g: k[0] === 'l' && k[1] === k[1].toUpperCase() ? WL('Manoperă', 'Labour') : WL('Materiale', 'Materials'), q: 0, note: ''}); m[k].q = Math.round((m[k].q + r.q) * 100) / 100; });
+ return Object.values(m).sort((a, b) => (a.g > b.g ? 1 : -1)); }
+/* interfață */
+function rOpen(ov) { rLoad(); rRender(ov); }
+function rRender(ov) {
+ const R = rCur(), rows = RS.tab === 'all' ? rMerged(rAllRows()) : rCalc(R), all = rAllRows(), sp = rSplit(all), tot = (sp.mat + sp.lab) * (1 + RS.markup / 100);
+ ov.innerHTML = stTop(WL('🧱 Renovări & construcții', '🧱 Renovation & construction'), RS.name, `<button class="ckb" id="rCSV">CSV (Excel)</button><button class="btn gold" id="rPDF">${WL('Deviz PDF', 'Estimate PDF')}</button>`, money(vatInfo(tot).gross))
+ + `<div class="stbody two"><div class="stside"><div class="sth">${WL('Camere', 'Rooms')}</div><div class="stlist">${RS.rooms.map((r, i) => { const s = rSplit(rCalc(r)); return `<button class="stitem${i === RS.cur && RS.tab !== 'all' ? ' on' : ''}" data-room="${i}"><span>${esc(r.name)}<small>${fmtN(r.L / 1000, 2)} × ${fmtN(r.W / 1000, 2)} m · ${Object.keys(RW).filter(k => r.w[k]).length} ${WL('lucrări', 'jobs')}</small></span><b>${money(s.mat + s.lab)}</b></button>`; }).join('')}
+  <button class="stitem${RS.tab === 'all' ? ' on' : ''}" id="rAll"><span>📋 ${WL('Toată lucrarea (de cumpărat)', 'Whole job (to buy)')}<small>${WL('materialele comasate', 'materials merged')}</small></span></button></div>
+  <div class="ckbtns" style="flex-wrap:wrap"><button class="ckb" id="rAdd">+ ${WL('Cameră', 'Room')}</button><button class="ckb" id="rAddW">+ ${WL('Baie / bucătărie', 'Bath / kitchen')}</button>${typeof AS !== 'undefined' ? `<button class="ckb" id="rImp">📐 ${WL('Din planul de arhitectură', 'From the floor plan')}</button>` : ''}</div>
+  <div class="stkpi"><div><b>${money(sp.mat)}</b><small>${WL('materiale', 'materials')}</small></div><div><b>${money(sp.lab)}</b><small>${WL('manoperă', 'labour')}</small></div><div><b>${RS.markup}%</b><small>${WL('adaos / profit', 'markup')}</small></div><div><b>${money(tot)}</b><small>${WL('total fără TVA', 'total excl. VAT')}</small></div></div>
+  <div class="stgrid" id="rGen">${stNum('waste', WL('Pierderi placări (%)', 'Tile waste (%)'), RS.waste)}${stNum('coats', WL('Straturi vopsea', 'Paint coats'), RS.coats)}${stNum('markup', WL('Adaos (%)', 'Markup (%)'), RS.markup)}</div></div>
+ <div class="stmain" style="overflow:auto;padding:12px;gap:12px">${RS.tab === 'all' ? '' : rEditor(R)}<div class="sth">${RS.tab === 'all' ? WL('Listă de cumpărături pentru toată lucrarea · prețurile se modifică direct în tabel', 'Shopping list for the whole job · edit prices directly in the table') : WL('Materiale și manoperă pentru camera aceasta · prețurile se modifică direct în tabel', 'Materials and labour for this room · edit prices in the table')}</div>
+ <div class="sttabw">${stTable(rows, true)}</div><div class="stnote">${WL('Consumurile sunt valori uzuale de catalog (vopsea ~10 m²/l/strat, adeziv ~5 kg/m², glet ~1,5 kg/m²). Verifică fișa tehnică a produsului ales și măsoară la fața locului.', 'Consumption uses typical catalogue values (paint ~10 m²/l/coat, adhesive ~5 kg/m², skim ~1.5 kg/m²). Check the chosen product data sheet and measure on site.')}</div></div></div>`;
+ stBindTop(ov, v => { RS.name = v; rSave(); });
+ ov.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { RS.cur = +b.dataset.room; RS.tab = 'room'; rSave(); rRender(ov); });
+ $('#rAll').onclick = () => { RS.tab = 'all'; rSave(); rRender(ov); };
+ $('#rAdd').onclick = () => { RS.rooms.push(rNewRoom({name: WL('Cameră', 'Room') + ' ' + (RS.rooms.length + 1)})); RS.cur = RS.rooms.length - 1; RS.tab = 'room'; rSave(); rRender(ov); };
+ $('#rAddW').onclick = () => { RS.rooms.push(rNewRoom({name: WL('Baie', 'Bathroom'), L: 2400, W: 1800, op: 1.6, wet: true})); RS.cur = RS.rooms.length - 1; RS.tab = 'room'; rSave(); rRender(ov); };
+ const imp = $('#rImp'); if (imp) imp.onclick = () => { const a = stLoad('atelia.arh', aDef); if (!a.rooms.length) return toast(WL('Planul de arhitectură e gol', 'The floor plan is empty')); const keep = AS; AS = a; aSendRenov(a.rooms); AS = keep; };
+ stBindFields($('#rGen'), RS, () => { RS.waste = stClamp(RS.waste, 0, 40); RS.coats = stClamp(Math.round(RS.coats), 1, 4); RS.markup = stClamp(RS.markup, 0, 300); rSave(); rRender(ov); }, ['waste', 'coats', 'markup']);
+ stBindPrices(ov, RS.p, () => { rSave(); rRender(ov); });
+ $('#rCSV').onclick = () => stCSV(`Atelia_${WL('deviz', 'estimate')}.csv`, rAllRows().concat([{g: WL('Total', 'Total'), n: WL(`Adaos ${RS.markup}%`, `Markup ${RS.markup}%`), q: 1, u: '', pu: (sp.mat + sp.lab) * RS.markup / 100}]));
+ $('#rPDF').onclick = () => rPDF().catch(e => toast(e.message));
+ if (RS.tab !== 'all') rBindEditor(R, ov);
+}
+function rEditor(R) { const G = rGeo(R);
+ return `<div class="stcard"><div class="stgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${stTxt('name', WL('Cameră', 'Room'), R.name)}${stNum('L', WL('Lungime (mm)', 'Length (mm)'), R.L)}${stNum('W', WL('Lățime (mm)', 'Width (mm)'), R.W)}${stNum('H', WL('Înălțime (mm)', 'Height (mm)'), R.H)}${stNum('op', WL('Goluri uși+ferestre (m²)', 'Door+window openings (m²)'), R.op)}</div>
+ <div class="stkpi" style="grid-template-columns:repeat(4,1fr);margin-top:8px"><div><b>${fmtN(G.A, 2)} m²</b><small>${WL('pardoseală / tavan', 'floor / ceiling')}</small></div><div><b>${fmtN(G.net, 2)} m²</b><small>${WL('pereți netă', 'net walls')}</small></div><div><b>${fmtN(G.P, 2)} m</b><small>${WL('perimetru', 'perimeter')}</small></div><div><b>${fmtN(G.A * G.H, 1)} m³</b><small>${WL('volum', 'volume')}</small></div></div></div>
+ <div class="sth">${WL('Ce se face în camera asta', 'Work in this room')}</div><div class="stcat" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${Object.entries(RW).map(([k, d]) => `<button data-w="${k}" style="${R.w[k] ? 'border-color:var(--gold);background:#1c1810' : ''}"><span>${d.ic}</span>${esc(d.n)}<small>${R.w[k] ? '✓ ' + WL('inclus', 'included') : WL('atinge ca să incluzi', 'tap to include')}</small></button>`).join('')}</div>
+ ${R.w.tilew || R.w.gkw || R.w.elec ? `<div class="stgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${R.w.tilew ? stNum('tileH', WL('Faianță până la (mm)', 'Tiles up to (mm)'), R.tileH) : ''}${R.w.gkw ? stNum('gkLen', WL('Lungime perete gips (mm)', 'Partition length (mm)'), R.gkLen) : ''}${R.w.elec ? stNum('elecN', WL('Puncte electrice (buc)', 'Electrical points'), R.elecN) : ''}</div>` : ''}
+ <div class="ckbtns"><button class="ckb" id="rDup">${WL('Duplică camera', 'Duplicate room')}</button>${RS.rooms.length > 1 ? `<button class="ckb" id="rDel">${WL('Șterge camera', 'Delete room')}</button>` : ''}</div>`; }
+function rBindEditor(R, ov) {
+ const box = ov.querySelector('.stmain');
+ box.querySelectorAll('.stcard [data-f], .stgrid [data-f]').forEach(e => e.onchange = () => { const k = e.dataset.f; let v = e.value;
+  if (k === 'name') v = cleanTxt(v); else { v = Math.max(0, +String(v).replace(',', '.') || 0); if (['L', 'W'].includes(k)) v = stClamp(v, 500, 30000); if (k === 'H') v = stClamp(v, 1800, 8000); }
+  R[k] = v; rSave(); rRender(ov); });
+ box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const k = b.dataset.w; R.w[k] = !R.w[k]; if (k === 'gkw' && R.w.gkw && !R.gkLen) R.gkLen = 3000; if (k === 'tilew' && R.w.tilew && !R.tileH) R.tileH = 2100; rSave(); rRender(ov); });
+ $('#rDup').onclick = () => { const c = JSON.parse(JSON.stringify(R)); c.id = nid(); c.name += ' (2)'; RS.rooms.push(c); RS.cur = RS.rooms.length - 1; rSave(); rRender(ov); };
+ const d = $('#rDel'); if (d) d.onclick = () => { RS.rooms.splice(RS.cur, 1); RS.cur = 0; rSave(); rRender(ov); };
+}
+async function rPDF() {
+ const all = rAllRows(), sp = rSplit(all), mk = (sp.mat + sp.lab) * RS.markup / 100;
+ const rows = all.concat(mk > 0 ? [{g: WL('Organizare, transport, profit', 'Overheads, transport, profit'), n: WL(`Adaos ${RS.markup}%`, `Markup ${RS.markup}%`), q: 1, u: '-', pu: mk}] : []);
+ await stPDF(RS.name, WL('Deviz estimativ — ', 'Estimate — ') + RS.name, `${RS.rooms.length} ${WL('camere', 'rooms')} · ${WL('materiale', 'materials')} ${money(sp.mat)} · ${WL('manoperă', 'labour')} ${money(sp.lab)}`, [], rows,
+  [WL('Ofertă valabilă 30 de zile. Prețurile materialelor pot varia la furnizor; cantitățile finale se stabilesc după măsurători.', 'Quote valid for 30 days. Material prices may change at the supplier; final quantities are set after measurement.')]);
+}
+stRegister('ren', {after: 'arh', ic: '🧱', n: WL('Renovări & construcții', 'Renovation & construction'), d: WL('Materiale calculate, manoperă, deviz PDF', 'Material take-off, labour, PDF estimate'), open: rOpen,
+ convert: f => { const s = stLoad('atelia.ren', rDef); for (const k in s.p) s.p[k] = r2(s.p[k] * f); stSave('atelia.ren', s); if (RS) RS = s; }});
+
+/* ---- src/outdoor.js ---- */
+/* ================== DOMENIUL 6: AMENAJĂRI EXTERIOARE (Atelia) ==================
+   Terase (lemn / WPC), pergole și garduri: parametri simpli → 3D, listă de materiale
+   în bucăți reale (plăci, grinzi, stâlpi, cleme, saci de beton) și ofertă. */
+const OT = {deck: {n: WL('Terasă / deck', 'Deck'), ic: '🟫'}, perg: {n: WL('Pergolă', 'Pergola'), ic: '⛩️'}, fence: {n: WL('Gard', 'Fence'), ic: '🚧'}};
+const OP_DEF = {wpc: 115, wood: 38, joist: 22, joistW: 34, clip: 1.6, screw: .35, pad: 9, trim: 45, post: 210, beam: 48, raft: 26, poly: 95, louv: 520, anchor: 65, stain: 75, panel: 260, board: 9, sheet: 185, rail: 24, cap: 12, conc: 32, gate: 1400,
+ lDeck: 90, lPerg: 650, lFence: 75};
+const OP_N = {wpc: [WL('Placă WPC 140×25, 4 m', 'WPC board 140×25, 4 m'), WL('buc', 'pcs')], wood: [WL('Placă lemn terasă 140×27', 'Timber deck board 140×27'), 'm'], joist: [WL('Grindă structură 40×60 (lemn tratat / WPC)', 'Joist 40×60'), 'm'],
+ clip: [WL('Clemă de prindere', 'Hidden clip'), WL('buc', 'pcs')], screw: [WL('Șurub inox', 'Stainless screw'), WL('buc', 'pcs')], pad: [WL('Suport reglabil / plot', 'Adjustable pedestal'), WL('buc', 'pcs')], trim: [WL('Profil de capăt / bordură', 'Edge trim'), 'm'],
+ post: [WL('Stâlp lemn lamelar 120×120, 3 m', 'Glulam post 120×120, 3 m'), WL('buc', 'pcs')], beam: [WL('Grindă lemn lamelar 80×200', 'Glulam beam 80×200'), 'm'], raft: [WL('Căprior 60×120', 'Rafter 60×120'), 'm'], poly: [WL('Policarbonat 10 mm + profile', 'Polycarbonate 10 mm + profiles'), 'm²'],
+ louv: [WL('Sistem lamele reglabile', 'Adjustable louvre system'), 'm²'], anchor: [WL('Ancoră stâlp (piciorușe)', 'Post anchor'), WL('buc', 'pcs')], stain: [WL('Lazură / ulei exterior', 'Exterior stain / oil'), 'l'],
+ panel: [WL('Panou gard', 'Fence panel'), WL('buc', 'pcs')], board: [WL('Șipcă gard 90×20', 'Fence board 90×20'), 'm'], sheet: [WL('Panou tablă cutată', 'Profiled steel panel'), WL('buc', 'pcs')], rail: [WL('Rigle orizontale', 'Horizontal rails'), 'm'], cap: [WL('Capac stâlp', 'Post cap'), WL('buc', 'pcs')],
+ conc: [WL('Beton uscat, sac 40 kg', 'Post concrete, 40 kg bag'), WL('sac', 'bag')], gate: [WL('Poartă pietonală', 'Pedestrian gate'), WL('buc', 'pcs')], lDeck: [WL('Manoperă montaj terasă', 'Labour: deck'), 'm²'], lPerg: [WL('Manoperă montaj pergolă', 'Labour: pergola'), WL('buc', 'pcs')], lFence: [WL('Manoperă montaj gard', 'Labour: fence'), 'm']};
+let ES = null, ESel = null, E3 = null;
+const eDef = () => ({name: WL('Exterior — proiect nou', 'Outdoor — new project'), items: [], p: Object.fromEntries(Object.entries(OP_DEF).map(([k, v]) => [k, r2(v * DEF_F())])), markup: 15});
+function eNew(t) { const id = nid();
+ if (t === 'deck') return {id, t, name: WL('Terasă', 'Deck'), L: 5000, W: 3500, mat: 'wpc', h: 150, bw: 140, gap: 5, js: 400, col: '#8a6142'};
+ if (t === 'perg') return {id, t, name: WL('Pergolă', 'Pergola'), L: 4000, W: 3500, H: 2500, roof: 'poly', ps: 3000, col: '#6b4a2f'};
+ return {id, t, name: WL('Gard', 'Fence'), L: 12000, H: 1600, ps: 2000, kind: 'boards', gates: 1, col: '#4a4a48'}; }
+function eLoad() { ES = stLoad('atelia.ext', eDef); ES.p = Object.assign(Object.fromEntries(Object.entries(OP_DEF).map(([k, v]) => [k, r2(v * DEF_F())])), ES.p || {}); if (!ES.items.length) { ES.items.push(eNew('deck'), Object.assign(eNew('perg'), {L: 4000, W: 3000})); } ESel = ESel || ES.items[0].id; }
+function eSave() { stSave('atelia.ext', ES); }
+function eCalc(it) {
+ const p = ES.p, rows = [], g = it.name, add = (k, q, note) => { if (q > 0) rows.push({g, n: OP_N[k][0], q: Math.round(q * 100) / 100, u: OP_N[k][1], pu: p[k], pk: k, note}); }, M = v => v / 1000;
+ if (it.t === 'deck') { const A = M(it.L) * M(it.W), rowsN = Math.ceil(it.W / (it.bw + it.gap)), joists = Math.ceil(it.L / it.js) + 1, cross = rowsN * joists;
+  if (it.mat === 'wpc') add('wpc', Math.ceil(rowsN * Math.ceil(it.L / 4000) * 1.05), WL(`${rowsN} rânduri × ${fmtN(M(it.L), 2)} m`, `${rowsN} rows × ${fmtN(M(it.L), 2)} m`)); else add('wood', Math.ceil(rowsN * M(it.L) * 1.08), WL(`${rowsN} rânduri + 8%`, `${rowsN} rows + 8%`));
+  add('joist', Math.ceil(joists * M(it.W) * 1.05), WL(`${joists} grinzi la ${it.js} mm`, `${joists} joists at ${it.js} mm`)); add(it.mat === 'wpc' ? 'clip' : 'screw', it.mat === 'wpc' ? cross : cross * 2);
+  add('pad', joists * (Math.ceil(it.W / 600) + 1), WL('suport la ~60 cm pe fiecare grindă', 'a pedestal every ~60 cm per joist')); add('trim', Math.ceil(2 * (M(it.L) + M(it.W)) * 1.05)); if (it.mat === 'wood') add('stain', Math.ceil(A * 2 / 10));
+  add('lDeck', A); }
+ else if (it.t === 'perg') { const nL = Math.ceil(it.L / it.ps) + 1, posts = nL * 2, rafts = Math.ceil(it.L / 600) + 1, A = M(it.L) * M(it.W);
+  add('post', posts); add('anchor', posts); add('beam', Math.ceil(2 * M(it.L + 400) * 10) / 10); add('raft', Math.ceil(rafts * M(it.W + 400) * 10) / 10, WL(`${rafts} căpriori la ~60 cm`, `${rafts} rafters at ~60 cm`));
+  if (it.roof === 'poly') add('poly', Math.ceil(A * 1.05 * 10) / 10); if (it.roof === 'louv') add('louv', Math.ceil(A * 10) / 10);
+  add('stain', Math.ceil((posts * .48 * M(it.H) + 2 * M(it.L) * .56 + rafts * M(it.W) * .36) * 2 / 10)); add('lPerg', 1); }
+ else { const n = Math.max(1, Math.ceil((it.L - it.gates * 1000) / it.ps)), posts = n + 1 + it.gates;
+  add('post', posts, WL(`${posts} stâlpi la ${fmtN(M(it.ps), 1)} m`, `${posts} posts at ${fmtN(M(it.ps), 1)} m`)); add('conc', posts * 2, WL('2 saci pe stâlp', '2 bags per post')); add('cap', posts);
+  if (it.kind === 'panel') add('panel', n); else if (it.kind === 'sheet') add('sheet', n); else { const rowsB = Math.ceil(it.H / 110); add('board', Math.ceil(rowsB * M(it.L - it.gates * 1000) * 1.05), WL(`${rowsB} șipci pe înălțime`, `${rowsB} boards high`)); add('rail', Math.ceil(2 * M(it.L))); }
+  add('gate', it.gates); add('lFence', M(it.L)); }
+ return rows;
+}
+const eAll = () => ES.items.flatMap(eCalc);
+/* 3D */
+function e3Build() {
+ if (!E3) return; E3.clear(); const g = E3.group, M = v => v / 1000; let ox = 0; const grass = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), stMat('#55704a', {roughness: 1})); grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; g.add(grass);
+ const spans = [];
+ for (const it of ES.items) { const ig = new THREE.Group(); g.add(ig); const mat = stMat(it.col, {roughness: .75}), dark = stMat(new THREE.Color(it.col).offsetHSL(0, 0, -.1));
+  if (it.t === 'deck') { const h = M(it.h), L = M(it.L), W = M(it.W), bw = M(it.bw), gp = M(it.gap); const tex = stTex('deck', it.col); tex.repeat.set(L / 2, W / (bw * 4 + gp * 4));
+   const js = Math.ceil(it.L / it.js) + 1; for (let i = 0; i < js; i++) stBox(ig, .04, h - .03, W, Math.min(L - .02, i * M(it.js)) + .02, (h - .03) / 2, W / 2, dark);
+   const rowsN = Math.ceil(it.W / (it.bw + it.gap)); for (let r = 0; r < rowsN; r++) stBox(ig, L, .025, Math.min(bw, W - r * (bw + gp)), L / 2, h - .0125, r * (bw + gp) + bw / 2, mat);
+   stBox(ig, L, h, .02, L / 2, h / 2, W + .01, dark); spans.push([ox, L, W]); ig.position.x = ox; ox += L + 1.5; }
+  else if (it.t === 'perg') { const L = M(it.L), W = M(it.W), H = M(it.H), nL = Math.ceil(it.L / it.ps) + 1;
+   for (let i = 0; i < nL; i++) for (const z of [.06, W - .06]) stBox(ig, .12, H, .12, .06 + (L - .12) * i / (nL - 1), H / 2, z, mat);
+   for (const z of [.06, W - .06]) stBox(ig, L + .4, .2, .08, L / 2, H + .1, z, mat);
+   const rf = Math.ceil(it.L / 600) + 1; for (let i = 0; i < rf; i++) stBox(ig, .06, .12, W + .4, (L) * i / (rf - 1), H + .26, W / 2, dark);
+   if (it.roof === 'poly') stBox(ig, L + .2, .012, W + .3, L / 2, H + .33, W / 2, stMat('#dfe8ec', {transparent: true, opacity: .45, roughness: .1}));
+   if (it.roof === 'louv') { const n = Math.ceil(W / .2); for (let i = 0; i < n; i++) { const b = stBox(ig, L, .012, .18, L / 2, H + .34, .1 + i * .2, stMat('#cfcfcf', {metalness: .4, roughness: .4})); b.rotation.x = .35; } }
+   spans.push([ox, L, W]); ig.position.x = ox; ox += L + 1.5; }
+  else { const L = M(it.L), H = M(it.H), n = Math.max(1, Math.ceil((it.L - it.gates * 1000) / it.ps)), seg = (L - it.gates) / n;
+   for (let i = 0; i <= n; i++) stBox(ig, .08, H + .1, .08, i * seg, (H + .1) / 2, 0, dark);
+   for (let i = 0; i < n; i++) { const x0 = i * seg + .04, w = seg - .08;
+    if (it.kind === 'boards') { const rb = Math.ceil(it.H / 110); for (let r = 0; r < rb; r++) stBox(ig, w, .09, .02, x0 + w / 2, .06 + r * .11 + .045, .05, mat); }
+    else if (it.kind === 'sheet') stBox(ig, w, H - .1, .02, x0 + w / 2, H / 2, .05, mat);
+    else { stBox(ig, w, .05, .05, x0 + w / 2, .2, .05, mat); stBox(ig, w, .05, .05, x0 + w / 2, H - .1, .05, mat); for (let b = 0; b < Math.floor(w / .12); b++) stBox(ig, .02, H - .3, .02, x0 + .06 + b * .12, H / 2 + .05, .05, mat); } }
+   for (let gt = 0; gt < it.gates; gt++) { const x0 = L - it.gates + gt; stBox(ig, .08, H + .1, .08, x0 + 1, (H + .1) / 2, 0, dark); stBox(ig, .9, H - .2, .04, x0 + .5, H / 2, .05, stMat(new THREE.Color(it.col).offsetHSL(0, 0, .08))); }
+   ig.position.set(ox, 0, -1); spans.push([ox, L, .3]); ox += L + 1.5; }
+  if (it.id === ESel) { const bb = new THREE.Box3().setFromObject(ig); g.add(new THREE.Box3Helper(bb, 0xc9a55a)); } }
+ E3.req(); return {cx: ox / 2, span: Math.max(6, ox)};
+}
+/* interfață */
+function eOpen(ov) { eLoad(); eRender(ov); }
+function eClose() { if (E3) { E3.dispose(); E3 = null; } }
+function eRender(ov) {
+ eClose(); const it = ES.items.find(i => i.id === ESel) || ES.items[0], rows = eAll(), t = stRowsTotal(rows) * (1 + ES.markup / 100);
+ ov.innerHTML = stTop(WL('🌿 Amenajări exterioare', '🌿 Outdoor'), ES.name, `<button class="ckb" id="eCSV">CSV (Excel)</button><button class="btn gold" id="ePDF">${WL('Ofertă PDF', 'Quote PDF')}</button>`, money(vatInfo(t).gross))
+ + `<div class="stbody"><div class="stside"><div class="sth">${WL('Elemente', 'Elements')}</div><div class="stlist">${ES.items.map(i => `<button class="stitem${i === it ? ' on' : ''}" data-i="${i.id}"><span>${OT[i.t].ic} ${esc(i.name)}<small>${fmtN(i.L / 1000, 2)} m${i.W ? ' × ' + fmtN(i.W / 1000, 2) + ' m' : ''}</small></span><b>${money(stRowsTotal(eCalc(i)))}</b></button>`).join('')}</div>
+  <div class="stcat">${Object.entries(OT).map(([k, d]) => `<button data-add="${k}"><span>${d.ic}</span>+ ${esc(d.n)}</button>`).join('')}</div>
+  <div class="stgrid">${stNum('markup', WL('Adaos (%)', 'Markup (%)'), ES.markup)}</div></div>
+ <div class="stmain"><div class="stview" id="eView"><div class="sthint">${WL('3D orientativ · rotește cu degetul', 'Indicative 3D · drag to orbit')}</div></div><div class="stbot"><div class="sth">${WL('Materiale', 'Materials')} — ${esc(it ? it.name : '')}</div><div class="sttabw">${stTable(it ? eCalc(it) : [], true)}</div></div></div><div class="stright">${it ? eEditor(it) : ''}</div></div>`;
+ stBindTop(ov, v => { ES.name = v; eSave(); });
+ ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ESel = b.dataset.i; eRender(ov); });
+ ov.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = eNew(b.dataset.add); ES.items.push(n); ESel = n.id; eSave(); eRender(ov); });
+ stBindFields(ov.querySelector('.stside .stgrid'), ES, () => { ES.markup = stClamp(ES.markup, 0, 300); eSave(); eRender(ov); }, ['markup']);
+ stBindPrices(ov, ES.p, () => { eSave(); eRender(ov); });
+ $('#eCSV').onclick = () => stCSV(`Atelia_${WL('exterior', 'outdoor')}.csv`, rows); $('#ePDF').onclick = () => ePDF().catch(e => toast(e.message));
+ if (it) { const ed = ov.querySelector('#eEd'); stBindFields(ed, it, k => { if (k === 'L') it.L = stClamp(it.L, 1000, 100000); if (k === 'W') it.W = stClamp(it.W, 800, 20000); if (k === 'H') it.H = stClamp(it.H, 600, 5000); if (k === 'js') it.js = stClamp(it.js, 250, 600); if (k === 'ps') it.ps = stClamp(it.ps, 1000, 4000); if (k === 'gates') it.gates = stClamp(Math.round(it.gates), 0, 3); eSave(); eRender(ov); }, ['L', 'W', 'H', 'h', 'bw', 'gap', 'js', 'ps', 'gates']);
+  ed.querySelector('[data-col]').onchange = e => { it.col = e.target.value; eSave(); eRender(ov); };
+  $('#eDel').onclick = () => { ES.items = ES.items.filter(i => i !== it); ESel = ES.items[0] && ES.items[0].id; eSave(); eRender(ov); }; }
+ E3 = stViewer($('#eView')); const f = e3Build(); E3.frame(f.cx, .5, 1.5, f.span * .75 + 4);
+}
+function eEditor(it) {
+ const f = [stTxt('name', WL('Nume', 'Name'), it.name), stNum('L', WL('Lungime (mm)', 'Length (mm)'), it.L)];
+ if (it.t === 'deck') f.push(stNum('W', WL('Lățime (mm)', 'Width (mm)'), it.W), stSel('mat', WL('Material', 'Material'), it.mat, {wpc: 'WPC', wood: WL('Lemn', 'Timber')}), stNum('h', WL('Înălțime de la sol (mm)', 'Height above ground (mm)'), it.h), stNum('bw', WL('Lățime placă (mm)', 'Board width (mm)'), it.bw), stNum('gap', WL('Rost (mm)', 'Gap (mm)'), it.gap), stNum('js', WL('Distanță grinzi (mm)', 'Joist spacing (mm)'), it.js));
+ if (it.t === 'perg') f.push(stNum('W', WL('Lățime (mm)', 'Width (mm)'), it.W), stNum('H', WL('Înălțime liberă (mm)', 'Clear height (mm)'), it.H), stNum('ps', WL('Distanță stâlpi max. (mm)', 'Max post spacing (mm)'), it.ps), stSel('roof', WL('Acoperiș', 'Roof'), it.roof, {none: WL('Doar structură', 'Frame only'), poly: WL('Policarbonat', 'Polycarbonate'), louv: WL('Lamele reglabile', 'Adjustable louvres')}));
+ if (it.t === 'fence') f.push(stNum('H', WL('Înălțime (mm)', 'Height (mm)'), it.H), stNum('ps', WL('Distanță stâlpi (mm)', 'Post spacing (mm)'), it.ps), stSel('kind', WL('Tip', 'Type'), it.kind, {boards: WL('Șipci orizontale', 'Horizontal boards'), panel: WL('Panouri', 'Panels'), sheet: WL('Tablă', 'Steel sheet')}), stNum('gates', WL('Porți pietonale', 'Gates'), it.gates));
+ const warn = []; if (it.t === 'deck' && it.js > 500) warn.push(WL('Distanța dintre grinzi peste 50 cm: plăcile se pot îndoi — verifică fișa producătorului', 'Joists over 50 cm apart: boards may flex — check the manufacturer sheet'));
+ if (it.t === 'perg' && it.ps > 3500) warn.push(WL('Deschidere mare între stâlpi: grinda trebuie verificată de un inginer', 'Large span between posts: have the beam checked by an engineer'));
+ if (it.t === 'fence' && it.H > 2000) warn.push(WL('Gard peste 2 m: verifică regulamentul de urbanism local', 'Fence over 2 m: check local planning rules'));
+ return `<div class="sth">${OT[it.t].ic} ${esc(OT[it.t].n)}</div><div class="stgrid" id="eEd">${f.join('')}<label class="pf"><span>${WL('Culoare', 'Colour')}</span><input type="color" class="inp" data-col value="${it.col}" style="height:40px;padding:2px"></label></div>${warn.map(w => `<div class="stwarn">${esc(w)}</div>`).join('')}<div class="ckbtns"><button class="ckb" id="eDel">${WL('Șterge elementul', 'Delete element')}</button></div>`;
+}
+async function ePDF() {
+ const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-3000px;top:0;width:1400px;height:900px'; document.body.appendChild(host);
+ const keep = E3; E3 = stViewer(host); const f = e3Build(); E3.frame(f.cx, .5, 1.5, f.span * .7 + 4); const shot = E3.snap(1400, 900); E3.dispose(); host.remove(); E3 = keep;
+ const rows = eAll(), mk = stRowsTotal(rows) * ES.markup / 100; await stPDF(ES.name, WL('Ofertă — ', 'Quote — ') + ES.name, ES.items.map(i => i.name).join(' · '), [{c: shot, t: WL('Vizualizare 3D orientativă', 'Indicative 3D view')}], rows.concat(mk > 0 ? [{g: WL('Organizare, transport, profit', 'Overheads, transport, profit'), n: WL(`Adaos ${ES.markup}%`, `Markup ${ES.markup}%`), q: 1, u: '-', pu: mk}] : []),
+  [WL('Fundațiile, ancorajele și structura (pergole, garduri înalte) se verifică de un specialist în funcție de teren, vânt și zăpadă.', 'Foundations, anchors and structure (pergolas, tall fences) must be checked by a specialist for soil, wind and snow loads.')]);
+}
+stRegister('ext', {after: 'ren', ic: '🌿', n: WL('Amenajări exterioare', 'Outdoor'), d: WL('Terase, pergole, garduri · 3D și materiale', 'Decks, pergolas, fences · 3D and materials'), open: eOpen, close: eClose,
+ convert: f => { const s = stLoad('atelia.ext', eDef); for (const k in s.p) s.p[k] = r2(s.p[k] * f); stSave('atelia.ext', s); if (ES) ES = s; }});
+
+/* ---- src/metal.js ---- */
+/* ================== DOMENIUL 7: CONFECȚII METALICE (Atelia) ==================
+   Scări (calcul treaptă după regula lui Blondel), balustrade (distanță între bare ≤ 10 cm)
+   și porți (batante / culisante): desen cotat, listă de debitare pe profile, kilograme, preț. */
+const PROF = {
+ t20: ['Țeavă 20×20×2', 1.05], t40: ['Țeavă 40×40×2', 2.31], t50: ['Țeavă 50×50×3', 4.25], t6040: ['Țeavă 60×40×2', 2.93], t8040: ['Țeavă 80×40×3', 5.19], t100: ['Țeavă 100×100×3', 8.96],
+ r12: [WL('Bară rotundă Ø12', 'Round bar Ø12'), .888], r16: [WL('Bară rotundă Ø16', 'Round bar Ø16'), 1.58], s12: [WL('Bară pătrată 12', 'Square bar 12'), 1.13], f405: [WL('Platbandă 40×5', 'Flat bar 40×5'), 1.57], upn: ['UPN 160', 18.8], pl4: [WL('Tablă 4 mm (per m²)', 'Plate 4 mm (per m²)'), 31.4], sh15: [WL('Tablă 1,5 mm (per m²)', 'Sheet 1.5 mm (per m²)'), 11.8]};
+const MT = {stair: {n: WL('Scară', 'Staircase'), ic: '🪜'}, rail: {n: WL('Balustradă', 'Railing'), ic: '🛤️'}, gate: {n: WL('Poartă', 'Gate'), ic: '🚪'}};
+const MP_DEF = {kg: 7.5, fab: 14, paint: 45, tread: 320, hinge: 85, lock: 260, wheel: 180, track: 95, motor: 2900, anchor: 12};
+const MP_N = {kg: [WL('Oțel (material)', 'Steel (material)'), 'kg'], fab: [WL('Manoperă confecționare', 'Fabrication labour'), 'kg'], paint: [WL('Grund + vopsea câmp electrostatic', 'Primer + powder coat'), 'm²'], tread: [WL('Treaptă lemn masiv 40 mm', 'Solid timber tread 40 mm'), WL('buc', 'pcs')],
+ hinge: [WL('Balama sudabilă reglabilă', 'Adjustable weld-on hinge'), WL('buc', 'pcs')], lock: [WL('Broască + mâner', 'Lock + handle'), WL('set', 'set')], wheel: [WL('Rolă culisantă / cărucior', 'Sliding gate roller'), WL('buc', 'pcs')], track: [WL('Șină / profil autoportant', 'Track / cantilever profile'), 'm'], motor: [WL('Automatizare (motor + telecomenzi)', 'Automation (motor + remotes)'), WL('set', 'set')], anchor: [WL('Diblu chimic / ancoră', 'Chemical anchor'), WL('buc', 'pcs')]};
+let MS = null, MSel = null;
+const mDef = () => ({name: WL('Confecții metalice — proiect nou', 'Metalwork — new project'), items: [], p: Object.fromEntries(Object.entries(MP_DEF).map(([k, v]) => [k, r2(v * DEF_F())])), markup: 15});
+function mNew(t) { const id = nid();
+ if (t === 'stair') return {id, t, name: WL('Scară interioară', 'Indoor stair'), H: 2900, W: 900, wood: true, rail: true, open: 0};
+ if (t === 'rail') return {id, t, name: WL('Balustradă terasă', 'Terrace railing'), L: 4500, H: 1000, ps: 1200, inf: 'r12', top: 't6040'};
+ return {id, t, name: WL('Poartă auto', 'Driveway gate'), W: 4000, H: 1600, kind: 'slide', inf: 't20', gap: 100, motor: true}; }
+function mLoad() { MS = stLoad('atelia.met', mDef); MS.p = Object.assign(Object.fromEntries(Object.entries(MP_DEF).map(([k, v]) => [k, r2(v * DEF_F())])), MS.p || {}); if (!MS.items.length) MS.items.push(mNew('stair'), mNew('rail'), mNew('gate')); MSel = MSel || MS.items[0].id; }
+function mSave() { stSave('atelia.met', MS); }
+/* geometrie + debitare: cuts = [[profil, lungime mm, buc, denumire]] */
+function mGeo(it) {
+ const cuts = [], warn = [], info = {};
+ if (it.t === 'stair') { const n = Math.max(2, Math.round(it.H / 175)), r = it.H / n, g = stClamp(630 - 2 * r, 220, 320), run = (n - 1) * g, len = Math.hypot(run, it.H), ang = Math.atan2(it.H, run) * 180 / Math.PI, bl = 2 * r + g;
+  Object.assign(info, {n, r, g, run, len, ang, bl});
+  cuts.push(['upn', Math.round(len + 100), 2, WL('Vang (grindă laterală)', 'Stringer')], ['f405', it.W - 40, (n - 1) * 2, WL('Consolă treaptă', 'Tread bracket')], ['pl4', 0, 0, '']);
+  cuts.pop(); if (it.rail) { cuts.push(['t50', 1000, Math.ceil(len / 1200) + 1, WL('Stâlp mână curentă', 'Handrail post')], ['t40', Math.round(len + 200), 1, WL('Mână curentă', 'Handrail')], ['r12', 900, Math.ceil(len / 110), WL('Bară verticală', 'Baluster')]); }
+  if (r > 190) warn.push(WL(`Contratreaptă ${fmtN(r, 0)} mm — peste 19 cm devine incomodă`, `Riser ${fmtN(r, 0)} mm — over 19 cm is uncomfortable`));
+  if (bl < 600 || bl > 650) warn.push(WL(`Regula Blondel 2h+l = ${fmtN(bl, 0)} mm (ideal 600–650)`, `Blondel rule 2R+G = ${fmtN(bl, 0)} mm (ideal 600–650)`));
+  if (it.W < 800) warn.push(WL('Lățime sub 80 cm: incomodă pentru scară principală', 'Width under 80 cm: tight for a main stair'));
+  if (it.open > 0 && it.open < run * 0.75) warn.push(WL(`Golul din placă (${fmtN(it.open, 0)} mm) poate fi prea scurt pentru 2 m înălțime liberă deasupra treptelor`, `The floor opening (${fmtN(it.open, 0)} mm) may be too short for 2 m headroom`));
+  if (!it.rail) warn.push(WL('Fără mână curentă: obligatorie de regulă la scări peste câteva trepte', 'No handrail: usually required beyond a few steps')); }
+ else if (it.t === 'rail') { const posts = Math.ceil(it.L / it.ps) + 1, span = it.L / (posts - 1), bars = it.inf === 'f405' ? 0 : Math.ceil(it.L / 110), rows = it.inf === 'f405' ? Math.ceil((it.H - 150) / 120) : 0;
+  Object.assign(info, {posts, span, bars});
+  cuts.push(['t50', it.H + 100, posts, WL('Stâlp (cu talpă)', 'Post (with base plate)')], [it.top, Math.round(it.L), 1, WL('Mână curentă', 'Handrail')], ['t20', Math.round(it.L), 1, WL('Riglă jos', 'Bottom rail')]);
+  if (bars) cuts.push([it.inf, it.H - 150, bars, WL('Bară verticală', 'Baluster')]); if (rows) cuts.push(['f405', Math.round(span - 50), rows * (posts - 1), WL('Platbandă orizontală', 'Horizontal flat bar')]);
+  if (it.H < 900) warn.push(WL('Înălțime sub 90 cm: sub valorile uzuale pentru balustrade', 'Height under 90 cm: below usual railing values'));
+  if (it.inf === 'f405') warn.push(WL('Elementele orizontale pot fi „cățărate” de copii — evită-le unde sunt copii mici', 'Horizontal infill is climbable by children — avoid where small children are present'));
+  if (it.ps > 1500) warn.push(WL('Stâlpi la peste 1,5 m: mâna curentă se poate deforma', 'Posts over 1.5 m apart: the handrail may deflect')); }
+ else { const leaves = it.kind === 'double' ? 2 : 1, lw = it.kind === 'slide' ? it.W + 400 : it.W / leaves - 20, h = it.H, pitch = 20 + it.gap, bars = it.inf === 'sh15' ? 0 : Math.floor((lw - 120) / pitch);
+  Object.assign(info, {leaves, lw, bars});
+  for (let i = 0; i < leaves; i++) { cuts.push(['t6040', Math.round(lw), 2, WL('Ramă orizontală', 'Frame horizontal')], ['t6040', h - 80, 2, WL('Ramă verticală', 'Frame vertical')], ['t40', Math.round(lw - 120), 1, WL('Traversă mijloc', 'Mid rail')]);
+   if (bars) cuts.push([it.inf, h - 80, bars, WL('Umplutură', 'Infill')]); }
+  cuts.push(['t100', h + 700, leaves === 2 || it.kind === 'slide' ? 2 : 2, WL('Stâlp poartă (cu încastrare)', 'Gate post (embedded)')]);
+  if (it.kind === 'slide') cuts.push(['t8040', Math.round(it.W * .5), 1, WL('Contragreutate culisantă', 'Cantilever tail')]);
+  if (it.gap > 100) warn.push(WL('Spații peste 10 cm între bare: un copil se poate prinde', 'Gaps over 10 cm between bars: a child can get stuck'));
+  if (it.kind !== 'slide' && it.W / leaves > 2500) warn.push(WL('Canat batant peste 2,5 m: greu și se lasă — ia în calcul culisanta', 'Swing leaf over 2.5 m: heavy and sags — consider a sliding gate')); }
+ let kg = 0, m2 = 0; for (const [pf, L, q] of cuts) { const w = PROF[pf][1]; if (pf === 'pl4' || pf === 'sh15') { kg += w * L / 1000 * q; } else { kg += w * L / 1000 * q; m2 += L / 1000 * q * (pf.startsWith('r') ? .045 : pf === 'upn' ? .62 : pf === 't100' ? .4 : pf === 't8040' || pf === 't6040' ? .22 : pf === 't50' ? .2 : pf === 't40' ? .16 : .1); } }
+ if (it.t === 'gate' && it.inf === 'sh15') { const a = (info.lw / 1000) * (it.H - 80) / 1000 * info.leaves; kg += a * PROF.sh15[1]; m2 += a * 2; }
+ if (it.t === 'stair') m2 += 0;
+ return {cuts, warn, info, kg, m2};
+}
+function mCalc(it) {
+ const G = mGeo(it), p = MS.p, rows = [], g = it.name, add = (k, q, note) => { if (q > 0) rows.push({g, n: MP_N[k][0], q: Math.round(q * 100) / 100, u: MP_N[k][1], pu: p[k], pk: k, note}); };
+ add('kg', G.kg * 1.05, WL('+5% pierderi la debitare', '+5% cutting waste')); add('fab', G.kg); add('paint', G.m2);
+ if (it.t === 'stair') { if (it.wood) add('tread', G.info.n - 1); add('anchor', 8); }
+ if (it.t === 'rail') add('anchor', G.info.posts * 4);
+ if (it.t === 'gate') { if (it.kind === 'slide') { add('wheel', 2); add('track', it.W * 1.5 / 1000); } else add('hinge', 2 * G.info.leaves); add('lock', 1); if (it.motor) add('motor', 1); }
+ return rows;
+}
+const mAll = () => MS.items.flatMap(mCalc);
+/* desen cotat */
+function mDraw(cv, it, light) {
+ const dpr = cv._dpr || 1, x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const Wc = cv.width / dpr, Hc = cv.height / dpr, G = mGeo(it);
+ x.fillStyle = light ? '#fff' : '#121417'; x.fillRect(0, 0, Wc, Hc); const steel = light ? '#333' : '#c9c4ba', acc = '#c9a55a';
+ const fitK = (w, h) => Math.min((Wc - 140) / w, (Hc - 120) / h);
+ if (it.t === 'stair') { const {n, r, g, run} = G.info, k = fitK(run + 400, it.H + 300), ox = 80, oy = Hc - 60; const P = (X, Y) => [ox + X * k, oy - Y * k];
+  x.strokeStyle = light ? '#bbb' : '#444'; x.beginPath(); x.moveTo(...P(-200, 0)); x.lineTo(...P(run + 400, 0)); x.moveTo(...P(run, it.H)); x.lineTo(...P(run + 400, it.H)); x.stroke();
+  x.fillStyle = light ? '#8a6a4a' : '#9b7048'; for (let i = 1; i < n; i++) { const [a, b] = P((i - 1) * g, i * r); x.fillRect(a - 4, b - 6, g * k + 8, 6); }
+  x.strokeStyle = steel; x.lineWidth = Math.max(3, 160 * k); x.beginPath(); x.moveTo(...P(0, 0)); x.lineTo(...P(run, it.H)); x.stroke(); x.lineWidth = 1;
+  if (it.rail) { x.strokeStyle = acc; x.lineWidth = 2; x.beginPath(); x.moveTo(...P(0, 900)); x.lineTo(...P(run, it.H + 900)); x.stroke(); x.lineWidth = 1; }
+  x.fillStyle = light ? '#222' : '#ddd'; stDim(x, ...P(0, 0), ...P(run, 0), `${fmtN(run, 0)} mm`, 30, 12); stDim(x, ...P(run + 250, 0), ...P(run + 250, it.H), `${fmtN(it.H, 0)} mm`, -30, 12);
+  x.font = '600 13px Inter,Arial'; x.fillStyle = acc; x.fillText(`${n} ${WL('contratrepte', 'risers')} × ${fmtN(r, 1)} mm · ${WL('treaptă', 'going')} ${fmtN(g, 0)} mm · ${fmtN(G.info.ang, 1)}°`, 20, 26); }
+ else if (it.t === 'rail') { const k = fitK(it.L, it.H + 200), ox = 70, oy = Hc - 60, P = (X, Y) => [ox + X * k, oy - Y * k];
+  x.strokeStyle = light ? '#bbb' : '#444'; x.beginPath(); x.moveTo(...P(-100, 0)); x.lineTo(...P(it.L + 100, 0)); x.stroke(); x.strokeStyle = steel;
+  const {posts, span} = G.info; for (let i = 0; i < posts; i++) { x.lineWidth = Math.max(2, 50 * k); x.beginPath(); x.moveTo(...P(i * span, 0)); x.lineTo(...P(i * span, it.H)); x.stroke(); }
+  x.lineWidth = Math.max(2, 50 * k); x.beginPath(); x.moveTo(...P(0, it.H)); x.lineTo(...P(it.L, it.H)); x.stroke(); x.lineWidth = Math.max(1, 20 * k); x.beginPath(); x.moveTo(...P(0, 100)); x.lineTo(...P(it.L, 100)); x.stroke();
+  x.lineWidth = 1; if (it.inf === 'f405') { for (let y = 220; y < it.H - 60; y += 120) { x.beginPath(); x.moveTo(...P(0, y)); x.lineTo(...P(it.L, y)); x.stroke(); } } else for (let X = 55; X < it.L; X += 110) { x.beginPath(); x.moveTo(...P(X, 100)); x.lineTo(...P(X, it.H)); x.stroke(); }
+  x.fillStyle = light ? '#222' : '#ddd'; stDim(x, ...P(0, 0), ...P(it.L, 0), `${fmtN(it.L, 0)} mm`, 30, 12); stDim(x, ...P(it.L + 80, 0), ...P(it.L + 80, it.H), `${fmtN(it.H, 0)}`, -30, 12);
+  x.font = '600 13px Inter,Arial'; x.fillStyle = acc; x.fillText(`${posts} ${WL('stâlpi', 'posts')} · ${WL('deschidere', 'span')} ${fmtN(span, 0)} mm · ${WL('spațiu între bare', 'bar gap')} ${it.inf === 'f405' ? '—' : fmtN(110 - (it.inf === 'r16' ? 16 : 12), 0) + ' mm'}`, 20, 26); }
+ else { const {leaves, lw} = G.info, tot = it.kind === 'slide' ? it.W + it.W * .5 : it.W, k = fitK(tot + 300, it.H + 300), ox = 70, oy = Hc - 60, P = (X, Y) => [ox + X * k, oy - Y * k];
+  x.strokeStyle = light ? '#bbb' : '#444'; x.beginPath(); x.moveTo(...P(-150, 0)); x.lineTo(...P(tot + 150, 0)); x.stroke();
+  x.fillStyle = steel; x.fillRect(...P(-100, it.H + 100), 100 * k, (it.H + 100) * k); x.fillRect(...P(it.W, it.H + 100), 100 * k, (it.H + 100) * k);
+  for (let l = 0; l < leaves; l++) { const x0 = it.kind === 'slide' ? 0 : l * (lw + 20) + 10, w = it.kind === 'slide' ? it.W + it.W * .5 - 50 : lw;
+   x.strokeStyle = steel; x.lineWidth = Math.max(2, 60 * k); x.strokeRect(...P(x0, it.H - 30), w * k, (it.H - 80) * k); x.lineWidth = 1;
+   if (it.inf === 'sh15') { x.fillStyle = light ? '#9aa0a6' : '#5b5f66'; x.fillRect(...P(x0 + 30, it.H - 60), (w - 60) * k, (it.H - 140) * k); }
+   else for (let X = x0 + 60; X < x0 + w - 40; X += 20 + it.gap) { x.beginPath(); x.moveTo(...P(X, 80)); x.lineTo(...P(X, it.H - 60)); x.stroke(); }
+   if (it.kind !== 'slide') { x.strokeStyle = acc; x.setLineDash([6, 5]); x.beginPath(); x.moveTo(...P(x0 + (l ? 0 : w), 50)); x.lineTo(...P(x0 + (l ? w : 0), it.H / 2)); x.lineTo(...P(x0 + (l ? 0 : w), it.H - 50)); x.stroke(); x.setLineDash([]); } }
+  x.fillStyle = light ? '#222' : '#ddd'; stDim(x, ...P(0, 0), ...P(it.W, 0), `${fmtN(it.W, 0)} mm ${WL('gol', 'clear')}`, 30, 12); stDim(x, ...P(-200, 0), ...P(-200, it.H), `${fmtN(it.H, 0)}`, 30, 12);
+  x.font = '600 13px Inter,Arial'; x.fillStyle = acc; x.fillText(`${it.kind === 'slide' ? WL('Culisantă autoportantă', 'Cantilever sliding') : leaves === 2 ? WL('Batantă 2 canate', 'Double swing') : WL('Batantă 1 canat', 'Single swing')} · ${fmtN(G.kg, 0)} kg`, 20, 26); }
+}
+/* interfață */
+function mOpen(ov) { mLoad(); mRender(ov); }
+function mRender(ov) {
+ const it = MS.items.find(i => i.id === MSel) || MS.items[0], rows = mAll(), t = stRowsTotal(rows) * (1 + MS.markup / 100), G = it ? mGeo(it) : null;
+ ov.innerHTML = stTop(WL('⚙️ Confecții metalice', '⚙️ Metalwork'), MS.name, `<button class="ckb" id="mCut">${WL('Debitare CSV', 'Cut list CSV')}</button><button class="btn gold" id="mPDF">${WL('Ofertă + desene PDF', 'Quote + drawings PDF')}</button>`, money(vatInfo(t).gross))
+ + `<div class="stbody"><div class="stside"><div class="sth">${WL('Lucrări', 'Jobs')}</div><div class="stlist">${MS.items.map(i => `<button class="stitem${i === it ? ' on' : ''}" data-i="${i.id}"><span>${MT[i.t].ic} ${esc(i.name)}<small>${fmtN(mGeo(i).kg, 0)} kg</small></span><b>${money(stRowsTotal(mCalc(i)))}</b></button>`).join('')}</div>
+  <div class="stcat">${Object.entries(MT).map(([k, d]) => `<button data-add="${k}"><span>${d.ic}</span>+ ${esc(d.n)}</button>`).join('')}</div><div class="stgrid">${stNum('markup', WL('Adaos (%)', 'Markup (%)'), MS.markup)}</div></div>
+ <div class="stmain"><div class="stview"><canvas id="mDraw"></canvas></div><div class="stbot"><div class="sth">${WL('Listă de debitare', 'Cut list')}</div><div class="sttabw"><table class="sttab"><thead><tr><th>${WL('Profil', 'Profile')}</th><th>${WL('Reper', 'Part')}</th><th class="num">${WL('Lungime', 'Length')}</th><th class="num">${WL('Buc', 'Qty')}</th><th class="num">kg</th></tr></thead><tbody>${G ? G.cuts.map(([pf, L, q, n]) => `<tr><td>${esc(PROF[pf][0])}</td><td>${esc(n)}</td><td class="num">${L} mm</td><td class="num">${q}</td><td class="num">${fmtN(PROF[pf][1] * L / 1000 * q, 1)}</td></tr>`).join('') : ''}</tbody></table></div><div class="sth" style="margin-top:10px">${WL('Materiale și manoperă', 'Materials & labour')}</div><div class="sttabw">${stTable(it ? mCalc(it) : [], true)}</div></div></div>
+ <div class="stright">${it ? mEditor(it, G) : ''}</div></div>`;
+ stBindTop(ov, v => { MS.name = v; mSave(); });
+ ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { MSel = b.dataset.i; mRender(ov); });
+ ov.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = mNew(b.dataset.add); MS.items.push(n); MSel = n.id; mSave(); mRender(ov); });
+ stBindFields(ov.querySelector('.stside .stgrid'), MS, () => { MS.markup = stClamp(MS.markup, 0, 300); mSave(); mRender(ov); }, ['markup']);
+ stBindPrices(ov, MS.p, () => { mSave(); mRender(ov); });
+ $('#mCut').onclick = () => mCutCSV().catch(e => toast(e.message));
+ $('#mPDF').onclick = () => mPDF().catch(e => toast(e.message));
+ if (it) { const ed = $('#mEd'); stBindFields(ed, it, () => { if (it.t === 'stair') { it.H = stClamp(it.H, 400, 6000); it.W = stClamp(it.W, 500, 2000); } if (it.t === 'rail') { it.L = stClamp(it.L, 300, 60000); it.H = stClamp(it.H, 500, 1500); it.ps = stClamp(it.ps, 500, 2500); } if (it.t === 'gate') { it.W = stClamp(it.W, 800, 10000); it.H = stClamp(it.H, 800, 3000); it.gap = stClamp(it.gap, 20, 250); } mSave(); mRender(ov); }, ['H', 'W', 'L', 'ps', 'gap', 'open']);
+  $('#mDel').onclick = () => { MS.items = MS.items.filter(i => i !== it); MSel = MS.items[0] && MS.items[0].id; mSave(); mRender(ov); };
+  const cv = $('#mDraw'); stFit2D(cv, () => mDraw(cv, it)); }
+}
+function mEditor(it, G) {
+ const f = [stTxt('name', WL('Nume', 'Name'), it.name)];
+ if (it.t === 'stair') f.push(stNum('H', WL('Înălțime de urcat (mm)', 'Total rise (mm)'), it.H), stNum('W', WL('Lățime scară (mm)', 'Stair width (mm)'), it.W), stNum('open', WL('Gol în placă (mm, opțional)', 'Floor opening (mm, optional)'), it.open || 0), stChk('wood', WL('Trepte lemn masiv', 'Timber treads'), it.wood), stChk('rail', WL('Mână curentă', 'Handrail'), it.rail));
+ if (it.t === 'rail') f.push(stNum('L', WL('Lungime (mm)', 'Length (mm)'), it.L), stNum('H', WL('Înălțime (mm)', 'Height (mm)'), it.H), stNum('ps', WL('Distanță stâlpi (mm)', 'Post spacing (mm)'), it.ps), stSel('inf', WL('Umplutură', 'Infill'), it.inf, {r12: PROF.r12[0], r16: PROF.r16[0], s12: PROF.s12[0], f405: WL('Platbandă orizontală', 'Horizontal flat bar')}), stSel('top', WL('Mână curentă', 'Handrail'), it.top, {t6040: PROF.t6040[0], t40: PROF.t40[0], t50: PROF.t50[0]}));
+ if (it.t === 'gate') f.push(stNum('W', WL('Lățime gol (mm)', 'Clear width (mm)'), it.W), stNum('H', WL('Înălțime (mm)', 'Height (mm)'), it.H), stSel('kind', WL('Tip', 'Type'), it.kind, {slide: WL('Culisantă', 'Sliding'), single: WL('Batantă 1 canat', 'Single swing'), double: WL('Batantă 2 canate', 'Double swing')}), stSel('inf', WL('Umplutură', 'Infill'), it.inf, {t20: PROF.t20[0], s12: PROF.s12[0], sh15: WL('Tablă plină', 'Solid sheet')}), it.inf !== 'sh15' ? stNum('gap', WL('Spațiu între bare (mm)', 'Gap between bars (mm)'), it.gap) : '', stChk('motor', WL('Automatizare', 'Automation'), it.motor));
+ const I = G.info, k = it.t === 'stair' ? `<div class="stkpi"><div><b>${I.n} × ${fmtN(I.r, 1)}</b><small>${WL('contratrepte (mm)', 'risers (mm)')}</small></div><div><b>${fmtN(I.g, 0)} mm</b><small>${WL('lățime treaptă', 'going')}</small></div><div><b>${fmtN(I.run / 1000, 2)} m</b><small>${WL('lungime în plan', 'run')}</small></div><div><b>${fmtN(I.ang, 1)}°</b><small>${WL('înclinare', 'pitch')}</small></div></div>` : `<div class="stkpi"><div><b>${fmtN(G.kg, 0)} kg</b><small>${WL('oțel', 'steel')}</small></div><div><b>${fmtN(G.m2, 1)} m²</b><small>${WL('de vopsit', 'to coat')}</small></div></div>`;
+ return `<div class="sth">${MT[it.t].ic} ${esc(MT[it.t].n)}</div><div class="stgrid" id="mEd">${f.join('')}</div>${k}${G.warn.map(w => `<div class="stwarn">${esc(w)}</div>`).join('') || `<div class="stwarn ok">${WL('Dimensiunile sunt în valorile uzuale', 'Dimensions are within usual values')}</div>`}<div class="ckbtns"><button class="ckb" id="mDel">${WL('Șterge', 'Delete')}</button></div>`;
+}
+async function mCutCSV() {
+ const rows = []; MS.items.forEach(i => mGeo(i).cuts.forEach(([pf, L, q, n]) => rows.push({g: i.name, n: `${PROF[pf][0]} — ${n} — ${L} mm`, q, u: WL('buc', 'pcs'), pu: 0, note: `${fmtN(PROF[pf][1] * L / 1000 * q, 2)} kg`})));
+ await stCSV(`Atelia_${WL('debitare_metal', 'metal_cut_list')}.csv`, rows);
+}
+async function mPDF() {
+ const imgs = MS.items.map(i => { const c = document.createElement('canvas'); c.width = 2070; c.height = 1196; c._dpr = 2.3; mDraw(c, i, true); return {c, t: `${i.name} — ${fmtN(mGeo(i).kg, 0)} kg`}; });
+ const rows = mAll(), mk = stRowsTotal(rows) * MS.markup / 100;
+ await stPDF(MS.name, WL('Ofertă confecții metalice — ', 'Metalwork quote — ') + MS.name, MS.items.map(i => i.name).join(' · '), imgs, rows.concat(mk > 0 ? [{g: WL('Organizare, transport, profit', 'Overheads, transport, profit'), n: WL(`Adaos ${MS.markup}%`, `Markup ${MS.markup}%`), q: 1, u: '-', pu: mk}] : []),
+  [WL('Greutățile sunt teoretice (tabele de profile). Prinderile, sudurile și verificarea la încărcări se fac de executant conform normelor în vigoare.', 'Weights are theoretical (profile tables). Fixings, welds and load checks are the fabricator’s responsibility under applicable standards.')]);
+}
+stRegister('met', {ic: '⚙️', n: WL('Confecții metalice', 'Metalwork'), d: WL('Scări, balustrade, porți · debitare și kg', 'Stairs, railings, gates · cut list and kg'), open: mOpen,
+ convert: f => { const s = stLoad('atelia.met', mDef); for (const k in s.p) s.p[k] = r2(s.p[k] * f); stSave('atelia.met', s); if (MS) MS = s; }});
+
+/* ---- src/commercial.js ---- */
+/* ================== DOMENIUL 8: MOBILIER COMERCIAL (Atelia) ==================
+   Șabloane pentru magazine, cafenele, recepții și vestiare, construite cu același motor
+   ca mobila la comandă — deci primesc automat debitare, CNC, etichete și ofertă. */
+const CTPL = {
+ counter: {n: WL('Tejghea magazin', 'Shop counter'), ic: '🛒', d: WL('Corpuri cu sertare și uși + blat continuu', 'Drawer and door units + continuous top'), L: 2400, units: ['base_drawer3', 'base_door2'], top: 1},
+ wallshop: {n: WL('Rafturi perete magazin', 'Shop wall shelving'), ic: '🏬', d: WL('Module deschise pe toată lungimea peretelui', 'Open modules along the whole wall'), L: 4800, units: ['hall_open']},
+ reception: {n: WL('Recepție', 'Reception desk'), ic: '🛎️', d: WL('Blat de lucru, sertare, coloane deschise la capete', 'Worktop, drawers, open columns at the ends'), L: 3000, units: ['base_drawer2', 'base_door2', 'base_drawer2'], top: 1, ends: 'tall_open'},
+ bar: {n: WL('Bar / cafenea', 'Bar / café'), ic: '☕', d: WL('Blat bar, corpuri jos, vitrine sus pentru pahare', 'Bar top, base units, glass wall units'), L: 3600, units: ['base_door2', 'base_drawer3', 'base_sink', 'base_door2'], top: 1, upper: 'wall_glass'},
+ showcase: {n: WL('Vitrine showroom', 'Showroom display cases'), ic: '💎', d: WL('Vitrine înalte cu sticlă', 'Tall glass display cabinets'), L: 3200, units: ['tall_glass']},
+ lockers: {n: WL('Vestiar angajați', 'Staff lockers'), ic: '🔐', d: WL('Dulapuri individuale, 1 ușă fiecare', 'Individual single-door lockers'), L: 3000, units: ['ward1'], unitW: 500},
+ office: {n: WL('Birou open-space (dulapuri)', 'Office storage wall'), ic: '🗂️', d: WL('Dulapuri înalte + corpuri joase cu blat', 'Tall cabinets + low units with top'), L: 4000, units: ['tall_door', 'base_door2', 'base_door2', 'tall_door']}};
+const CCOL = {alb: [WL('Alb', 'White'), 'alb', 'stejar'], gri: [WL('Gri + beton', 'Grey + concrete'), 'gri', 'beton'], negru: [WL('Negru + stejar', 'Black + oak'), 'negru', 'stejar'], nuc: [WL('Nuc + marmură', 'Walnut + marble'), 'nuc', 'marmura'], stejar: [WL('Stejar + antracit', 'Oak + anthracite'), 'stejar', 'antracit']};
+let CS = null;
+function cLoad() { CS = stLoad('atelia.com', () => ({tpl: 'counter', L: 2400, col: 'alb', H: 2800})); }
+function cBuild(k, L, colKey, roomH) {
+ const t = CTPL[k], items = [], col = CCOL[colKey] || CCOL.alb, cf = w => (typeof colorFrom === 'function' && colorFrom(w)) || null;
+ const endW = t.ends ? TYPES[t.ends].w : 0, run = Math.max(600, L - 2 * endW);
+ const baseW = t.unitW || Math.round(t.units.reduce((a, u) => a + TYPES[u].w, 0) / t.units.length);
+ const n = Math.max(1, Math.round(run / baseW)), w = Math.round(run / n);
+ if (t.ends) { items.push(makeCab(t.ends, {wall: 'back', s: endW / 2})); items.push(makeCab(t.ends, {wall: 'back', s: L - endW / 2})); }
+ for (let i = 0; i < n; i++) items.push(makeCab(t.units[i % t.units.length], {wall: 'back', s: endW + w * (i + .5), w}));
+ if (t.top) items.push(makeCab('counter', {wall: 'back', s: endW + run / 2, w: run}));
+ if (t.upper) for (let i = 0; i < n; i++) items.push(makeCab(t.upper, {wall: 'back', s: endW + w * (i + .5), w}));
+ const mat = {body: cf(col[1]) || 'W1000', front: cf(col[1]) || 'W1000', counter: cf(col[2]) || 'H1145'};
+ return {v: 3, pid: nid(), name: t.n, room: {w: Math.max(L + 600, 2000), d: 3000, h: roomH, left: false, right: false}, mat, custom: {}, rates: {...DEFAULT_RATES}, std: {...STD_DEF}, items};
+}
+function cOpen(ov) { cLoad(); cRender(ov); }
+function cRender(ov) {
+ const t = CTPL[CS.tpl];
+ ov.innerHTML = stTop(WL('🏬 Mobilier comercial', '🏬 Commercial furniture'), WL('Alege ce construiești', 'Choose what to build'), '', null)
+ + `<div class="stbody two"><div class="stside"><div class="sth">${WL('Șabloane', 'Templates')}</div><div class="stlist">${Object.entries(CTPL).map(([k, d]) => `<button class="stitem${k === CS.tpl ? ' on' : ''}" data-t="${k}"><span>${d.ic} ${esc(d.n)}<small>${esc(d.d)}</small></span></button>`).join('')}</div></div>
+ <div class="stmain" style="padding:16px;overflow:auto;gap:14px"><div class="stcard" style="padding:16px"><div style="font-size:30px">${t.ic}</div><h2 style="margin:6px 0 4px;font:700 20px Inter,Arial">${esc(t.n)}</h2><div class="stnote">${esc(t.d)}</div>
+  <div class="stgrid" id="cEd" style="margin-top:12px">${stNum('L', WL('Lungime totală (mm)', 'Total length (mm)'), CS.L)}${stNum('H', WL('Înălțime încăpere (mm)', 'Room height (mm)'), CS.H)}${stSel('col', WL('Combinație de culori', 'Colour scheme'), CS.col, Object.fromEntries(Object.entries(CCOL).map(([k, c]) => [k, c[0]])))}</div>
+  <div class="stnote" style="margin-top:10px">${WL('Se construiește în studioul de mobilă, cu corpuri reale: apoi poți muta, redimensiona și scoate debitarea, CNC-ul, etichetele și oferta, ca la orice proiect.', 'It is built in the furniture studio with real cabinets: then you can move, resize and export cutting lists, CNC, labels and quotes like any project.')}</div>
+  <button class="btn gold wide" id="cGo" style="margin-top:14px;padding:13px">${WL('Construiește în 3D', 'Build in 3D')} →</button></div>
+  <div class="stcard"><div class="sth">${WL('Bine de știut în spații comerciale', 'Good to know for commercial spaces')}</div><div class="stnote">• ${WL('Blat de tejghea la 900–1000 mm; la recepții, o zonă coborâtă la ~750 mm pentru persoane în scaun rulant.', 'Counter tops at 900–1000 mm; at receptions, a lowered section at ~750 mm for wheelchair users.')}<br>• ${WL('Rafturile înalte se ancorează în perete (anti-basculare).', 'Tall shelving must be anchored to the wall (anti-tip).')}<br>• ${WL('Pentru trafic intens: cant ABS 2 mm și balamale cu închidere lentă rezistente.', 'For heavy traffic: 2 mm ABS edging and heavy-duty soft-close hinges.')}</div></div></div></div>`;
+ stBindTop(ov, () => {});
+ const nm = ov.querySelector('[data-stname]'); if (nm) nm.disabled = true;
+ ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { CS.tpl = b.dataset.t; CS.L = CTPL[CS.tpl].L; stSave('atelia.com', CS); cRender(ov); });
+ stBindFields($('#cEd'), CS, () => { CS.L = stClamp(CS.L, 600, 20000); CS.H = stClamp(CS.H, 2200, 5000); stSave('atelia.com', CS); });
+ $('#cGo').onclick = () => { const proj = cBuild(CS.tpl, CS.L, CS.col, CS.H); try { undoS.push(ser()); } catch (e) {} load(JSON.stringify(proj)); stClose(); LS.set('atelia.domain', 'com'); stChip(); setCam('3d'); toast(WL('Gata — mobilierul e în studio. Atinge un corp ca să-l modifici.', 'Done — the furniture is in the studio. Tap a cabinet to edit it.')); };
+}
+stRegister('com', {ic: '🏬', n: WL('Mobilier comercial', 'Commercial furniture'), d: WL('Tejghele, recepții, baruri, vitrine, vestiare', 'Counters, receptions, bars, displays, lockers'), open: cOpen, noBoot: 1});
 
 /* ---- src/assembly.js ---- */
 /* ================== UNIC 1: INSTRUCȚIUNI DE MONTAJ AUTOMATE ==================
