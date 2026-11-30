@@ -24,6 +24,7 @@
 <tr><td>Your projects (dimensions, project or client name, decors, prices you enter)</td><td>Only in your browser (localStorage). They do not reach us.</td><td>So you can save and reopen your work</td><td>Performance of the service you requested (Art. 6(1)(b) GDPR)</td></tr>
 <tr><td>Settings: terms acceptance, cookie choices, trial start, language</td><td>Only in your browser</td><td>Running the App and recording your choices</td><td>Performance of the service / legal obligation</td></tr>
 <tr><td>Your profile (role, name, company, company ID, phone, email, city, logo, Simple/Pro mode, VAT status)</td><td>In your browser. With an online account: also in our database (Supabase, EU servers)</td><td>Adapting the tools, details on quotes, sync between devices</td><td>Performance of the service (Art. 6(1)(b))</td></tr>
+<tr><td>Subscription: chosen plan, status, renewal date, Stripe identifiers (no card data)</td><td>Supabase (EU); payment processed by Stripe</td><td>Activating and managing your subscription, accounting records</td><td>Performance of the contract (Art. 6(1)(b)) and legal obligations (Art. 6(1)(c))</td></tr>
 <tr><td>Online account: email, password (stored hashed by the provider), projects saved online</td><td>Supabase (EU), only if you create an account</td><td>Sign-in, saving projects online</td><td>Performance of the contract (Art. 6(1)(b))</td></tr>
 <tr><td>Text typed into "Generate" (project description)</td><td>Sent to our AI server (Cloudflare Workers AI) only when the AI feature is active; we do not store it</td><td>Turning the description into a project</td><td>Performance of the service you requested</td></tr>
 <tr><td>Projects sent by link ("Send the project"), including notes and approvals</td><td>Inside the link you send (after "#", never sent to any server); at the recipient, in their browser</td><td>Working with other people involved in the project</td><td>Performance of the service you requested</td></tr>
@@ -35,6 +36,8 @@
 <ul>
 <li><b>GitHub Pages</b> (GitHub, Inc.): hosts the App.</li>
 <li><b>Supabase</b> (project hosted in the EU): online accounts and projects — only if you create an account.</li>
+<li><b>Stripe</b> (Stripe Payments Europe, Ltd., Ireland): subscription payments — you enter card details directly on the Stripe page and they never reach us; we only receive your email, plan, subscription status and customer/subscription identifiers to activate your plan.</li>
+<li><b>Cloudflare Workers</b>: receives the payment confirmation from Stripe and activates the plan on your account.</li>
 <li><b>Cloudflare Workers AI</b>: interpreting descriptions in "Generate" — only when the AI feature is active. Without it, descriptions are interpreted locally in your browser.</li>
 </ul>
 <p>These providers technically receive your device's IP address when the page loads. Some may process data outside the European Economic Area under the transfer mechanisms provided by the GDPR. The App's libraries (3D, PDF, QR codes) and fonts are hosted on the App's own server, with no requests to other servers.</p>

@@ -24,6 +24,7 @@
 <tr><td>Proiectele tale (dimensiuni, nume proiect sau client, decoruri, prețuri introduse)</td><td>Doar în browserul tău (localStorage). Nu ajung la noi.</td><td>Ca să-ți poți salva și redeschide lucrul</td><td>Executarea serviciului cerut de tine (art. 6 alin. 1 lit. b GDPR)</td></tr>
 <tr><td>Setări: acceptarea termenilor, alegerile privind cookie-urile, începutul perioadei de test</td><td>Doar în browserul tău</td><td>Funcționarea Aplicației și dovada alegerilor tale</td><td>Executarea serviciului / obligație legală</td></tr>
 <tr><td>Profilul tău (rol, nume, firmă, CUI, telefon, e-mail, oraș, logo, mod Simplu/Pro)</td><td>În browserul tău. Dacă ai cont online: și în baza noastră de date (Supabase, servere în UE)</td><td>Adaptarea uneltelor, datele de pe oferte, sincronizare între dispozitive</td><td>Executarea serviciului cerut de tine (art. 6 alin. 1 lit. b)</td></tr>
+<tr><td>Abonament: planul ales, starea, data reînnoirii, identificatori Stripe (fără date de card)</td><td>Supabase (UE); plata e procesată de Stripe</td><td>Activarea și administrarea abonamentului, evidența contabilă</td><td>Executarea contractului (art. 6 alin. 1 lit. b) și obligații legale (art. 6 alin. 1 lit. c)</td></tr>
 <tr><td>Cont online: e-mail, parolă (stocată criptat de furnizor), proiectele salvate online</td><td>Supabase (UE), numai dacă îți creezi cont</td><td>Autentificare, salvarea proiectelor online</td><td>Executarea contractului (art. 6 alin. 1 lit. b)</td></tr>
 <tr><td>Textul scris în „Generează” (descrierea proiectului)</td><td>Trimis la serverul nostru AI (Cloudflare Workers AI) doar când funcția AI e activă; nu îl stocăm</td><td>Transformarea descrierii în proiect</td><td>Executarea serviciului cerut de tine</td></tr>
 <tr><td>Proiecte trimise prin link („Trimite proiectul”), inclusiv notele și aprobările</td><td>În linkul pe care îl trimiți tu (după „#”, nu ajunge la niciun server); la destinatar, în browserul lui</td><td>Colaborarea cu alte persoane implicate în proiect</td><td>Executarea serviciului cerut de tine</td></tr>
@@ -35,6 +36,8 @@
 <ul>
 <li><b>GitHub Pages</b> (GitHub, Inc.): găzduiește Aplicația.</li>
 <li><b>Supabase</b> (proiect găzduit în UE): conturi și proiecte online — doar dacă îți creezi cont.</li>
+<li><b>Stripe</b> (Stripe Payments Europe, Ltd., Irlanda): plata abonamentelor — datele cardului le introduci direct pe pagina Stripe și nu ajung la noi; noi primim doar e-mailul, planul, starea abonamentului și identificatorii de client/abonament, ca să-ți activăm planul.</li>
+<li><b>Cloudflare Workers</b>: primește de la Stripe confirmarea plății și activează planul în contul tău.</li>
 <li><b>Cloudflare Workers AI</b>: interpretarea descrierilor în funcția „Generează” — doar când funcția AI e activă. Fără AI activ, descrierea e interpretată local, în browserul tău.</li>
 </ul>
 <p>Acești furnizori primesc, tehnic, adresa IP a dispozitivului tău când pagina se încarcă. Unii pot prelucra date și în afara Spațiului Economic European, pe baza mecanismelor de transfer prevăzute de GDPR. Bibliotecile aplicației (3D, PDF, coduri QR) și fonturile sunt găzduite direct pe serverul Aplicației, fără cereri către alte servere.</p>

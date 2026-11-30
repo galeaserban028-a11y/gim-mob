@@ -25,15 +25,20 @@ function mStartProject(k) {
  } else if (k === 'office') { room.w = 3400; const x = row([['tall_door'], ['base_drawer3'], ['base_door2', {w: 1000}], ['tall_door']], 0); items.push(makeCab('counter', {wall: 'back', s: 600 + 800, w: 1600})); items.push(makeCab('shelf', {wall: 'back', s: 600 + 800, w: 1400, e: 1500})); void x; }
  return {v: 3, pid: nid(), name, room, mat: {body: 'W1000', front: k === 'kitchen' ? 'W1000' : 'H1145', counter: 'H1145'}, custom: {}, rates: {...DEFAULT_RATES}, std: {...STD_DEF}, items};
 }
+/* înainte să înlocuim proiectul curent, îl punem în lista de proiecte, ca să nu se piardă nimic */
+function keepCurrent() { try { if (!S || !S.items || !S.items.length || /demo/i.test(S.name || '')) return; const L = localProjects(); L[S.name || 'Proiect'] = {t: Date.now(), d: ser()}; LS.set('atelia.projects', JSON.stringify(L)); } catch (e) {} }
 function openStart() {
  modalState = {start: 1}; const has = S && S.items && S.items.length;
+ let rec = []; try { const L = localProjects(); rec = Object.keys(L).map(k => ({k, t: L[k].t})).filter(r => r.k !== S.name).sort((a, b) => b.t - a.t).slice(0, 3); } catch (e) {}
  openModal(`${mhead(WL('Ce proiectezi?', 'What are you designing?'), WL('Alege încăperea — pornești cu un model pe care îl modifici cum vrei', 'Pick the room — you start from a model you can change as you like'))}
- ${has ? `<button class="ckb wide" id="stCont" style="margin-bottom:10px;text-align:left">↩ ${WL('Continuă proiectul curent', 'Continue current project')}: <b>${esc(S.name || '')}</b></button>` : ''}
+ ${has ? `<button class="ckb wide" id="stCont" style="margin-bottom:8px;text-align:left">↩ ${WL('Continuă proiectul curent', 'Continue current project')}: <b>${esc(S.name || '')}</b></button>` : ''}
+ ${rec.length ? `<div class="sth">${WL('Proiectele tale recente', 'Your recent projects')}</div><div class="ckbtns" style="flex-wrap:wrap;margin-bottom:10px">${rec.map(r => `<button class="ckb" data-rec="${esc(r.k)}" style="flex:0 1 auto">📁 ${esc(r.k)}</button>`).join('')}</div><div class="sth">${WL('Sau începe unul nou', 'Or start a new one')}</div>` : ''}
  <div class="dgrid">${MSTART.map(m => `<button class="dcard" data-ms="${m.k}"><span class="dic">${m.ic}</span><b>${esc(m.n)}</b><small>${esc(m.d)}</small></button>`).join('')}</div>
  <div class="stnote" style="margin-top:6px">${WL('Poți descrie și în cuvinte ce vrei: butonul „Generează” din stânga face proiectul din text.', 'You can also describe it in words: the “Generate” button on the left builds the project from text.')}</div>`, true);
- const done = () => { LS.set('atelia.welcome', '1'); closeModal(true); if (LS.get('atelia.help') !== '2' && typeof openHelp === 'function') setTimeout(openHelp, 400); };
+ const done = () => { LS.set('atelia.welcome', '1'); closeModal(true); if (typeof onbRender === 'function') setTimeout(onbRender, 300); };
  const c = $('#stCont'); if (c) c.onclick = done;
- $$('[data-ms]').forEach(b => b.onclick = () => { const p = mStartProject(b.dataset.ms); try { undoS.push(ser()); } catch (e) {} load(JSON.stringify(p)); setCam('3d'); done(); toast(WL(`${p.name}: atinge un corp ca să-l modifici sau adaugă din Catalog`, `${p.name}: tap a cabinet to edit it or add more from the Catalogue`)); });
+ $$('[data-rec]').forEach(b => b.onclick = () => { const p = localProjects()[b.dataset.rec]; if (!p) return; keepCurrent(); try { undoS.push(ser()); } catch (e) {} load(p.d); setCam('3d'); done(); toast(WL('Proiect deschis', 'Project opened')); });
+ $$('[data-ms]').forEach(b => b.onclick = () => { const p = mStartProject(b.dataset.ms); keepCurrent(); try { undoS.push(ser()); } catch (e) {} load(JSON.stringify(p)); setCam('3d'); done(); toast(WL(`${p.name}: atinge un corp ca să-l modifici sau adaugă din Catalog`, `${p.name}: tap a cabinet to edit it or add more from the Catalogue`)); });
 }
 {
  /* cardul „Mobilă la comandă” deschide alegerea încăperii */

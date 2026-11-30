@@ -1,4 +1,24 @@
-# Atelia Build — audit și plan (27 noiembrie 2026)
+# Atelia Build — audit și plan
+
+## Audit complet #3 (30.11.2026) — după studiouri, plăți și admin
+| Zonă | Verificat | Rezultat | Acțiune |
+|---|---|---|---|
+| Date | Alegerea unui șablon (mobilă, comercial) înlocuia proiectul curent fără copie | ❌ risc de pierdere a muncii | ✅ proiectul curent se pune automat în „Proiecte” înainte de înlocuire; apare la „Proiectele tale recente” |
+| Plăți | Server webhook: semnătură Stripe, mesaje false, scriere în abonamente | ✅ mesajele nesemnate sunt respinse (400); baza de date refuză „Pro” scris de utilizator (RLS) | — |
+| Plăți | Linkuri de plată: cod promoțional, întoarcere în aplicație | ❌ lipseau | ✅ activate pe toate 4 (LANSARE, TEST100) |
+| Admin | Funcțiile de admin pot fi chemate de oricine? | ✅ verificare pe server (`is_admin()`), nu doar ascunderea butonului | — |
+| GDPR | Stripe și serverul de plăți lipseau din Politica de confidențialitate | ❌ | ✅ adăugate (RO + EN), cu temeiul legal |
+| GDPR | Chei noi de stocare (studiouri, plan, „Primii pași”) nedocumentate | ❌ | ✅ adăugate în Cookies (RO + EN) |
+| Ușor de folosit | Butonul de abonamente ascuns; după profil ajungeai mereu în bucătărie | ❌ | ✅ buton „★ Abonamente” sus; studioul meseriei se deschide singur; „Ce proiectezi?” |
+| Ușor de folosit | Ghidul mare de scurtături apărea peste proiect la prima pornire | ⚠️ copleșitor | ✅ înlocuit cu „Primii pași” (5 pași care se bifează singuri; ghidul rămâne la „?”) |
+| Încredere | Nu se vedea că proiectul e salvat | ⚠️ | ✅ „salvat ✓” lângă numele proiectului |
+| Revenire | La revenire nu știai unde ai rămas | ⚠️ | ✅ „Bine ai revenit — am păstrat proiectul”, proiecte recente la start |
+| Conversie | Finalul testului venea fără avertisment | ⚠️ | ✅ în ultimele 3 zile, o dată pe zi: ce ai construit + cum păstrezi (se închide cu ✕) |
+| Cache | Versiunea offline veche putea rămâne la utilizatori | ⚠️ | ✅ cache nou (`atelia-v5`) |
+| Teste | 7 seturi vechi + studiouri, exporturi, plăți, admin, start, EN, telefon | ✅ 0 erori | — |
+
+Principiu: nicio tehnică înșelătoare (fără numărătoare falsă, fără „recenzii” inventate, fără greutăți la anulare). Oferta „primii 100” e reală (cuponul are limită 100).
+
 
 ## Audit complet #2 (seara, 27.11.2026) — rezultate
 | Zonă | Verificat | Rezultat | Acțiune |

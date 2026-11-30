@@ -50,7 +50,7 @@ function openPlans() {
  });
 }
 /* buton vizibil „Abonamente” în bara de sus a aplicației și în fiecare studio */
-function planBtnLabel() { return planActive() ? `★ ${planName()}` : `★ ${WL('Abonamente', 'Plans')}`; }
+function planBtnLabel() { const sm = matchMedia('(max-width:520px)').matches; return planActive() ? `★ ${planName()}` : sm ? '★ Pro' : `★ ${WL('Abonamente', 'Plans')}`; }
 function planBtnSync() { $$('.plbtn').forEach(b => { b.textContent = planBtnLabel(); b.classList.toggle('on', planActive()); }); }
 (() => { const tb = $('#top .tb'), pb = $('#bProfile'); if (!tb) return;
  const b = document.createElement('button'); b.className = 'plbtn'; b.id = 'bPlans'; b.onclick = openPlans; b.textContent = planBtnLabel();

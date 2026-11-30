@@ -38,6 +38,6 @@ function cRender(ov) {
  const nm = ov.querySelector('[data-stname]'); if (nm) nm.disabled = true;
  ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { CS.tpl = b.dataset.t; CS.L = CTPL[CS.tpl].L; stSave('atelia.com', CS); cRender(ov); });
  stBindFields($('#cEd'), CS, () => { CS.L = stClamp(CS.L, 600, 20000); CS.H = stClamp(CS.H, 2200, 5000); stSave('atelia.com', CS); });
- $('#cGo').onclick = () => { const proj = cBuild(CS.tpl, CS.L, CS.col, CS.H); try { undoS.push(ser()); } catch (e) {} load(JSON.stringify(proj)); stClose(); LS.set('atelia.domain', 'com'); stChip(); setCam('3d'); toast(WL('Gata — mobilierul e în studio. Atinge un corp ca să-l modifici.', 'Done — the furniture is in the studio. Tap a cabinet to edit it.')); };
+ $('#cGo').onclick = () => { const proj = cBuild(CS.tpl, CS.L, CS.col, CS.H); if (typeof keepCurrent === 'function') keepCurrent(); try { undoS.push(ser()); } catch (e) {} load(JSON.stringify(proj)); stClose(); LS.set('atelia.domain', 'com'); stChip(); setCam('3d'); toast(WL('Gata — mobilierul e în studio. Atinge un corp ca să-l modifici.', 'Done — the furniture is in the studio. Tap a cabinet to edit it.')); };
 }
 stRegister('com', {ic: '🏬', n: WL('Mobilier comercial', 'Commercial furniture'), d: WL('Tejghele, recepții, baruri, vitrine, vestiare', 'Counters, receptions, bars, displays, lockers'), open: cOpen, noBoot: 1});
