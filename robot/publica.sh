@@ -11,7 +11,7 @@ for f in lung.* tiktok-*.*; do
   [ "$f" != "$n.mp4" ] && rm -f "$f"
 done
 cd ..
-if [ "${PROBA:-}" = "da" ]; then gh release create "proba-$(date +%s)" out/*.mp4 --draft --title "Probă robot" --notes "probă"; ls -la out; echo "PROBĂ reușită (nu public nimic)"; exit 0; fi
+if [ "${PROBA:-}" = "da" ]; then ls -la out; echo "PROBĂ reușită (nu public nimic)"; exit 0; fi
 gh release create "$TAG" out/*.mp4 --title "Clipul zilei — $D" --notes "$(node -e "const i=require('./out/info.json'); console.log(i.titlu+'\n\nSubiect: '+i.idee)")"
 mkdir -p "povesti/zile/$D"; cp out/miniatura-*.jpg "povesti/zile/$D/" 2>/dev/null || true
 REPO="$GITHUB_REPOSITORY" TAG="$TAG" node -e "

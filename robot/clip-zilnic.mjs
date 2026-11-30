@@ -19,7 +19,7 @@ await p.goto('http://localhost:8080/index.html?robot=1'+(process.env.EXTRA||''))
 const t0=Date.now(); let ultim='';
 const prog=setInterval(async()=>{ try{ const t=await p.evaluate(()=>[...document.querySelectorAll('#pasi li')].map(l=>l.innerText.replace(/\n/g,' | ').slice(0,140)).join('\n')); if(t!==ultim){ ultim=t; console.log(`--- ${Math.round((Date.now()-t0)/60000)} min\n${t}`); } }catch(e){} }, 60000);
 let idee;
-try{ idee=await p.evaluate(o=>window.__robot.ruleaza(o),{subiect:(process.env.SUBIECT||'').trim()||undefined, maxScurte:6}); }
+try{ idee=await p.evaluate(o=>window.__robot.ruleaza(o),{subiect:(process.env.SUBIECT||'').trim()||undefined, maxScurte:3}); }
 catch(e){ clearInterval(prog); console.log(ultim); console.error('Clipul n-a ieșit:',e.message); await b.close(); srv.kill(); process.exit(1); }
 clearInterval(prog); console.log('Gata în',Math.round((Date.now()-t0)/60000),'min:',idee);
 const info=await p.evaluate(()=>window.__robot.exporta());

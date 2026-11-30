@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mașina de Povești — clipuri gratis pentru Facebook</title>
+<title>Dosarele Străjerului — Moși Marcu</title>
 <meta name="theme-color" content="#14110f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Moș Ghiță">
+<meta name="apple-mobile-web-app-title" content="Moși Marcu">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +20,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 Montserrat,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--acc)}
-.wrap{max-width:860px;margin:0 auto;padding:16px 14px 80px}
+.wrap{max-width:860px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 header{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
 header canvas{width:56px;height:56px;border-radius:14px;background:#2b211b}
 h1{font-size:22px;margin:0;font-weight:900;letter-spacing:-.3px}
@@ -70,7 +70,7 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
 </head>
 <body>
 <div class="wrap">
-<header><canvas id="logo" width="112" height="112"></canvas><h1>Mașina de Povești<small>Clipuri gratuite pentru Facebook, de la zero, dintr-un singur click</small></h1></header>
+<header><canvas id="logo" width="112" height="112"></canvas><h1>Dosarele Străjerului<small>Moși Marcu · clipuri pentru YouTube și TikTok, gata de publicat</small></h1></header>
 <nav>
   <button data-tab="creeaza" class="on">🎬 Creează</button>
   <button data-tab="zile">📅 Clipurile zilei</button>
@@ -155,7 +155,7 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
     </div>
     <div class="card" id="tiktokCard" style="margin:14px 0 0;background:rgba(255,255,255,.04)">
       <h2>📱 Clipuri pentru TikTok / Shorts</h2>
-      <p class="mut">Taie clipul în părți verticale (9:16) de 35–60 de secunde, pentru promovare. Pe fiecare scrie „PARTEA 2/4” și „Clipul întreg pe YouTube: numele canalului” (îl pui în Setări → Numele paginii).</p>
+      <p class="mut">Alege din clip cele 3 momente care agață cel mai tare (începutul, cifrele-șoc, harta, documentele) și face 3 clipuri verticale de 20–30 de secunde. Pe fiecare scrie „VIDEO FULL pe YouTube: @Moșimarcu23”.</p>
       <div class="btns"><button class="btn y" id="btnScurte">✂️ Fă clipurile pentru TikTok</button></div>
       <div id="scurteStare" class="mut"></div>
       <div id="scurteLista"></div>
@@ -335,7 +335,7 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const TEST = new URLSearchParams(location.search).has('test');
+const TEST = new URLSearchParams(location.search).has('test'); const VOCE_REALA = new URLSearchParams(location.search).has('vocereala');
 try{ if(localStorage.getItem('povesti_ver2')!=='strajer'){ const st=JSON.parse(localStorage.getItem('povesti_setari')||'{}'); // trecerea la Străjer + canalul Moși Marcu
   if(!st.tema||st.tema==='dosar'){ st.numeMascota='Străjerul'; if(!st.numePagina||/Moș Ghiță/i.test(st.numePagina)) st.numePagina='Moși Marcu · @Moșimarcu23';
     if(!st.semnatura||/nepoților/i.test(st.semnatura)) st.semnatura='Dosar închis. Ne vedem la următorul caz.'; if(!st.voceMos||/dosar_mos|\|cald/.test(st.voceMos)) st.voceMos='Charon|documentar';
@@ -746,7 +746,7 @@ Răspunde DOAR cu JSON: {"probleme": ["..."], "scene": [{"text": "...", "vizual_
 const SR=48000;
 let piper=null;
 async function voceInit(cb){
-  if(TEST) return;
+  if(TEST && !VOCE_REALA) return;
   try{ if(!piper) piper = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm'); }
   catch(e){ throw new Error('Mihai (Piper): nu s-a încărcat biblioteca — '+e.message); }
   let stoc=[]; try{ stoc = await piper.stored(); }catch(e){}
@@ -758,7 +758,7 @@ async function decodeaza(ab){
   return await ctx.decodeAudioData(ab);
 }
 async function vocePropozitie(text){
-  if(TEST) return TEST_VOCE(text);
+  if(TEST && !VOCE_REALA) return TEST_VOCE(text);
   if(S().provVoce==='puter'){
     let audio; try{ audio=await puter.ai.txt2speech(text,{provider:'elevenlabs',model:'eleven_multilingual_v2'}); }catch(e){ audio=await puter.ai.txt2speech(text,'ro-RO'); }
     const ab=await (await fetch(audio.src)).arrayBuffer(); return decodeaza(ab);
@@ -1658,8 +1658,8 @@ function deseneazaCadru(x, P, t){
 function deseneazaBannerYT(x,P,t){ // pe fiecare clip de TikTok: partea + unde e clipul întreg
   const L=P.L, y=L.H*0.075, h=L.v?70:60, nume=(P.setari.numePagina||'').trim();
   x.save(); x.textBaseline='middle'; x.textAlign='left';
-  const tx=`PARTEA ${P.scurt.nr}/${P.scurt.tot}`; x.font=FONT(L.v?40:34); const w1=x.measureText(tx).width+40;
-  const hd=(nume.match(/@\S+/)||[])[0]||nume; const mesaj=hd? `Clipul întreg pe YouTube: ${hd}` : 'Clipul întreg pe YouTube'; x.font=FONT(L.v?34:30,800); const w2=Math.min(L.W*0.9-w1-20, x.measureText(mesaj).width+h+40);
+  const tx=P.scurt.promo? 'VIDEO FULL' : `PARTEA ${P.scurt.nr}/${P.scurt.tot}`; x.font=FONT(L.v?40:34); const w1=x.measureText(tx).width+40;
+  const hd=(nume.match(/@\S+/)||[])[0]||nume; const mesaj=P.scurt.promo? (hd? `pe YouTube: ${hd}` : 'pe YouTube') : (hd? `Clipul întreg pe YouTube: ${hd}` : 'Clipul întreg pe YouTube'); x.font=FONT(L.v?34:30,800); const w2=Math.min(L.W*0.9-w1-20, x.measureText(mesaj).width+h+40);
   const tot=w1+16+w2, x0=(L.W-tot)/2;
   x.fillStyle='#d0161f'; rrect(x,x0,y,w1,h,14); x.fill(); x.font=FONT(L.v?40:34); x.fillStyle='#fff'; x.fillText(tx,x0+20,y+h/2+2);
   const x1=x0+w1+16; x.fillStyle='rgba(10,10,10,.78)'; rrect(x,x1,y,w2,h,14); x.fill();
@@ -1683,7 +1683,7 @@ function deseneazaDosarIntroFinal(x,P,t){
     x.textAlign='left'; x.restore(); }
   const fin=P.durata-2.3; if(t>fin){ // ștampila de final
     const d=t-fin, ps=clamp(d/0.18,0,1); x.save(); x.translate(L.W/2,L.H*(L.v?0.33:0.42)); x.rotate(-0.12); x.scale(1.8-0.8*ps,1.8-0.8*ps); x.globalAlpha=ps*0.9;
-    const h=L.v?160:150; const deschis=(P.setari.tip==='mister'); const urm=P.scurt&&P.scurt.nr<P.scurt.tot; const txt=urm? `PARTEA ${P.scurt.nr+1} ÎN CONTINUARE` : deschis?'DOSAR NEREZOLVAT':'DOSAR ÎNCHIS'; x.strokeStyle='#d0161f'; x.fillStyle='#d0161f';
+    const h=L.v?160:150; const deschis=(P.setari.tip==='mister'); const urm=P.scurt&&!P.scurt.promo&&P.scurt.nr<P.scurt.tot; const txt=P.scurt&&P.scurt.promo? 'VEZI TOT PE YOUTUBE' : urm? `PARTEA ${P.scurt.nr+1} ÎN CONTINUARE` : deschis?'DOSAR NEREZOLVAT':'DOSAR ÎNCHIS'; x.strokeStyle='#d0161f'; x.fillStyle='#d0161f';
     x.font=`900 ${L.v?96:90}px Montserrat, Arial, sans-serif`; const w=Math.min(L.W*0.9, x.measureText(txt).width+80); x.lineWidth=11; x.strokeRect(-w/2,-h/2,w,h);
     x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,0,6,w-50);
     if(P.scurt){ const nume=(P.setari.numePagina||'').trim(); x.rotate(0.12); x.font=FONT(L.v?50:44,800); x.fillStyle='#fff'; x.strokeStyle='#000'; x.lineWidth=10; x.lineJoin='round'; const hd=(nume.match(/@\S+/)||[])[0]||nume; const m=hd? `▶ Tot dosarul pe YouTube: ${hd}` : '▶ Tot dosarul pe YouTube'; x.strokeText(m,0,h*1.05,L.W*0.92); x.fillText(m,0,h*1.05,L.W*0.92); }
@@ -2207,12 +2207,21 @@ function imparteInParti(scene){ // părți de ~35–60s pentru promovare pe TikT
   if(a<scene.length){ if(acc<25*F&&parti.length){ parti[parti.length-1][1]=scene.length; } else parti.push([a,scene.length]); }
   return parti.slice(0,10);
 }
+function alegeMomente(scene, n=3){ // cele mai „agățătoare” bucăți de 20–32 s: cold open-ul, cifrele-șoc, harta, documentele, întrebările
+  const F=+(new URLSearchParams(location.search).get('scurtf')||1), d=scene.map(sc=>sc.voce.durata), cand=[];
+  for(let a=0;a<scene.length;a++){ let dur=0,b=a; while(b<scene.length&&dur<20*F){ dur+=d[b]; b++; } if(dur<14*F) continue; while(b<scene.length&&dur+d[b]<=32*F){ dur+=d[b]; b++; }
+    let sc= a===0? 3 : 0; if(scene[a].capitol) sc+=1.5; if(b>=scene.length) sc-=2.5;
+    for(let k=a;k<b;k++){ const s=scene[k], v=s.vizual?.tip; sc+= v==='cifra'?2 : v? 1.2 : 0; if(s.eticheta) sc+=0.8; if(s.respins) sc+=1; if(/\?/.test(s.text)) sc+=0.6; if(/\d{3,}/.test(s.text)) sc+=0.4; }
+    cand.push({a,b,sc}); }
+  cand.sort((x,y)=>y.sc-x.sc); const ales=[]; for(const c of cand){ if(ales.length>=n) break; if(ales.some(z=>c.a<z.b&&z.a<c.b)) continue; ales.push(c); }
+  if(!ales.length) ales.push({a:0,b:scene.length}); return ales.sort((x,y)=>x.a-y.a).map(c=>[c.a,c.b]);
+}
 function textTikTok(P, nr, tot, titluParte){
   const sc=P.scenariu, nume=P.setari.numePagina||'', tags=['#istorie','#romania','#mister','#dosar','#povesti','#fyp'];
   (sc.hashtaguri||[]).forEach(h=>{ const t=String(h).trim(); if(t.startsWith('#')&&!tags.some(x=>x.toLowerCase()===t.toLowerCase())&&tags.length<9) tags.push(t); });
-  return [`${sc.titlu} — partea ${nr}/${tot}${titluParte?': '+titluParte:''} 🕵️`, `▶ Clipul întreg e pe YouTube${nume?': '+nume:''} (link în bio)`, nr<tot? `Partea ${nr+1} vine pe profil 👀` : `Tu ce crezi că s-a întâmplat de fapt? 👇`, '', tags.join(' ')].join('\n');
+  return [`${sc.titlu} 🕵️`, `▶ Video FULL pe YouTube${nume?': '+nume:''} (link în bio)`, `Tu ce crezi că s-a întâmplat de fapt? 👇`, '', tags.join(' ')].join('\n');
 }
-async function faScurte(maxParti=10){
+async function faScurte(maxParti=3){
   const st=$('#scurteStare'), lista=$('#scurteLista'), btn=$('#btnScurte');
   if(lucreaza){ st.textContent='Aștept să termine clipul care se face acum.'; return; }
   const d=await idbGet('sursa'); if(!d||!d.scene){ st.textContent='Fă întâi un clip nou (clipurile vechi nu au păstrat vocea și imaginile).'; return; }
@@ -2222,11 +2231,11 @@ async function faScurte(maxParti=10){
     try{ await document.fonts.load(FONT(60)); }catch(e){}
     const B=await incarcaProiect({...d, setari:{...d.setari, format:'9:16'}});
     B.scene.forEach(sc=>{ const im=sc.img; if(im&&im.bmp&&!im.fundal&&im.bmp.width>im.bmp.height*1.05){ im.fundal=faFundal(im.bmp,B.L); im.polaroid=!!im.foto&&B.setari.tema==='dosar'; } }); // pozele late: întregi, pe fundal estompat
-    const parti=imparteInParti(B.scene).slice(0,maxParti), N=parti.length;
+    const parti=alegeMomente(B.scene, maxParti), N=parti.length;
     for(let k=0;k<N;k++){
       const [a,b]=parti[k]; const scene=B.scene.slice(a,b).map((sc,j)=>({...sc, capitol: j===0? null : sc.capitol}));
-      const titluParte=B.scene[a].capitol||''; const carlig= k===0? B.scenariu.carlig_ecran : (titluParte? titluParte.toUpperCase() : `PARTEA ${k+1}`);
-      const P2={...B, scene, scenariu:{...B.scenariu, carlig_ecran:carlig}, scurt:{nr:k+1, tot:N}, setari:{...B.setari, format:'9:16', numePagina:(S().numePagina||B.setari.numePagina||'').trim()}};
+      const titluParte=B.scene[a].capitol||''; const carlig= a===0? B.scenariu.carlig_ecran : (B.scene[a].eticheta?.text || (titluParte? titluParte.toUpperCase() : B.scenariu.carlig_ecran));
+      const P2={...B, scene, scenariu:{...B.scenariu, carlig_ecran:carlig}, scurt:{nr:k+1, tot:N, promo:true}, setari:{...B.setari, format:'9:16', numePagina:(S().numePagina||B.setari.numePagina||'').trim()}};
       construiesteCronologie(P2);
       st.textContent=`Montez partea ${k+1}/${N} (${Math.round(P2.durata)}s)…`;
       const rez=await randeaza(P2, f=>{ st.textContent=`Montez partea ${k+1}/${N}: ${Math.round(f*100)}%`; });
@@ -2234,14 +2243,14 @@ async function faScurte(maxParti=10){
       const item={nr:k+1, tot:N, durata:P2.durata, blob:rez.blob, nume:`tiktok-partea-${k+1}.${ext}`, text:textTikTok(P2,k+1,N,titluParte)};
       gata.push(item); arataScurt(item); await idbPut('scurte', gata);
     }
-    st.textContent=`✅ ${N} ${N===1?'clip':'clipuri'} gata. Postează-le pe rând (una pe zi sau la câteva ore distanță), în ordine.`;
+    st.textContent=`✅ ${N} ${N===1?'clip':'clipuri'} gata. Postează-le pe TikTok la câteva ore distanță, după ce ai pus clipul lung pe YouTube.`;
   }catch(e){ st.textContent='❌ '+(e.message||e); log('scurte',e); }
   finally{ lucreaza=false; btn.disabled=false; }
 }
 function arataScurt(it){
   const lista=$('#scurteLista'); const div=document.createElement('div'); div.className='vcard'; div.style.marginTop='10px';
   const u=URL.createObjectURL(it.blob);
-  div.innerHTML=`<b>Partea ${it.nr}/${it.tot} · ${Math.round(it.durata)}s${it.durata<61?' (sub 1 minut — nu intră la bani pe TikTok)':''}</b><video controls playsinline src="${u}" style="max-height:340px;width:auto;max-width:100%"></video><div class="btns"><button class="btn y">📲 Salvează</button><button class="btn">📋 Text pentru TikTok</button></div><pre style="white-space:pre-wrap">${it.text.replace(/[<>&]/g,'')}</pre>`;
+  div.innerHTML=`<b>Clipul ${it.nr}/${it.tot} pentru TikTok · ${Math.round(it.durata)}s</b><video controls playsinline src="${u}" style="max-height:340px;width:auto;max-width:100%"></video><div class="btns"><button class="btn y">📲 Salvează</button><button class="btn">📋 Text pentru TikTok</button></div><pre style="white-space:pre-wrap">${it.text.replace(/[<>&]/g,'')}</pre>`;
   const a=document.createElement('a'); a.href=u; a.download=it.nume;
   const [bS,bT]=div.querySelectorAll('button'); bS.onclick=()=>salveazaInTelefon(it.blob,it.nume,a);
   bT.onclick=async()=>{ try{ await navigator.clipboard.writeText(it.text); bT.textContent='✅ Copiat'; }catch(e){} };
@@ -2265,13 +2274,15 @@ function cardZi(z, deschis){
   const copiaza=(t,b)=>navigator.clipboard.writeText(t).then(()=>{ const o=b.textContent; b.textContent='✅ Copiat'; setTimeout(()=>b.textContent=o,1500); }).catch(()=>{});
   d.innerHTML=`<details ${deschis?'open':''}><summary style="cursor:pointer"><b>${escH(z.data)}</b> — ${escH(z.titlu)}${z.durata?` · ${Math.round(z.durata/60)} min`:''}</summary>
     <h2 style="margin-top:12px">▶️ YouTube (clipul lung)</h2>
-    <div class="btns"><a class="btn y" href="${escH(z.video)}">⬇️ Descarcă clipul (${z.mb||'?'} MB)</a><button class="btn" data-c="desc">📋 Descrierea + minutajul</button><button class="btn" data-c="tag">🏷️ Etichetele</button></div>
+    <div class="btns"><a class="btn y" target="_blank" rel="noopener" href="${escH(z.video)}">⬇️ Descarcă clipul (${z.mb||'?'} MB)</a><button class="btn" data-c="desc">📋 Descrierea + minutajul</button><button class="btn" data-c="tag">🏷️ Etichetele</button></div>
     <label>Titluri (pune-le pe toate 3 la „Test și comparare”)</label>
     ${(z.titluri||[]).map((t,i)=>`<div class="btns" style="align-items:center"><span style="flex:1">${i+1}. ${escH(t)}</span><button class="btn" data-t="${i}">📋</button></div>`).join('')}
-    <div class="vgrid">${(z.miniaturi||[]).map((f,i)=>`<div class="vcard"><img alt="Miniatura ${i+1}" src="${escH(img(f))}" onerror="this.onerror=null;this.src='${escH(raw(f))}'"><a class="btn" href="${escH(raw(f))}" download="${escH(f)}">💾 Miniatura ${i+1}</a></div>`).join('')}</div>
-    <h2 style="margin-top:14px">📱 TikTok (${(z.tiktok||[]).length} părți)</h2>
-    ${(z.tiktok||[]).map((p,i)=>`<div class="vcard" style="margin-top:8px"><b>Partea ${i+1} · ${Math.round(p.durata||0)}s</b><div class="btns"><a class="btn y" href="${escH(p.video)}">⬇️ Descarcă</a><button class="btn" data-k="${i}">📋 Textul pentru TikTok</button></div></div>`).join('')}
-    <p class="mut" style="margin-top:10px">Ordinea bună: publici clipul lung pe YouTube, apoi o parte pe TikTok la câteva ore. Pe YouTube, la „Conținut modificat sau sintetic” alegi Da.</p></details>`;
+    <div class="vgrid">${(z.miniaturi||[]).map((f,i)=>`<div class="vcard"><img alt="Miniatura ${i+1}" src="${escH(img(f))}" onerror="this.onerror=null;this.src='${escH(raw(f))}'"><button class="btn" data-m="${escH(f)}">💾 Miniatura ${i+1}</button></div>`).join('')}</div>
+    <h2 style="margin-top:14px">📱 TikTok (${(z.tiktok||[]).length} clipuri de promovare)</h2>
+    ${(z.tiktok||[]).map((p,i)=>`<div class="vcard" style="margin-top:8px"><b>Clipul ${i+1} · ${Math.round(p.durata||0)}s</b><div class="btns"><a class="btn y" target="_blank" rel="noopener" href="${escH(p.video)}">⬇️ Descarcă</a><button class="btn" data-k="${i}">📋 Textul pentru TikTok</button></div></div>`).join('')}
+    ${IOS?'<p class="mut" style="margin-top:10px">📲 Pe iPhone: clipul se descarcă în aplicația <b>Fișiere → Descărcări</b>. De acolo îl deschizi → Partajează → <b>Salvează videoclipul</b> (ajunge în Poze) sau îl încarci direct din YouTube / TikTok.</p>':''}
+    <p class="mut" style="margin-top:10px">Ordinea bună: publici clipul lung pe YouTube, apoi clipurile pe TikTok la câteva ore unul de altul. Pe YouTube, la „Conținut modificat sau sintetic” alegi Da.</p></details>`;
+  d.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const f=b.dataset.m; try{ const r=await fetch(raw(f)); const bl=await r.blob(); const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download=f; salveazaInTelefon(new Blob([bl],{type:'image/jpeg'}),f,a); }catch(e){ window.open(raw(f),'_blank'); } });
   d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>copiaza(z.titluri[+b.dataset.t],b));
   d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>copiaza(z.tiktok[+b.dataset.k].text,b));
   d.querySelector('[data-c="desc"]').onclick=e=>copiaza(z.descriere||'',e.target); d.querySelector('[data-c="tag"]').onclick=e=>copiaza((z.taguri||[]).join(', '),e.target);
@@ -2280,7 +2291,9 @@ function cardZi(z, deschis){
 $('#btnZileReincarca').onclick=incarcaZile;
 document.querySelector('nav button[data-tab="zile"]').addEventListener('click',()=>incarcaZile());
 /* ---------- modul robot: GitHub îl pornește zilnic, fără om ---------- */
-function urmatoareaIdee(){ const cat=Object.values(BANCA_DOSAR); const max=Math.max(...cat.map(c=>c.length));
+function urmatoareaIdee(){ const K=Object.keys(BANCA_DOSAR), g=n=>BANCA_DOSAR[K.find(k=>k.includes(n))]||[]; const ord=[g('Crime'),g('Mistere'),g('Jafuri'),g('Crime'),g('Mistere'),g('Spioni')]; // crime și mistere de două ori mai des
+  const poz=ord.map(()=>0); for(let pas=0;pas<400;pas++){ const k=pas%ord.length, c=ord[k]; while(poz[k]<c.length&&eFolosit(c[poz[k]])) poz[k]++; if(poz[k]<c.length) return c[poz[k]]; }
+  const cat=Object.values(BANCA_DOSAR); const max=Math.max(...cat.map(c=>c.length));
   for(let k=0;k<max;k++) for(const c of cat){ const t=c[k]; if(t&&!eFolosit(t)) return t; } return IDEI_DOSAR[Math.floor(Math.random()*IDEI_DOSAR.length)]; }
 if(new URLSearchParams(location.search).has('robot')) window.__robot={
   async ruleaza(opt={}){
@@ -2288,7 +2301,7 @@ if(new URLSearchParams(location.search).has('robot')) window.__robot={
     await creeaza();
     if(!window.__REZULTAT) throw new Error('Clipul nu s-a făcut: '+(($('#eroare')?.innerText)||'').slice(0,800));
     marcheazaFolosit(idee);
-    await faScurte(opt.maxScurte||6);
+    await faScurte(opt.maxScurte||3);
     return idee;
   },
   async exporta(){ // pornește descărcările (robotul le prinde) și întoarce textele
@@ -2516,7 +2529,7 @@ $('#workerCode').textContent=WORKER;
 $('#btnCopyWorker').onclick=async()=>{ try{ await navigator.clipboard.writeText(WORKER); $('#btnCopyWorker').textContent='✅ Copiat'; }catch(e){} };
 
 /* ---------------- Logo ---------------- */
-{ const c=$('#logo').getContext('2d'); c.fillStyle='#2b211b'; c.fillRect(0,0,112,112); deseneazaBunic(c,56,128,120,0.2,0,0); }
+{ const c=$('#logo').getContext('2d'); const g=c.createRadialGradient(56,46,6,56,56,80); g.addColorStop(0,'#3a2a1c'); g.addColorStop(1,'#0d0b0a'); c.fillStyle=g; c.fillRect(0,0,112,112); deseneazaStrajer(c,58,176,150,{t:0.4,gura:0.8}); }
 
 /* =====================================================
    MOD TEST / DEMO OFFLINE (fără internet): ?test=1
@@ -2585,6 +2598,7 @@ $('#btnInstaleaza').onclick=async()=>{ if(!promptInstalare) return; promptInstal
 $('#btnInstAscunde').onclick=()=>{ $('#instalare').classList.add('hide'); try{ localStorage.setItem('povesti_inst_ascuns','1'); }catch(e){} };
 window.addEventListener('appinstalled',()=>$('#instalare').classList.add('hide'));
 aratInstalare();
+if(INSTALAT && !TEST){ try{ document.querySelector('nav button[data-tab="zile"]').click(); }catch(e){} }
 </script>
 <script>
 setTimeout(function(){ if(!window.__gata){ var d=document.createElement('div'); d.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;background:#e2262a;color:#fff;padding:14px;border-radius:14px;font:700 15px sans-serif;z-index:99';

@@ -36,10 +36,10 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           SUBIECT: ${{ github.event.inputs.subiect }}
           DURATA: ${{ github.event.inputs.durata || '900' }}
-          EXTRA: ${{ github.event.inputs.test == 'da' && '&test=1&tts=gemini' || '' }}
+          EXTRA: ${{ github.event.inputs.test == 'da' && '&test=1&tts=gemini' || github.event.inputs.test == 'voce' && '&test=1&vocereala=1' || '' }}
         run: node robot/clip-zilnic.mjs
       - name: Public clipurile în aplicație
         env:
           GH_TOKEN: ${{ github.token }}
-          PROBA: ${{ github.event.inputs.test }}
+          PROBA: ${{ github.event.inputs.test == 'voce' && 'da' || github.event.inputs.test }}
         run: bash robot/publica.sh
