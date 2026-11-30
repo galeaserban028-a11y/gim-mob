@@ -450,10 +450,13 @@ async function wikiText(lang, titlu, max=5000){
 }
 async function cercetare(subiect, cuvinteCheie){
   const surse=[]; const vazute=new Set();
-  const cautari=[['ro',subiect],['ro',cuvinteCheie?.ro],['en',cuvinteCheie?.en]].filter(x=>x[1]);
+  const nucleu=subiect.split(/[,:—–(]| din | de la /)[0].trim(); // „Ion Rîmaru, criminalul care...” => „Ion Rîmaru”
+  const cautari=[['ro',nucleu!==subiect&&nucleu.length>3?nucleu:null],['ro',subiect],['ro',cuvinteCheie?.ro],['en',cuvinteCheie?.en]].filter(x=>x[1]);
+  const cuv=new Set(normIdee(subiect+' '+(cuvinteCheie?.ro||'')+' '+(cuvinteCheie?.en||''))); const legat=t=>normIdee(t).some(w=>cuv.has(w));
   for(const [lang,q] of cautari){
     let titluri=[]; try{ titluri=await wikiCauta(lang,q,3);}catch(e){}
-    for(const t of titluri.slice(0, lang==='ro'?2:2)){
+    titluri=[...titluri.filter(legat), ...titluri.filter(t=>!legat(t)&&!surse.length)]; // întâi articolele chiar despre subiect
+    for(const t of titluri.slice(0, 2)){
       const k=lang+':'+t; if(vazute.has(k)) continue; vazute.add(k);
       try{ const s=await wikiText(lang,t); if(s&&s.text.length>300) surse.push(s);}catch(e){}
       if(surse.length>=5) break;
