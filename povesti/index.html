@@ -152,6 +152,13 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
       <button class="btn" id="btnCopy">📋 Copiază textul postării</button>
       <button class="btn" id="btnRemontaj">🔁 Refă doar montajul</button>
     </div>
+    <div class="card" id="tiktokCard" style="margin:14px 0 0;background:rgba(255,255,255,.04)">
+      <h2>📱 Clipuri pentru TikTok / Shorts</h2>
+      <p class="mut">Taie clipul în părți verticale (9:16) de peste 1 minut — pe TikTok doar clipurile mai lungi de un minut intră la bani. Fiecare parte are cârligul ei, „PARTEA 2/4” sus și trimitere spre clipul întreg.</p>
+      <div class="btns"><button class="btn y" id="btnScurte">✂️ Fă clipurile pentru TikTok</button></div>
+      <div id="scurteStare" class="mut"></div>
+      <div id="scurteLista"></div>
+    </div>
     <h2 style="margin-top:16px">🎯 Titluri + miniaturi (3 variante)</h2>
     <p class="mut" id="varianteInfo">Pe YouTube le poți încărca pe toate 3 la „Test și comparare” (A/B) — YouTube o păstrează pe cea care aduce cel mai mult timp de vizionare.</p>
     <div class="vgrid" id="variante"></div>
@@ -1373,12 +1380,13 @@ function deseneazaCadru(x, P, t){
   // granulație de film + vignetă (documentar)
   if(DOS){ const g2=x.createRadialGradient(L.W/2,L.H/2,Math.min(L.W,L.H)*0.35,L.W/2,L.H/2,Math.max(L.W,L.H)*0.75); g2.addColorStop(0,'rgba(0,0,0,0)'); g2.addColorStop(1,'rgba(0,0,0,.55)'); x.fillStyle=g2; x.fillRect(0,0,L.W,L.H);
     const gr=granulatie(); x.globalAlpha=0.07; const ox=(Math.floor(t*FPS)*73)%256, oy=(Math.floor(t*FPS)*151)%256; x.fillStyle=x.createPattern(gr,'repeat'); x.save(); x.translate(-ox,-oy); x.fillRect(0,0,L.W+256,L.H+256); x.restore(); x.globalAlpha=1; }
+  if(P.scurt){ const tx=`PARTEA ${P.scurt.nr}/${P.scurt.tot}`; x.font=FONT(L.v?46:40); const w=x.measureText(tx).width+44; x.fillStyle='#d0161f'; rrect(x,L.W*0.05,L.H*0.035,w,L.v?74:64,14); x.fill(); x.fillStyle='#fff'; x.textBaseline='middle'; x.textAlign='left'; x.fillText(tx,L.W*0.05+22,L.H*0.035+(L.v?38:33)); }
   // bară de progres sus
   x.fillStyle='rgba(255,255,255,.25)'; x.fillRect(0,0,L.W,10); x.fillStyle=DOS?'#d0161f':'#ffd400'; x.fillRect(0,0,L.W*clamp(t/P.durata,0,1),10);
 }
 function deseneazaDosarIntroFinal(x,P,t){
   const L=P.L, nr=String(P.nrDosar||1).padStart(3,'0'), SCR=q=>`${q}px "Special Elite", "Courier New", monospace`;
-  if(t<1.3){ // dosarul care se deschide
+  if(t<1.3 && !P.scurt){ // dosarul care se deschide
     const iesire=easeInOut(clamp((t-0.55)/0.7,0,1)); x.save(); x.translate(0,-L.H*1.05*iesire); x.rotate(-0.06*iesire);
     x.fillStyle='#cfae6e'; x.fillRect(-20,-20,L.W+40,L.H+40);
     x.fillStyle='#bf9c5c'; x.fillRect(L.W*0.08,L.H*0.06,L.W*0.34,L.H*0.05); // eticheta dosarului
@@ -1392,7 +1400,7 @@ function deseneazaDosarIntroFinal(x,P,t){
     x.textAlign='left'; x.restore(); }
   const fin=P.durata-2.3; if(t>fin){ // ștampila de final
     const d=t-fin, ps=clamp(d/0.18,0,1); x.save(); x.translate(L.W/2,L.H*(L.v?0.33:0.42)); x.rotate(-0.12); x.scale(1.8-0.8*ps,1.8-0.8*ps); x.globalAlpha=ps*0.9;
-    const deschis=(P.setari.tip==='mister'); const txt=deschis?'DOSAR NEREZOLVAT':'DOSAR ÎNCHIS'; x.strokeStyle='#d0161f'; x.fillStyle='#d0161f';
+    const deschis=(P.setari.tip==='mister'); const urm=P.scurt&&P.scurt.nr<P.scurt.tot; const txt=urm? `PARTEA ${P.scurt.nr+1} ÎN CONTINUARE` : deschis?'DOSAR NEREZOLVAT':'DOSAR ÎNCHIS'; x.strokeStyle='#d0161f'; x.fillStyle='#d0161f';
     x.font=`900 ${L.v?96:90}px Montserrat, Arial, sans-serif`; const w=Math.min(L.W*0.9, x.measureText(txt).width+80), h=L.v?160:150; x.lineWidth=11; x.strokeRect(-w/2,-h/2,w,h);
     x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,0,6,w-50); x.textAlign='left'; x.restore(); }
 }
@@ -1895,6 +1903,58 @@ function arataRezultat(r, scroll){
   $('#audit').innerHTML=(r.audit||[]).map(x=>`<li>${x.nivel==='ok'?'✅':x.nivel==='warn'?'⚠️':'❌'} ${String(x.txt).replace(/</g,'&lt;')}</li>`).join('');
   $('#out').classList.remove('hide'); if(scroll) $('#out').scrollIntoView({behavior:'smooth'});
 }
+/* ---------- Clipuri scurte pentru TikTok / Shorts (din același proiect) ---------- */
+function imparteInParti(scene){ // părți de ~65–90s, tăiate între scene (de preferat la capitole); TikTok plătește doar peste 1 minut
+  const F=+(new URLSearchParams(location.search).get('scurtf')||1); const d=scene.map(sc=>sc.voce.durata), tot=d.reduce((a,b)=>a+b,0); if(tot<62*F) return [[0,scene.length]];
+  const parti=[]; let a=0, acc=0;
+  for(let i=0;i<scene.length;i++){ acc+=d[i]; const urm=i+1<scene.length? d[i+1] : 0, capUrm=i+1<scene.length&&scene[i+1].capitol;
+    if(i+1<scene.length && ((acc>=65*F&&(capUrm||acc+urm>90*F)) || acc>=90*F)){ parti.push([a,i+1]); a=i+1; acc=0; } }
+  if(a<scene.length){ if(acc<62*F&&parti.length){ const u=parti[parti.length-1]; const du=d.slice(u[0],u[1]).reduce((x,y)=>x+y,0); if(du+acc<=125*F) u[1]=scene.length; else parti.push([a,scene.length]); } else parti.push([a,scene.length]); }
+  return parti.slice(0,8);
+}
+function textTikTok(P, nr, tot, titluParte){
+  const sc=P.scenariu, nume=P.setari.numePagina||'', tags=['#istorie','#romania','#mister','#dosar','#povesti','#fyp'];
+  (sc.hashtaguri||[]).forEach(h=>{ const t=String(h).trim(); if(t.startsWith('#')&&!tags.some(x=>x.toLowerCase()===t.toLowerCase())&&tags.length<9) tags.push(t); });
+  return [`${sc.titlu} — partea ${nr}/${tot}${titluParte?': '+titluParte:''} 🕵️`, nr<tot? `Partea ${nr+1} e pe profil 👀` : `Tu ce crezi că s-a întâmplat de fapt? 👇`, nume? `Povestea întreagă, pe YouTube: ${nume}`:'', '', tags.join(' ')].filter((l,i)=>l!==''||i===3).join('\n');
+}
+async function faScurte(){
+  const st=$('#scurteStare'), lista=$('#scurteLista'), btn=$('#btnScurte');
+  if(lucreaza){ st.textContent='Aștept să termine clipul care se face acum.'; return; }
+  const d=await idbGet('sursa'); if(!d||!d.scene){ st.textContent='Fă întâi un clip nou (clipurile vechi nu au păstrat vocea și imaginile).'; return; }
+  lucreaza=true; btn.disabled=true; lista.innerHTML=''; const gata=[];
+  try{
+    st.textContent='Pregătesc părțile…';
+    try{ await document.fonts.load(FONT(60)); }catch(e){}
+    const B=await incarcaProiect({...d, setari:{...d.setari, format:'9:16'}});
+    B.scene.forEach(sc=>{ const im=sc.img; if(im&&im.bmp&&!im.fundal&&im.bmp.width>im.bmp.height*1.05){ im.fundal=faFundal(im.bmp,B.L); im.polaroid=!!im.foto&&B.setari.tema==='dosar'; } }); // pozele late: întregi, pe fundal estompat
+    const parti=imparteInParti(B.scene), N=parti.length;
+    for(let k=0;k<N;k++){
+      const [a,b]=parti[k]; const scene=B.scene.slice(a,b).map((sc,j)=>({...sc, capitol: j===0? null : sc.capitol}));
+      const titluParte=B.scene[a].capitol||''; const carlig= k===0? B.scenariu.carlig_ecran : (titluParte? titluParte.toUpperCase() : `PARTEA ${k+1}`);
+      const P2={...B, scene, scenariu:{...B.scenariu, carlig_ecran:carlig}, scurt:{nr:k+1, tot:N}, setari:{...B.setari, format:'9:16'}};
+      construiesteCronologie(P2);
+      st.textContent=`Montez partea ${k+1}/${N} (${Math.round(P2.durata)}s)…`;
+      const rez=await randeaza(P2, f=>{ st.textContent=`Montez partea ${k+1}/${N}: ${Math.round(f*100)}%`; });
+      const ext=(rez.blob.type||'').includes('webm')?'webm':(rez.blob.type||'').includes('quicktime')?'mov':'mp4';
+      const item={nr:k+1, tot:N, durata:P2.durata, blob:rez.blob, nume:`tiktok-partea-${k+1}.${ext}`, text:textTikTok(P2,k+1,N,titluParte)};
+      gata.push(item); arataScurt(item); await idbPut('scurte', gata);
+    }
+    st.textContent=`✅ ${N} ${N===1?'clip':'clipuri'} gata. Postează-le pe rând (una pe zi sau la câteva ore distanță), în ordine.`;
+  }catch(e){ st.textContent='❌ '+(e.message||e); log('scurte',e); }
+  finally{ lucreaza=false; btn.disabled=false; }
+}
+function arataScurt(it){
+  const lista=$('#scurteLista'); const div=document.createElement('div'); div.className='vcard'; div.style.marginTop='10px';
+  const u=URL.createObjectURL(it.blob);
+  div.innerHTML=`<b>Partea ${it.nr}/${it.tot} · ${Math.round(it.durata)}s${it.durata<61?' (sub 1 minut — nu intră la bani pe TikTok)':''}</b><video controls playsinline src="${u}" style="max-height:340px;width:auto;max-width:100%"></video><div class="btns"><button class="btn y">📲 Salvează</button><button class="btn">📋 Text pentru TikTok</button></div><pre style="white-space:pre-wrap">${it.text.replace(/[<>&]/g,'')}</pre>`;
+  const a=document.createElement('a'); a.href=u; a.download=it.nume;
+  const [bS,bT]=div.querySelectorAll('button'); bS.onclick=()=>salveazaInTelefon(it.blob,it.nume,a);
+  bT.onclick=async()=>{ try{ await navigator.clipboard.writeText(it.text); bT.textContent='✅ Copiat'; }catch(e){} };
+  lista.appendChild(div);
+}
+$('#btnScurte').onclick=faScurte;
+(async()=>{ try{ const sc=await idbGet('scurte'); if(sc&&sc.length){ sc.forEach(arataScurt); $('#scurteStare').textContent='Ultimele clipuri pentru TikTok:'; } }catch(e){} })();
+if(TEST) window.__faScurte=faScurte;
 async function montajSiFinal(P){
   pas('montaj','run');
   try{ await document.fonts.load(FONT(60)); await document.fonts.load(FONT(60,800)); }catch(e){}
@@ -1908,7 +1968,7 @@ async function montajSiFinal(P){
   // salvez IMEDIAT clipul gata (dacă pagina se reîncarcă, îl găsești tot aici)
   PROIECT=P; if(TEST) window.__P=P;
   const rezultat={titlu:P.scenariu.titlu, video:rez.blob, coperta:cop, variante:vari, platforma:P.setari.platforma||'facebook', srt:srt(P), postare:((P.setari.platforma||'facebook')==='facebook'? `TITLU: ${P.scenariu.titlu}\n\n` : '')+textPostare(P), audit:au, scenariu:P.scene.map((x,i)=>`${i+1}. ${x.text}`).join('\n'), data:Date.now()};
-  urma('salvare clip'); await idbPut('ultimul', rezultat); await idbDel('proiect'); $('#reluare').classList.add('hide');
+  urma('salvare clip'); await idbPut('ultimul', rezultat); try{ const pr=await idbGet('proiect'); if(pr) await idbPut('sursa', pr); await idbDel('scurte'); }catch(e){} await idbDel('proiect'); $('#scurteLista').innerHTML=''; $('#scurteStare').textContent=''; $('#reluare').classList.add('hide');
   urma('afișare'); arataRezultat(rezultat, true);
   urma('gata', P.strategie||'', false); try{ localStorage.setItem('povesti_cadere','0'); }catch(e){}
   window.__REZULTAT={durata:P.durata, size:rez.blob.size, audit:au, metoda:rez.metoda, video:rez.video, audio:rez.audio};
@@ -1925,8 +1985,8 @@ const idbDel=k=>idbOp('readwrite',st=>st.delete(k));
 async function bitmapLaBlob(bmp){ const c=new OffscreenCanvas(bmp.width,bmp.height); c.getContext('2d').drawImage(bmp,0,0); return await c.convertToBlob({type:'image/jpeg',quality:0.9}); }
 async function salveazaProiect(P){
   const scene=[]; for(const sc of P.scene){ const im=sc.img||{};
-    scene.push({text:sc.text, imagine:sc.imagine, foto:sc.foto, eticheta:sc.eticheta, voce:sc.voce,
-      img: im.rezerva? {rezerva:true} : {blob:await bitmapLaBlob(im.bmp), foto:!!im.foto, credit:im.credit||'', taieJos:im.taieJos||0, fundal:!!im.fundal, detaliu:im.detaliu||null}}); }
+    scene.push({text:sc.text, imagine:sc.imagine, foto:sc.foto, eticheta:sc.eticheta, capitol:sc.capitol||null, voce:sc.voce,
+      img: im.rezerva? {rezerva:true} : {blob:await bitmapLaBlob(im.bmp), foto:!!im.foto, credit:im.credit||'', taieJos:im.taieJos||0, fundal:!!im.fundal, polaroid:!!im.polaroid, detaliu:im.detaliu||null}}); }
   await idbPut('proiect',{subiect:P.subiect, setari:P.setari, seed:P.seed, scenariu:P.scenariu, surse:P.surse, verificare:P.verificare, vocea:P.vocea, scene, data:Date.now()});
 }
 function faFundal(bmp, L){
@@ -1940,9 +2000,9 @@ function faFundal(bmp, L){
 async function incarcaProiect(d){
   const s={...S(), ...d.setari}; const P={subiect:d.subiect, setari:s, L:layout(s.format), seed:d.seed, scenariu:d.scenariu, surse:d.surse||[], verificare:d.verificare, vocea:d.vocea};
   P.scene=[]; for(let i=0;i<d.scene.length;i++){ const x=d.scene[i]; let img;
-    if(x.img?.blob){ const bmp=await createImageBitmap(x.img.blob); img={bmp, foto:x.img.foto, credit:x.img.credit, taieJos:x.img.taieJos, detaliu:x.img.detaliu||undefined}; if(x.img.fundal) img.fundal=faFundal(bmp,P.L); }
+    if(x.img?.blob){ const bmp=await createImageBitmap(x.img.blob); img={bmp, foto:x.img.foto, credit:x.img.credit, taieJos:x.img.taieJos, detaliu:x.img.detaliu||undefined}; if(x.img.fundal){ img.fundal=faFundal(bmp,P.L); img.polaroid=!!x.img.polaroid; } }
     else img=imagineRezerva(x.text,s.format,i);
-    P.scene.push({text:x.text, imagine:x.imagine, foto:x.foto, eticheta:x.eticheta, voce:x.voce, img}); }
+    P.scene.push({text:x.text, imagine:x.imagine, foto:x.foto, eticheta:x.eticheta, capitol:x.capitol, voce:x.voce, img}); }
   return P;
 }
 function citesteJurnal(){
