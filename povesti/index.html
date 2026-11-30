@@ -605,7 +605,7 @@ const REGULI_PLATFORMA={
 };
 function promptScenariu(subiect, s, surse){
   const sec=+s.durata, cuv=Math.round(sec*2.45);
-  const nrScene=Math.max(6, Math.round(sec/(s.platforma==='yt_lung'||sec>=200? 8.5 : 4.6)));
+  const nrScene=Math.max(6, Math.round(sec/(s.tema==='dosar'? 6 : s.platforma==='yt_lung'||sec>=200? 8.5 : 4.6)));
   const txtSurse = surse.length? surse.map((x,i)=>`[${i}] ${x.titlu} (${x.lang}.wikipedia)\n${x.text}`).join('\n\n---\n\n') : '(nu s-au găsit surse — rămâi la fapte generale, foarte cunoscute, fără ani/nume/cifre precise)';
   return `SUBIECT: ${subiect}
 STIL: ${TIPURI[s.tip]||TIPURI.auto}
@@ -634,7 +634,7 @@ SURSE:\n${surseTxt}`);
 SCRIE ACUM DOAR CAPITOLUL ${k+1}: „${cap[k].titlu}” — ${cap[k].rezumat}. Se termină cu: ${cap[k].carlig||'un cârlig spre capitolul următor'}.
 ${k===0?'Începe cu COLD OPEN-ul (regula A).':'Continuă natural de la: „'+ultime+'”'}
 ${k===cap.length-1?'E ultimul capitol: încheie cu ce s-a ales de oameni, întrebarea pentru comentarii și semnătura.':''}
-Lungime: ~${perCap} cuvinte, în ${Math.max(3,Math.round(perCap/22))}–${Math.max(4,Math.round(perCap/18))} scene. Prima scenă are "capitol": "${cap[k].titlu}", celelalte "capitol": null.
+Lungime: ~${perCap} cuvinte, în ${Math.max(3,Math.round(perCap/(s.tema==='dosar'?15:22)))}–${Math.max(4,Math.round(perCap/(s.tema==='dosar'?12:18)))} scene (fiecare scenă = 1–2 propoziții scurte). Prima scenă are "capitol": "${cap[k].titlu}", celelalte "capitol": null.
 Răspunde DOAR cu JSON: {"scene": [${s.tema==='dosar'? SCHEMA_SCENA_DOC : '{"capitol": ..., "text": "...", "foto": "...", "imagine": "...", "eticheta": {...} sau null}'}]}
 
 SURSE:\n${surseTxt}`;
@@ -1283,13 +1283,21 @@ function deseneazaImagine(x, L, img, prog, idx, alpha=1, offX=0, info=null){
     x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; const fb=img.fundal, fs=Math.max(L.W/fb.width,L.H/fb.height)*(1.05+0.04*p); x.drawImage(fb,(L.W-fb.width*fs)/2,(L.H-fb.height*fs)/2,fb.width*fs,fb.height*fs);
     const b=img.bmp; const baza=(L.v? Math.max(L.W/b.width, Math.min(L.H*0.5/b.height, L.W*1.45/b.width)) : Math.min(L.W*0.92/b.width, L.H*0.92/b.height))*(img.detaliu?1.3:1);
     const z=baza*(1.0+0.08*(idx%2?1-p:p)); const dw=b.width*z, dh=b.height*z; const cy=L.v? L.H*0.40 : L.H*0.5;
-    if(img.polaroid){ // fotografie printată, înclinată, cu etichetă (stil documentar)
-      const k=Math.min(0.9,(L.W*(L.v?0.86:0.6))/dw,(L.H*(L.v?0.46:0.64))/dh), w2=dw*k, h2=dh*k, bx=(L.W-w2)/2+offX+(idx%3-1)*L.W*0.012*p, byy=cy-h2/2+(L.v?0:L.H*0.03), rot=((idx*37)%7-3)*0.011, m=Math.max(10,w2*0.02);
-      x.save(); x.translate(bx+w2/2,byy+h2/2); x.rotate(rot); x.shadowColor='rgba(0,0,0,.7)'; x.shadowBlur=45; x.shadowOffsetY=16;
-      x.fillStyle='#f4f1ea'; x.fillRect(-w2/2-m,-h2/2-m,w2+2*m,h2+2*m); x.shadowColor='transparent'; x.drawImage(b,-w2/2,-h2/2,w2,h2);
+    if(img.polaroid){ // fotografie printată, înclinată, cu etichetă (stil documentar) — se mută la fiecare propoziție
+      const k0=Math.min(0.9,(L.W*(L.v?0.86:0.6))/dw,(L.H*(L.v?0.46:0.64))/dh), w0=dw*k0, h0=dh*k0, rot0=((idx*37)%7-3)*0.011, m=Math.max(10,w0*0.02);
+      const sh=info&&info.shot? info.shot : {k:0,dk:9,intrare:false}; const PAR=[[0,1,0],[-0.05,1.13,0.02],[0.045,0.95,-0.024],[-0.02,1.07,0.012]];
+      const cadru=k=>{ const q=PAR[((k%4)+4)%4]; return {dx:q[0]*L.W*(L.v?0.4:1), s:q[1], r:rot0+q[2]}; };
+      let A=cadru(sh.k-1), B=cadru(sh.k); if(sh.k===0){ A= sh.intrare? {dx:L.W*0.45, s:1.06, r:rot0+0.07} : B; }
+      const e=1-Math.pow(1-clamp(sh.dk/0.26,0,1),3); const lerp=(a,b)=>a+(b-a)*e; const cur={dx:lerp(A.dx,B.dx), s:lerp(A.s,B.s)*(1+0.025*p), r:lerp(A.r,B.r)};
+      const cx0=L.W/2+offX+cur.dx, cy0=cy+(L.v?0:L.H*0.03);
+      const deseneaza=(c,al)=>{ const w2=w0*c.s, h2=h0*c.s; x.save(); x.globalAlpha=alpha*al; x.translate(c.cx,cy0); x.rotate(c.r); if(al>=1){ x.shadowColor='rgba(0,0,0,.7)'; x.shadowBlur=45; x.shadowOffsetY=16; }
+        x.fillStyle='#f4f1ea'; x.fillRect(-w2/2-m,-h2/2-m,w2+2*m,h2+2*m); x.shadowColor='transparent'; x.drawImage(b,-w2/2,-h2/2,w2,h2); return {w2,h2}; };
+      if(e<1&&Math.abs(B.dx-A.dx)>L.W*0.02){ for(const f of [0.55,0.3]){ const cg={...cur, cx:cx0+(A.dx-B.dx)*(1-e)*f*0.6}; deseneaza(cg,0.22); x.restore(); } }
+      const {w2,h2}=deseneaza({...cur,cx:cx0},1);
       if(info&&info.et){ const fp=Math.max(22,Math.round(w2*0.035)); x.font=FONT(fp,800); x.textBaseline='middle'; const tw=x.measureText(info.et).width+fp*1.1, th=fp*1.7; x.fillStyle='rgba(14,14,16,.86)'; x.fillRect(-w2/2+m,h2/2-th-m,tw,th); x.fillStyle='#f2f2f2'; x.fillText(info.et,-w2/2+m+fp*0.55,h2/2-th/2-m+1); }
-      if(info&&info.respins){ const q=clamp(((info.d||0)-0.55)/0.4,0,1), r=Math.min(w2,h2)*0.42; if(q>0){ x.lineCap='round';
+      if(info&&info.respins){ const q=clamp(((info.d||0)-0.55)/0.3,0,1), r=Math.min(w2,h2)*0.42; if(q>0){ x.lineCap='round';
         for(const [col,lw] of [['rgba(0,0,0,.5)',30],['#d8241c',20]]){ x.strokeStyle=col; x.lineWidth=lw; x.beginPath(); x.moveTo(-r,-r); x.lineTo(-r+2*r*Math.min(1,q*2),-r+2*r*Math.min(1,q*2)); if(q>0.5){ const q2=(q-0.5)*2; x.moveTo(r,-r); x.lineTo(r-2*r*q2,-r+2*r*q2); } x.stroke(); } } }
+      if(info) info.print={cx:cx0, cy:cy0, w:w2, h:h2};
       x.restore(); }
     else { x.save(); x.shadowColor='rgba(0,0,0,.55)'; x.shadowBlur=40; x.drawImage(b,(L.W-dw)/2+offX+(idx%3-1)*L.W*0.02*p,cy-dh/2,dw,dh); x.restore(); }
     x.globalAlpha=1; return;
@@ -1301,6 +1309,10 @@ function deseneazaImagine(x, L, img, prog, idx, alpha=1, offX=0, info=null){
   const dw=sw*sc*zoom, dh=sh*sc*zoom; let ox=(L.W-dw)/2, oy=(L.H-dh)/2;
   if(img.detaliu){ ox=(L.W-dw)*img.detaliu.fx; oy=(L.H-dh)*img.detaliu.fy; }
   if(mod===2) ox = (L.W-dw)*(img.detaliu? 0.3+0.4*p : p); if(mod===3) ox=(L.W-dw)*(img.detaliu? 0.7-0.4*p : 1-p);
+  if(info&&info.shot){ const Z=[[1.04,0.5,0.5],[1.18,0.3,0.4],[1.11,0.72,0.55],[1.22,0.45,0.32]], cad=k=>Z[(((k+idx)%4)+4)%4]; const st=info.shot;
+    const A=st.k===0? cad(0) : cad(st.k-1), B=cad(st.k), e=1-Math.pow(1-clamp(st.dk/0.3,0,1),3), zz=(A[0]+(B[0]-A[0])*e)*(1+0.035*p)*(img.detaliu?img.detaliu.z:1);
+    const fx=A[1]+(B[1]-A[1])*e, fy=A[2]+(B[2]-A[2])*e; const w3=sw*sc*zz, h3=sh*sc*zz;
+    x.globalAlpha=alpha; x.drawImage(bmp,0,0,sw,sh,(L.W-w3)*fx,(L.H-h3)*fy,w3,h3); x.globalAlpha=1; return; }
   x.globalAlpha=alpha; x.drawImage(bmp,0,0,sw,sh,ox,oy,dw,dh); x.globalAlpha=1;
 }
 function silabe(w){ const m=w.toLowerCase().match(/[aeiouăâîy]+/g); return Math.max(1,m?m.length:1); }
@@ -1443,7 +1455,8 @@ function deseneazaVizual(x, P, c, d){
     x.save(); x.globalAlpha=a; x.fillStyle='rgba(6,6,8,.84)'; x.fillRect(0,0,L.W,L.H);
     const z=1.08-0.08*easeOutBack(clamp(d/0.5,0,1))+0.03*clamp(d/tin,0,1); x.translate(L.W/2,L.H/2); x.scale(z,z); x.translate(-L.W/2,-L.H/2);
     if(v.tip==='an') metalRanduri(x,v.text,L.W/2,L.H*(L.v?0.45:0.5),L.v?190:230,L.W*0.86);
-    else { metal3D(x,v.numar,L.W/2,L.H*(L.v?0.42:0.44),L.v?260:300,L.W*0.8); if(v.text){ x.font=SERIF(L.v?54:52); x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#e9e4da'; x.fillText(v.text,L.W/2,L.H*(L.v?0.53:0.62),L.W*0.86); x.textAlign='left'; } }
+    else { let nr=v.numar; const mm=v.numar.match(/^([^\d]*)(\d[\d.,]*\d|\d)(.*)$/); if(mm){ const val=parseInt(mm[2].replace(/[.,]/g,''),10); if(val>=10&&!/^(1[5-9]|20)\d\d$/.test(mm[2])){ const cur=Math.round(val*(1-Math.pow(1-clamp((d-0.1)/0.9,0,1),3))); const sepr=/[.]/.test(mm[2])||val>=10000; nr=mm[1]+(sepr? cur.toLocaleString('ro-RO').replace(/\s/g,'.') : String(cur))+mm[3]; } }
+      metal3D(x,nr,L.W/2,L.H*(L.v?0.42:0.44),L.v?260:300,L.W*0.8); if(v.text){ x.font=SERIF(L.v?54:52); x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#e9e4da'; x.fillText(v.text,L.W/2,L.H*(L.v?0.53:0.62),L.W*0.86); x.textAlign='left'; } }
     x.restore(); return; }
   if(v.tip==='harta'&&v.lon!=null){ const tin=Math.min(dur,5.5); const a=Math.min(clamp(d/0.35,0,1), clamp((tin-d)/0.4,0,1)); if(a<=0) return;
     const pr=proiectieRO(L), p=conturRO(L), B=pr(26.10,44.43), D=pr(v.lon,v.lat), departe=Math.hypot(D[0]-B[0],D[1]-B[1])>L.W*0.04;
@@ -1546,8 +1559,14 @@ function deseneazaCadruDoc(x, P, t){
   const c=sc[i], d=t-c.start, prog=d/c.durata;
   x.fillStyle='#0b0b0c'; x.fillRect(0,0,L.W,L.H);
   const fS= s.optMascota? factorStrajer(P,i,t) : 0, offX= L.v? 0 : -L.W*0.12*fS;
-  deseneazaImagine(x,L,c.img,prog,i,1,offX,{et:c.foto_eticheta,respins:c.respins,d});
-  const tranz=0.3; if(i>0 && d<tranz){ const p=sc[i-1]; const fP= s.optMascota? factorStrajer(P,i-1,p.start+p.durata-0.01) : 0; deseneazaImagine(x,L,p.img,1,i-1,1-d/tranz,L.v?0:-L.W*0.12*fP,{et:p.foto_eticheta,respins:p.respins,d:p.durata}); }
+  const shot=(cc,dd)=>{ const sg=cc.voce?.segmente||[]; let k=0; for(let q=1;q<sg.length;q++) if(dd>=sg[q].start-0.05) k=q; return {k, dk:dd-(k? sg[k].start-0.05 : 0)}; };
+  const flash=i>0&&i%4===0, T=0.24, info={et:c.foto_eticheta,respins:c.respins,d,shot:{...shot(c,d),intrare:i===0||flash}};
+  if(i>0 && d<T && !flash){ const p0=sc[i-1], e=easeInOut(d/T), dir=i%2?1:-1; const fP= s.optMascota? factorStrajer(P,i-1,p0.start+p0.durata-0.01) : 0;
+    x.save(); x.translate(-dir*L.W*e,0); deseneazaImagine(x,L,p0.img,1,i-1,1,L.v?0:-L.W*0.12*fP,{et:p0.foto_eticheta,respins:p0.respins,d:p0.durata,shot:shot(p0,p0.durata)}); x.restore();
+    x.save(); x.translate(dir*L.W*(1-e),0); deseneazaImagine(x,L,c.img,prog,i,1,offX,info); x.restore();
+    x.fillStyle=`rgba(255,240,220,${0.12*Math.sin(Math.PI*e)})`; x.fillRect(0,0,L.W,L.H); }
+  else deseneazaImagine(x,L,c.img,prog,i,1,offX,info);
+  if(flash && d<0.14){ x.fillStyle=`rgba(255,255,255,${0.55*(1-d/0.14)})`; x.fillRect(0,0,L.W,L.H); }
   const vg=x.createRadialGradient(L.W/2,L.H/2,Math.min(L.W,L.H)*0.3,L.W/2,L.H/2,Math.max(L.W,L.H)*0.72); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.62)'); x.fillStyle=vg; x.fillRect(0,0,L.W,L.H);
   // Străjerul + lumina felinarului
   if(fS>0){ const h=L.v? L.H*0.33 : L.H*0.68, cx=(L.v? L.W*0.75 : L.W*0.84)+(1-fS)*L.W*0.2, by=L.v? L.H*0.87 : L.H*1.03;
@@ -1565,8 +1584,9 @@ function deseneazaCadruDoc(x, P, t){
     x.font=SERIF(L.v?72:80); x.fillStyle='#f4efe4'; x.fillText(sc[k].capitol,L.W/2,L.H*0.52-(1-easeInOut(clamp(dd/0.6,0,1)))*12,L.W*0.9);
     const lw=L.W*0.16*easeInOut(clamp((dd-0.2)/0.6,0,1)); x.fillStyle='#e2483a'; x.fillRect(L.W/2-lw/2,L.H*0.6,lw,3); x.textAlign='left'; x.restore(); }
   // etichete întunecate
-  for(const e of P.etichete){ if(t<e.t||t>e.end-0.05) continue; if(e.i===0&&t<3.4) continue; const p=easeInOut(clamp((t-e.t)/0.3,0,1)), q=clamp((e.end-0.05-t)/0.25,0,1);
-    tagIntunecat(x,e.text,e.accent,(L.v?L.W*0.07:L.W*0.12+offX)-(1-p)*40,L.v?L.H*0.27:L.H*0.2,L.v?40:38,Math.min(p,q)); }
+  for(const [ei,e] of P.etichete.entries()){ if(t<e.t||t>e.end-0.05) continue; if(e.i===0&&t<3.4) continue; const q=clamp((e.end-0.05-t)/0.2,0,1);
+    if(ei%2===1 && info.print && !c.vizual){ const p=clamp((t-e.t)/0.14,0,1), pr=info.print; x.save(); x.globalAlpha=Math.min(1,q); stampila(x,e.text,pr.cx+pr.w*0.12,pr.cy+pr.h*0.3,(L.v?62:56)*(1.7-0.7*easeOutBack(p)),-0.1); x.restore(); }
+    else { const p=1-Math.pow(1-clamp((t-e.t)/0.18,0,1),3); tagIntunecat(x,e.text,e.accent,(L.v?L.W*0.07:L.W*0.12+offX)-(1-p)*L.W*0.08,L.v?L.H*0.27:L.H*0.2,L.v?40:38,Math.min(p,q)); } }
   if(s.optSubt){ const fr=(P.fraze||[]).find(gg=>t>=gg[0].s-0.06&&t<gg[gg.length-1].e+0.3); if(fr) captiuneSerif(x,L,fr,t); }
   if(i===sc.length-1 && s.numePagina){ const a=clamp((t-c.start-0.5)/0.5,0,1); x.save(); x.globalAlpha=a; x.font=SERIF(L.v?44:40,700); x.textBaseline='middle'; x.fillStyle='#f4efe4'; x.shadowColor='rgba(0,0,0,.9)'; x.shadowBlur=14; x.fillText(s.numePagina,L.W*0.05,L.v?L.H*0.93:L.H*0.92,L.W*0.6); x.restore(); }
   deseneazaDosarIntroFinal(x,P,t);
@@ -1693,7 +1713,9 @@ async function mixeazaAudio(P){
         else if(v.tip==='harta'){ puneSfx(L,R,SFX.whoosh(0.8,false),t0+0.45,0.26); puneSfx(L,R,SFX.pop(),t0+1.8,0.32); }
         else if(v.tip==='cronologie'){ puneSfx(L,R,SFX.whoosh(0.7,true),t0+0.25,0.26); }
         else if(v.tip==='document'){ puneSfx(L,R,SFX.scris(16),t0+0.35,0.42); } }
-        if(sc.respins) puneSfx(L,R,SFX.impact(0.8),t0+0.6,0.32); }); }
+        if(sc.respins) puneSfx(L,R,SFX.impact(0.8),t0+0.6,0.32);
+        (sc.voce?.segmente||[]).forEach((g,k)=>{ if(k>0) puneSfx(L,R,SFX.whoosh(0.3,k%2===0),t0+g.start-0.14,0.11,(k%2?0.3:-0.3)); });
+        if(v&&v.tip==='cifra'&&/\d\d/.test(v.numar)) for(let q=0;q<11;q++) puneSfx(L,R,SFX.clic(),t0+0.12+q*0.08,0.07); }); }
   }
   for(let i=0;i<N;i++){ const l=L[i], r=R[i]; L[i]=Math.abs(l)>0.8? Math.sign(l)*(0.8+0.18*Math.tanh((Math.abs(l)-0.8)/0.18)) : l; R[i]=Math.abs(r)>0.8? Math.sign(r)*(0.8+0.18*Math.tanh((Math.abs(r)-0.8)/0.18)) : r; } // limitator moale
   return [L,R];
@@ -2429,7 +2451,7 @@ const TEST_SCENARIU={titlu:'De Ce Zicem „Trage Apa” Când Apăsăm pe un But
   scene:[
    {capitol:'Misterul',text:'Toată lumea zice „trage apa”. Dar voi când ați tras ultima dată de ceva?',imagine:'toilet',eticheta:{text:'NIMENI NU TRAGE',accent:'TRAGE',stil:'alb'}},
    {text:'Apăsăm pe un buton. Și totuși zicem că tragem. Stați așa.',imagine:'button',eticheta:null,vizual:{tip:'an',text:'IANUARIE 1902'}},
-   {capitol:'Lanțul bunicilor',text:'Acum o sută de ani, rezervorul de apă stătea sus, aproape de tavan.',foto:'Victorian toilet cistern',imagine:'old tank',eticheta:{text:'+100 DE ANI',accent:'',stil:'galben'}},
+   {capitol:'Lanțul bunicilor',text:'Acum o sută de ani, rezervorul de apă stătea sus, aproape de tavan.',foto:'Victorian toilet cistern',imagine:'old tank',eticheta:{text:'+100 DE ANI',accent:'',stil:'galben'}},{text:'Erau peste o sută douăzeci de mii în tot orașul.',foto:'Victorian toilet cistern',imagine:'tanks',eticheta:{text:'PESTE TOT',accent:'TOT',stil:'rosu'},vizual:{tip:'cifra',numar:'120.000',text:'de rezervoare'}},
    {text:'Avea un lanț lung, cu un mâner de porțelan la capăt.',imagine:'chain',eticheta:null,vizual:{tip:'harta',loc:'Râmnicu Vâlcea'}},
    {text:'Trăgeai de lanț și apa cădea cu putere. De aici vine expresia.',imagine:'water',foto:'water',foto_eticheta:'REZERVOR',respins:true,eticheta:{text:'DE AICI VINE',accent:'VINE',stil:'rosu'}},
    {capitol:'Ce a rămas',text:'Rezervoarele au coborât în 1950, lanțul a dispărut, dar vorba a rămas.',imagine:'modern',eticheta:null,vizual:{tip:'cronologie',an:1950}},
