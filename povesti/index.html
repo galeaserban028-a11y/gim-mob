@@ -88,7 +88,7 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
   </div>
   <div class="card">
     <label style="margin-top:0">Canalul</label>
-    <select id="tema"><option value="dosar">🔦 Dosarele Străjerului (cazuri și mistere din istoria României)</option><option value="mos">👴 Povești cu Moș Ghiță (originea lucrurilor)</option></select>
+    <select id="tema"><option value="dosar">🔦 Dosarele Străjerului (cazuri și mistere din istoria României)</option><option value="mos">👴 Stilul vechi: povești cu bunicul (originea lucrurilor)</option></select>
     <h2 style="margin-top:12px">Despre ce e clipul?</h2>
     <input id="subiect" placeholder="ex: De ce zicem „trage apa” când apăsăm pe un buton?" autocomplete="off">
     <div class="chips" id="categorii" style="margin-top:10px"></div>
@@ -208,14 +208,14 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
         <option value="noir">Documentar noir (întunecat, cinematic)</option>
       </select></div>
     </div>
-    <label>Vocea moșului (Gemini)</label>
+    <label>Vocea naratorului (Gemini)</label>
     <select id="voceMos">
       <option value="Algenib|cald">👴 Moș cald, ușor răgușit (recomandat)</option>
       <option value="Sadaltager|povestitor">📖 Moș povestitor, înțelept</option>
       <option value="Umbriel|glumet">😄 Moș glumeț, pus pe șotii</option>
       <option value="Enceladus|bland">☕ Moș blând, liniștit</option>
       <option value="Charon|clar">🎙️ Moș clar, ca la radio</option>
-      <option value="Algenib|dosar_mos">🕵️ Moș Ghiță la dosare: grav, cald, cu suspans (recomandat)</option>
+      <option value="Algenib|dosar_mos">🕵️ Narator grav și cald, cu suspans</option>
       <option value="Charon|documentar">🕵️ Narator de documentar, grav (pentru Dosare)</option>
       <option value="Algenib|documentar">🕵️ Narator de documentar, răgușit (pentru Dosare)</option>
     </select>
@@ -2487,7 +2487,7 @@ $('#btnTestServicii').onclick=async()=>{ const o=$('#testOut'); o.classList.remo
   if(s.workerUrl){ await t('Worker text', async()=>(await textWorker('Răspunde scurt.','Spune „merge”.')).slice(0,40)); await t('Worker imagine', async()=>{ const r=await imgWorker('a red apple, cartoon','9:16',1); return r.bmp.width+'×'+r.bmp.height; }); }
   await t('Pollinations text', async()=>(await textPollinations('Răspunde scurt.','Spune „merge” în română.')).slice(0,40));
   await t('Pollinations imagine', async()=>{ const r=await imgPollinations('a red apple, flat cartoon','9:16',7); return r.bmp.width+'×'+r.bmp.height; });
-  await t('Voce Mihai', async()=>{ await voceInit(f=>{}); const b=await vocePropozitie('Bună, sunt Moș Ghiță.'); return b.duration.toFixed(2)+'s audio'; });
+  await t('Voce Mihai', async()=>{ await voceInit(f=>{}); const b=await vocePropozitie('Bună, sunt Străjerul.'); return b.duration.toFixed(2)+'s audio'; });
   await t('Encoder video', async()=>{ const c=await alegeCodecVideo(1080,1920); return c? c.codec : 'lipsă (merge pe rezervă, mai lent)'; });
   await t('Encoder audio', async()=>{ const c=await alegeCodecAudio(); return c? c.nume : 'lipsă'; });
 };
@@ -2590,8 +2590,8 @@ const INSTALAT = matchMedia('(display-mode: standalone)').matches || navigator.s
 let promptInstalare=null;
 function aratInstalare(){ let ascuns=false; try{ ascuns=localStorage.getItem('povesti_inst_ascuns')==='1'; }catch(e){}
   if(INSTALAT||ascuns||TEST) return; const c=$('#instalare'); c.classList.remove('hide');
-  if(IOS) $('#instalareTxt').innerHTML='În <b>Safari</b>: apasă butonul <b>Partajează</b> (pătratul cu săgeata ⬆️ de jos) → <b>Adaugă pe ecranul principal</b> → <b>Adaugă</b>. Apare iconița cu moșul și se deschide ca o aplicație.<br><br>⚠️ În aplicația instalată pune din nou cheia Gemini în Setări (iPhone-ul ține setările separat).';
-  else if(promptInstalare){ $('#instalareTxt').textContent='Apasă butonul și aplicația apare pe ecranul telefonului, cu iconița moșului.'; $('#btnInstaleaza').classList.remove('hide'); }
+  if(IOS) $('#instalareTxt').innerHTML='În <b>Safari</b>: apasă butonul <b>Partajează</b> (pătratul cu săgeata ⬆️ de jos) → <b>Adaugă pe ecranul principal</b> → <b>Adaugă</b>. Apare iconița Străjerului și se deschide ca o aplicație.<br><br>⚠️ În aplicația instalată pune din nou cheia Gemini în Setări (iPhone-ul ține setările separat).';
+  else if(promptInstalare){ $('#instalareTxt').textContent='Apasă butonul și aplicația apare pe ecranul telefonului, cu iconița Străjerului.'; $('#btnInstaleaza').classList.remove('hide'); }
   else $('#instalareTxt').innerHTML='În <b>Chrome</b>: meniul ⋮ (sus, dreapta) → <b>Adaugă pe ecranul de pornire</b> / <b>Instalează aplicația</b>.'; }
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); promptInstalare=e; aratInstalare(); });
 $('#btnInstaleaza').onclick=async()=>{ if(!promptInstalare) return; promptInstalare.prompt(); const r=await promptInstalare.userChoice.catch(()=>null); promptInstalare=null; if(r&&r.outcome==='accepted') $('#instalare').classList.add('hide'); };

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pune clipurile la „Releases” (fișiere mari) și pagina zilei în aplicație (texte + miniaturi)
 set -euo pipefail
+[ -f out/FARA_CHEIE ] && { echo "Fără cheie Gemini — nimic de publicat azi."; exit 0; }
 command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
 D=$(node -e "console.log(require('./out/info.json').data)")
 TAG="zi-$D"; gh release view "$TAG" >/dev/null 2>&1 && TAG="zi-$D-$(date +%H%M)"

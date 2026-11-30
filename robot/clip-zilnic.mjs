@@ -5,7 +5,7 @@ const ROOT=process.cwd(), OUT=path.join(ROOT,'out'); fs.mkdirSync(OUT,{recursive
 const srv=spawn('python3',['-m','http.server','8080'],{cwd:path.join(ROOT,'povesti'),stdio:'ignore'});
 await new Promise(r=>setTimeout(r,1500));
 const folosite=JSON.parse(fs.readFileSync('robot/folosite.json','utf8')||'[]');
-if(!(process.env.GEMINI_KEY||'').trim() && !process.env.EXTRA) console.log('⚠️ Lipsește secretul GEMINI_KEY: serviciul gratuit Pollinations blochează serverele GitHub, așa că scenariul probabil nu se poate scrie. Pune cheia în Settings → Secrets → Actions → GEMINI_KEY.');
+if(!(process.env.GEMINI_KEY||'').trim() && !process.env.EXTRA){ console.log('⚠️ Lipsește secretul GEMINI_KEY (serviciul gratuit Pollinations blochează serverele GitHub). Pune cheia în Settings → Secrets and variables → Actions → New repository secret → GEMINI_KEY. Azi nu fac clip.'); fs.writeFileSync(path.join(OUT,'FARA_CHEIE'),'1'); process.exit(0); }
 const setari={tema:'dosar',platforma:'yt_lung',format:'16:9',durata:process.env.DURATA||'900',rezolutie:'1080',tip:'caz',stilImg:'noir',
   numeMascota:'Străjerul',numePagina:'Moși Marcu · @Moșimarcu23',semnatura:'Dosar închis. Ne vedem la următorul caz.',voceMos:'Charon|documentar',
   geminiKey:(process.env.GEMINI_KEY||'').trim(),provVoce:'auto',optMascota:true,optSubt:true,optMuzica:true,optSfx:true,optVerif:true};
