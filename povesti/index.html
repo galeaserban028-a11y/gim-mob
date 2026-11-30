@@ -914,9 +914,10 @@ async function blobLaBitmap(blob){ if(!blob.type.startsWith('image/')&&blob.size
 async function imgPollinations(prompt, fmt, seed){
   const [w,h]=dimImagine(fmt);
   const url=`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0,900))}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
+  const t0=Date.now(); // un desen gratuit nu are voie să blocheze clipul: max ~2,5 minute, apoi scena primește o fotografie
   for(let i=0;i<5;i++){
-    await asteaptaRand('poll-img', 46000);
-    let r; try{ r=await fetchTimeout(url,{},170000); }catch(e){ if(e.name!=='AbortError' && i>=1) throw new Error('Pollinations nu răspunde (rețea/CORS)'); if(i<4) continue; throw e; }
+    await asteaptaRand('poll-img', 46000); const rest=150000-(Date.now()-t0); if(rest<15000) throw new Error('Pollinations: desenul durează prea mult');
+    let r; try{ r=await fetchTimeout(url,{},Math.min(120000,rest)); }catch(e){ if(e.name!=='AbortError' && i>=1) throw new Error('Pollinations nu răspunde (rețea/CORS)'); if(i<4) continue; throw e; }
     if(r.status===402||r.status===429){ const ra=+(r.headers.get('Retry-After')||45); await sleep(Math.min(ra,120)*1000); continue; }
     if(!r.ok){ if(r.status>=500&&i<4) continue; throw new Error('Pollinations HTTP '+r.status); }
     const b=await r.blob(); if(!b.type.startsWith('image/')) { await sleep(5000); continue; }
@@ -1044,7 +1045,7 @@ async function imaginiRapide(P, cb){
   const deDesenat=alegeUniform(lipsa, maxAI);
   urma('imagini', `desene AI: ${deDesenat.length}`);
   const desen=async i=>{ try{ P.scene[i].img=await genereazaImagine(promptImagine(P.scene[i].imagine,s), s.format, P.seed+i); }catch(e){ log('AI fail',i,e.message); } gata++; tick(rapid?'':`desene gratuite: ~45s fiecare`); };
-  if(rapid) await inParalel(deDesenat, 3, desen); else for(const i of deDesenat) await desen(i);
+  const tDes=Date.now(); if(rapid) await inParalel(deDesenat, 3, desen); else for(const i of deDesenat){ if(Date.now()-tDes>300000) break; await desen(i); } // max 5 minute pentru desene
   if(s.provImg==='foto') for(const i of [...Array(N).keys()].filter(i=>!P.scene[i].img)){ const f=await fotoScena(P,i).catch(()=>null); if(f) P.scene[i].img=f; }
   // 3) scenele rămase refolosesc o imagine apropiată, cu alt cadraj (detaliu), ca să nu aștepți
   const surse=P.scene.map((x,i)=>x.img&&!x.img.rezerva?i:-1).filter(i=>i>=0);
