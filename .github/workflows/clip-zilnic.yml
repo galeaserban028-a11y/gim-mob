@@ -1,0 +1,39 @@
+name: Clipul zilei (Moși Marcu)
+on:
+  schedule:
+    - cron: '20 13 * * *'   # 15:20 ora României iarna (16:20 vara) — gata pe la 17
+  workflow_dispatch:
+    inputs:
+      subiect:
+        description: 'Subiect anume (gol = următorul dosar din listă)'
+        required: false
+      durata:
+        description: 'Durata în secunde (900 = 15 minute)'
+        required: false
+        default: '900'
+permissions:
+  contents: write
+concurrency:
+  group: clip-zilnic
+  cancel-in-progress: false
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pregătesc robotul
+        run: npm i --no-save --no-package-lock playwright-core@1 && google-chrome --version
+      - name: Fac clipul zilei
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          SUBIECT: ${{ github.event.inputs.subiect }}
+          DURATA: ${{ github.event.inputs.durata || '900' }}
+        run: node robot/clip-zilnic.mjs
+      - name: Public clipurile în aplicație
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash robot/publica.sh

@@ -73,6 +73,7 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
 <header><canvas id="logo" width="112" height="112"></canvas><h1>Mașina de Povești<small>Clipuri gratuite pentru Facebook, de la zero, dintr-un singur click</small></h1></header>
 <nav>
   <button data-tab="creeaza" class="on">🎬 Creează</button>
+  <button data-tab="zile">📅 Clipurile zilei</button>
   <button data-tab="setari">⚙️ Setări</button>
   <button data-tab="studiu">📊 Studiu Facebook</button>
   <button data-tab="ajutor">❓ Ajutor</button>
@@ -98,7 +99,7 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
     <select id="platforma"><option value="facebook">📘 Facebook Reels</option><option value="yt_shorts">▶️ YouTube Shorts</option><option value="yt_lung">📺 YouTube video lung (aici sunt banii)</option></select>
     <div class="row">
       <div><label>Format</label><select id="format"><option value="9:16">Reel vertical 9:16 (recomandat)</option><option value="16:9">Orizontal 16:9</option></select></div>
-      <div><label>Durată</label><select id="durata"><option value="35">~35 secunde</option><option value="60" selected>~60 secunde (recomandat)</option><option value="90">~90 secunde</option><option value="150">~2,5 minute</option><option value="300">~5 minute (YouTube)</option><option value="480">~8 minute (YouTube, reclame la mijloc)</option></select></div>
+      <div><label>Durată</label><select id="durata"><option value="35">~35 secunde</option><option value="60" selected>~60 secunde (recomandat)</option><option value="90">~90 secunde</option><option value="150">~2,5 minute</option><option value="300">~5 minute (YouTube)</option><option value="900">~15 minute (YouTube, clipul zilei)</option><option value="480">~8 minute (YouTube, reclame la mijloc)</option></select></div>
     </div>
     <label>Calitate video</label>
     <select id="rezolutie"><option value="auto">Automat (1080p; 720p pe iPhone, ca să nu se închidă pagina)</option><option value="1080">1080p — cea mai bună</option><option value="720">720p — mai ușor pentru telefon</option></select>
@@ -169,6 +170,17 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
     <label>Scenariul</label>
     <pre id="scenariuOut"></pre>
   </div>
+</section>
+
+<!-- ===================== CLIPURILE ZILEI ===================== -->
+<section id="tab-zile" class="hide">
+  <div class="card">
+    <h2>📅 Clipurile zilei — gata de publicat</h2>
+    <p class="mut">În fiecare zi, pe la ora 17, robotul face singur un dosar nou: clipul lung de ~15 minute pentru YouTube, părțile pentru TikTok, 3 titluri, 3 miniaturi, descrierea cu minutajul și etichetele. Tu doar descarci și publici.</p>
+    <div class="btns"><button class="btn" id="btnZileReincarca">🔄 Verifică din nou</button></div>
+    <div id="zileStare" class="mut"></div>
+  </div>
+  <div id="zileLista"></div>
 </section>
 
 <!-- ===================== SETĂRI ===================== -->
@@ -346,7 +358,7 @@ const S = () => { const s={}; for(const k of CAMPURI){ const el=$('#'+k); if(el)
 /* ---------------- Tab-uri ---------------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  for(const t of ['creeaza','setari','studiu','ajutor']) $('#tab-'+t).classList.toggle('hide', t!==b.dataset.tab);
+  for(const t of ['creeaza','zile','setari','studiu','ajutor']) $('#tab-'+t).classList.toggle('hide', t!==b.dataset.tab);
 });
 
 /* ---------------- Progres ---------------- */
@@ -2200,7 +2212,7 @@ function textTikTok(P, nr, tot, titluParte){
   (sc.hashtaguri||[]).forEach(h=>{ const t=String(h).trim(); if(t.startsWith('#')&&!tags.some(x=>x.toLowerCase()===t.toLowerCase())&&tags.length<9) tags.push(t); });
   return [`${sc.titlu} — partea ${nr}/${tot}${titluParte?': '+titluParte:''} 🕵️`, `▶ Clipul întreg e pe YouTube${nume?': '+nume:''} (link în bio)`, nr<tot? `Partea ${nr+1} vine pe profil 👀` : `Tu ce crezi că s-a întâmplat de fapt? 👇`, '', tags.join(' ')].join('\n');
 }
-async function faScurte(){
+async function faScurte(maxParti=10){
   const st=$('#scurteStare'), lista=$('#scurteLista'), btn=$('#btnScurte');
   if(lucreaza){ st.textContent='Aștept să termine clipul care se face acum.'; return; }
   const d=await idbGet('sursa'); if(!d||!d.scene){ st.textContent='Fă întâi un clip nou (clipurile vechi nu au păstrat vocea și imaginile).'; return; }
@@ -2210,7 +2222,7 @@ async function faScurte(){
     try{ await document.fonts.load(FONT(60)); }catch(e){}
     const B=await incarcaProiect({...d, setari:{...d.setari, format:'9:16'}});
     B.scene.forEach(sc=>{ const im=sc.img; if(im&&im.bmp&&!im.fundal&&im.bmp.width>im.bmp.height*1.05){ im.fundal=faFundal(im.bmp,B.L); im.polaroid=!!im.foto&&B.setari.tema==='dosar'; } }); // pozele late: întregi, pe fundal estompat
-    const parti=imparteInParti(B.scene), N=parti.length;
+    const parti=imparteInParti(B.scene).slice(0,maxParti), N=parti.length;
     for(let k=0;k<N;k++){
       const [a,b]=parti[k]; const scene=B.scene.slice(a,b).map((sc,j)=>({...sc, capitol: j===0? null : sc.capitol}));
       const titluParte=B.scene[a].capitol||''; const carlig= k===0? B.scenariu.carlig_ecran : (titluParte? titluParte.toUpperCase() : `PARTEA ${k+1}`);
@@ -2237,7 +2249,59 @@ function arataScurt(it){
 }
 $('#btnScurte').onclick=faScurte;
 (async()=>{ try{ const sc=await idbGet('scurte'); if(sc&&sc.length){ sc.forEach(arataScurt); $('#scurteStare').textContent='Ultimele clipuri pentru TikTok:'; } }catch(e){} })();
-if(TEST) window.__faScurte=faScurte; if(TEST) window.__desen=deseneazaCadru;
+if(TEST) window.__faScurte=faScurte;
+/* ---------- 📅 Clipurile zilei (făcute de robotul de pe GitHub) ---------- */
+const REPO_ZILE='galeaserban028-a11y/gim-mob';
+const escH=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function incarcaZile(){
+  const st=$('#zileStare'), l=$('#zileLista'); st.textContent='Caut clipurile…';
+  let idx=null; for(const u of [`https://raw.githubusercontent.com/${REPO_ZILE}/main/povesti/zile/index.json?t=${Date.now()}`, `./zile/index.json?t=${Date.now()}`]){ try{ const r=await fetch(u,{cache:'no-store'}); if(r.ok){ idx=await r.json(); break; } }catch(e){} }
+  if(!idx||!idx.length){ st.textContent='Încă nu e niciun clip. Primul vine azi sau mâine pe la ora 17.'; l.innerHTML=''; return; }
+  st.textContent=`${idx.length} ${idx.length===1?'zi':'zile'} · cel mai nou sus`; l.innerHTML='';
+  idx.slice(0,14).forEach((z,k)=>l.appendChild(cardZi(z,k===0)));
+}
+function cardZi(z, deschis){
+  const d=document.createElement('div'); d.className='card'; const img=f=>`./zile/${z.data}/${f}`, raw=f=>`https://raw.githubusercontent.com/${REPO_ZILE}/main/povesti/zile/${z.data}/${f}`;
+  const copiaza=(t,b)=>navigator.clipboard.writeText(t).then(()=>{ const o=b.textContent; b.textContent='✅ Copiat'; setTimeout(()=>b.textContent=o,1500); }).catch(()=>{});
+  d.innerHTML=`<details ${deschis?'open':''}><summary style="cursor:pointer"><b>${escH(z.data)}</b> — ${escH(z.titlu)}${z.durata?` · ${Math.round(z.durata/60)} min`:''}</summary>
+    <h2 style="margin-top:12px">▶️ YouTube (clipul lung)</h2>
+    <div class="btns"><a class="btn y" href="${escH(z.video)}">⬇️ Descarcă clipul (${z.mb||'?'} MB)</a><button class="btn" data-c="desc">📋 Descrierea + minutajul</button><button class="btn" data-c="tag">🏷️ Etichetele</button></div>
+    <label>Titluri (pune-le pe toate 3 la „Test și comparare”)</label>
+    ${(z.titluri||[]).map((t,i)=>`<div class="btns" style="align-items:center"><span style="flex:1">${i+1}. ${escH(t)}</span><button class="btn" data-t="${i}">📋</button></div>`).join('')}
+    <div class="vgrid">${(z.miniaturi||[]).map((f,i)=>`<div class="vcard"><img alt="Miniatura ${i+1}" src="${escH(img(f))}" onerror="this.onerror=null;this.src='${escH(raw(f))}'"><a class="btn" href="${escH(raw(f))}" download="${escH(f)}">💾 Miniatura ${i+1}</a></div>`).join('')}</div>
+    <h2 style="margin-top:14px">📱 TikTok (${(z.tiktok||[]).length} părți)</h2>
+    ${(z.tiktok||[]).map((p,i)=>`<div class="vcard" style="margin-top:8px"><b>Partea ${i+1} · ${Math.round(p.durata||0)}s</b><div class="btns"><a class="btn y" href="${escH(p.video)}">⬇️ Descarcă</a><button class="btn" data-k="${i}">📋 Textul pentru TikTok</button></div></div>`).join('')}
+    <p class="mut" style="margin-top:10px">Ordinea bună: publici clipul lung pe YouTube, apoi o parte pe TikTok la câteva ore. Pe YouTube, la „Conținut modificat sau sintetic” alegi Da.</p></details>`;
+  d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>copiaza(z.titluri[+b.dataset.t],b));
+  d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>copiaza(z.tiktok[+b.dataset.k].text,b));
+  d.querySelector('[data-c="desc"]').onclick=e=>copiaza(z.descriere||'',e.target); d.querySelector('[data-c="tag"]').onclick=e=>copiaza((z.taguri||[]).join(', '),e.target);
+  return d;
+}
+$('#btnZileReincarca').onclick=incarcaZile;
+document.querySelector('nav button[data-tab="zile"]').addEventListener('click',()=>incarcaZile());
+/* ---------- modul robot: GitHub îl pornește zilnic, fără om ---------- */
+function urmatoareaIdee(){ const cat=Object.values(BANCA_DOSAR); const max=Math.max(...cat.map(c=>c.length));
+  for(let k=0;k<max;k++) for(const c of cat){ const t=c[k]; if(t&&!eFolosit(t)) return t; } return IDEI_DOSAR[Math.floor(Math.random()*IDEI_DOSAR.length)]; }
+if(new URLSearchParams(location.search).has('robot')) window.__robot={
+  async ruleaza(opt={}){
+    const idee=opt.subiect||urmatoareaIdee(); $('#subiect').value=idee; window.__REZULTAT=null;
+    await creeaza();
+    if(!window.__REZULTAT) throw new Error('Clipul nu s-a făcut: '+(($('#eroare')?.innerText)||'').slice(0,800));
+    marcheazaFolosit(idee);
+    await faScurte(opt.maxScurte||6);
+    return idee;
+  },
+  async exporta(){ // pornește descărcările (robotul le prinde) și întoarce textele
+    const ult=await idbGet('ultimul'), sc=(await idbGet('scurte'))||[], P=PROIECT; const fis=[];
+    const desc=async(blob,nume)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nume; document.body.appendChild(a); a.click(); a.remove(); fis.push(nume); await sleep(1500); };
+    const ext=(ult.video.type||'').includes('webm')?'webm':'mp4'; await desc(ult.video,'lung.'+ext);
+    for(let i=0;i<(ult.variante||[]).length;i++) await desc(ult.variante[i].blob,`miniatura-${i+1}.jpg`);
+    for(const it of sc) await desc(it.blob,`tiktok-${it.nr}.${(it.blob.type||'').includes('webm')?'webm':'mp4'}`);
+    const scn=P.scenariu; const yt=textYouTube(P,'yt_lung'); const descriere=(yt.split('DESCRIERE:\n')[1]||'').split('\n\nTAGURI')[0].trim();
+    return {fisiere:fis, titlu:scn.titlu_youtube||scn.titlu, titluri:(scn.titluri||[]).slice(0,3), descriere, taguri:scn.taguri||[], durata:P.durata,
+      tiktok:sc.map(it=>({text:it.text, durata:it.durata})), surse:(P.surse||[]).map(x=>x.url), vocea:P.vocea};
+  }
+}; if(TEST) window.__desen=deseneazaCadru;
 async function montajSiFinal(P){
   pas('montaj','run');
   try{ await document.fonts.load(FONT(60)); await document.fonts.load(FONT(60,800)); }catch(e){}
