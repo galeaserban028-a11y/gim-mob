@@ -81,7 +81,7 @@ export default {
     if (new URL(req.url).pathname === '/stripe-webhook' && req.method === 'POST') {
       try { return await stripeWebhook(req, env); } catch (e) { return new Response('error: ' + e.message, {status: 500}); }
     }
-    const allowed = (env.ALLOWED_ORIGINS || 'https://galeaserban028-a11y.github.io').split(',').map(s => s.trim());
+    const allowed = (env.ALLOWED_ORIGINS || 'https://atelia-build.pages.dev,https://galeaserban028-a11y.github.io').split(',').map(s => s.trim());
     const origin = req.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0],
