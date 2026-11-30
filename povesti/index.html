@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#14110f;--card:#1f1a17;--card2:#2a231f;--line:#3a312b;--txt:#f5efe9;--mut:#b5a99f;--acc:#ffd400;--red:#e2262a;--ok:#3ecf72;--warn:#ffb020}
 *{box-sizing:border-box}
@@ -87,7 +87,7 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
   </div>
   <div class="card">
     <label style="margin-top:0">Canalul</label>
-    <select id="tema"><option value="dosar">🕵️ Dosarele lui Moș Ghiță (cazuri și mistere din istoria României)</option><option value="mos">👴 Povești cu Moș Ghiță (originea lucrurilor)</option></select>
+    <select id="tema"><option value="dosar">🔦 Dosarele Străjerului (cazuri și mistere din istoria României)</option><option value="mos">👴 Povești cu Moș Ghiță (originea lucrurilor)</option></select>
     <h2 style="margin-top:12px">Despre ce e clipul?</h2>
     <input id="subiect" placeholder="ex: De ce zicem „trage apa” când apăsăm pe un buton?" autocomplete="off">
     <div class="chips" id="categorii" style="margin-top:10px"></div>
@@ -212,8 +212,8 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
   <div class="card">
     <h2>Personajul și canalul</h2>
     <div class="row">
-      <div><label>Numele bunicului</label><input id="numeMascota" value="Moș Ghiță"></div>
-      <div><label>Numele paginii</label><input id="numePagina" placeholder="ex: Povești cu Moș Ghiță"></div>
+      <div><label>Numele personajului</label><input id="numeMascota" value="Străjerul"></div>
+      <div><label>Numele paginii</label><input id="numePagina" value="Moși Marcu · @Moșimarcu23" placeholder="ex: Moși Marcu · @Moșimarcu23"></div>
     </div>
     <label>Fraza de final</label>
     <input id="semnatura" value="Hai că v-am lăsat. Pe data viitoare, nepoților!">
@@ -324,6 +324,10 @@ const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TEST = new URLSearchParams(location.search).has('test');
+try{ if(localStorage.getItem('povesti_ver2')!=='strajer'){ const st=JSON.parse(localStorage.getItem('povesti_setari')||'{}'); // trecerea la Străjer + canalul Moși Marcu
+  if(!st.tema||st.tema==='dosar'){ st.numeMascota='Străjerul'; if(!st.numePagina||/Moș Ghiță/i.test(st.numePagina)) st.numePagina='Moși Marcu · @Moșimarcu23';
+    if(!st.semnatura||/nepoților/i.test(st.semnatura)) st.semnatura='Dosar închis. Ne vedem la următorul caz.'; if(!st.voceMos||/dosar_mos|\|cald/.test(st.voceMos)) st.voceMos='Charon|documentar';
+    localStorage.setItem('povesti_setari',JSON.stringify(st)); } localStorage.setItem('povesti_ver2','strajer'); } }catch(e){}
 
 /* ---------------- Setări ---------------- */
 const CAMPURI = ['geminiKey','workerUrl','provText','provImg','provAI','provVoce','stilImg','numeMascota','numePagina','semnatura','optMascota','optSubt','optMuzica','optSfx','optVerif','format','durata','tip','rezolutie','vitezaImg','voceMos','platforma','tema'];
@@ -520,9 +524,9 @@ const TIPURI={
   jaf:'JAFUL / EVADAREA: oamenii, planul, ziua cu pricina pas cu pas, cum au fost prinși (sau nu) și ce s-a ales de ei.'
 };
 const INTRO_DOSAR=s=>`Ești scenaristul unui canal românesc de DOCUMENTARE despre dosare, crime istorice, jafuri, spioni, evadări și mistere din istoria României.
-Naratorul e ${s.numeMascota}, un bunic care a citit toate dosarele vechi din arhive și le povestește nepoților, seara, la lumina lămpii.
-Ton: serios și captivant, ca un documentar bun, dar cu căldura unui bunic. Cel mult 2 replici scurte de bunic în tot clipul
-(ex: „Țineți minte numele ăsta, nepoților.” / „Aici, nepoților, lucrurile se complică.”) — nu glume, nu ironii despre victime.
+Naratorul e Străjerul: o siluetă cu glugă și felinar, fără chip, care păzește dosarele uitate ale României și le aduce la lumină.
+Ton: documentar serios, calm, captivant, cu suspans — ca cele mai bune documentare de pe YouTube. Fără „nepoților”, fără glume, fără ironii despre victime.
+Cel mult 2 replici scurte de-ale Străjerului în tot clipul (ex: „Țineți minte numele ăsta.” / „Aici, lucrurile se complică.”).
 
 REGULI DOSAR (obligatorii):
 A. COLD OPEN: prima scenă pornește din momentul cel mai intrigant al cazului (max 2 propoziții scurte, la prezent), apoi: „Dar ca să înțelegem cum s-a ajuns aici, trebuie să ne întoarcem în <anul>.”
@@ -534,7 +538,7 @@ F. Propoziții scurte, ritm de suspans, diacritice corecte. Fără „Salutare�
 G. ${REGULI_PLATFORMA[s.platforma||'facebook']}
 `;
 function sistemScenariu(s){
-  if(s.tema==='dosar') return INTRO_DOSAR(s)+'\n'+sistemComun(s).split('7. ADEVĂR:')[1].replace(/^/, '7. ADEVĂR:');
+  if(s.tema==='dosar'){ let t=INTRO_DOSAR(s)+'\n'+sistemComun(s).split('7. ADEVĂR:')[1].replace(/^/, '7. ADEVĂR:'); const k=t.lastIndexOf('   {"capitol":'); if(k>0){ const e=t.indexOf('\n',k); t=t.slice(0,k)+'   '+SCHEMA_SCENA_DOC+t.slice(e); } return t+'\n'+REGULI_VIZUAL; }
   return sistemComun(s);
 }
 function sistemComun(s){
@@ -631,7 +635,7 @@ SCRIE ACUM DOAR CAPITOLUL ${k+1}: „${cap[k].titlu}” — ${cap[k].rezumat}. S
 ${k===0?'Începe cu COLD OPEN-ul (regula A).':'Continuă natural de la: „'+ultime+'”'}
 ${k===cap.length-1?'E ultimul capitol: încheie cu ce s-a ales de oameni, întrebarea pentru comentarii și semnătura.':''}
 Lungime: ~${perCap} cuvinte, în ${Math.max(3,Math.round(perCap/22))}–${Math.max(4,Math.round(perCap/18))} scene. Prima scenă are "capitol": "${cap[k].titlu}", celelalte "capitol": null.
-Răspunde DOAR cu JSON: {"scene": [{"capitol": ..., "text": "...", "foto": "...", "imagine": "...", "eticheta": {...} sau null}]}
+Răspunde DOAR cu JSON: {"scene": [${s.tema==='dosar'? SCHEMA_SCENA_DOC : '{"capitol": ..., "text": "...", "foto": "...", "imagine": "...", "eticheta": {...} sau null}'}]}
 
 SURSE:\n${surseTxt}`;
     let r; try{ r=await textAI(baza,pr); }catch(e){ r=await textAI(baza,pr+'\n\nRăspunde STRICT cu JSON valid, scurt și complet.'); }
@@ -661,6 +665,9 @@ function normalizeazaScenariu(sc, s){
     imagine: String(x.imagine||x.image||sc.titlu||'').trim(),
     foto: String(x.foto||'').trim(),
     capitol: x.capitol&&String(x.capitol).trim()&&String(x.capitol)!=='null'? diacritice(String(x.capitol).trim()) : null,
+    vizual: s.tema==='dosar'? normVizual(x.vizual) : null,
+    foto_eticheta: x.foto_eticheta? diacritice(String(x.foto_eticheta)).toUpperCase().split(/\s+/).slice(0,3).join(' ').slice(0,28) : '',
+    respins: x.respins===true,
     eticheta: x.eticheta&&x.eticheta.text? {text:diacritice(String(x.eticheta.text)).toUpperCase().split(/\s+/).slice(0,5).join(' '), accent:diacritice(String(x.eticheta.accent||'')).toUpperCase(), stil:['alb','rosu','galben'].includes(x.eticheta.stil)?x.eticheta.stil:'alb'} : null
   }));
   for(const k of ['titlu','carlig_ecran','accent_carlig','coperta_text','coperta_sub','postare','intrebare']) sc[k]=diacritice(sc[k]||'');
@@ -1269,20 +1276,22 @@ function eticheta(x, text, accent, stil, cx, cy, px, scala=1, rot=-0.03, maxW=99
 const easeOutBack=t=>{ const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); };
 const easeInOut=t=>0.5-0.5*Math.cos(Math.PI*clamp(t,0,1));
 
-function deseneazaImagine(x, L, img, prog, idx, alpha=1){
+function deseneazaImagine(x, L, img, prog, idx, alpha=1, offX=0, info=null){
   if(!img) return;
   if(img.fundal){ // poză cu alt format decât cadrul: fundal estompat + poza întreagă, cu zoom lent
     const p=easeInOut(prog); x.globalAlpha=alpha;
     x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; const fb=img.fundal, fs=Math.max(L.W/fb.width,L.H/fb.height)*(1.05+0.04*p); x.drawImage(fb,(L.W-fb.width*fs)/2,(L.H-fb.height*fs)/2,fb.width*fs,fb.height*fs);
     const b=img.bmp; const baza=(L.v? Math.max(L.W/b.width, Math.min(L.H*0.5/b.height, L.W*1.45/b.width)) : Math.min(L.W*0.92/b.width, L.H*0.92/b.height))*(img.detaliu?1.3:1);
     const z=baza*(1.0+0.08*(idx%2?1-p:p)); const dw=b.width*z, dh=b.height*z; const cy=L.v? L.H*0.40 : L.H*0.5;
-    if(img.polaroid){ // fotografie prinsă cu pioneză pe panoul de anchetă
-      const k=Math.min(0.86,(L.W*0.86)/dw,(L.H*0.62)/dh), w2=dw*k, h2=dh*k, bx=(L.W-w2)/2+(idx%3-1)*L.W*0.015*p, byy=cy-h2/2, rot=((idx*37)%7-3)*0.012, m=Math.max(14,w2*0.025);
-      x.save(); x.translate(bx+w2/2,byy+h2/2); x.rotate(rot); x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=35; x.shadowOffsetY=12;
-      x.fillStyle='#f3efe6'; x.fillRect(-w2/2-m,-h2/2-m,w2+2*m,h2+m*3.2); x.shadowColor='transparent'; x.drawImage(b,-w2/2,-h2/2,w2,h2);
-      x.fillStyle='#c91d24'; x.beginPath(); x.arc(0,-h2/2-m*0.4,m*0.85,0,7); x.fill(); x.fillStyle='rgba(255,255,255,.5)'; x.beginPath(); x.arc(-m*0.25,-h2/2-m*0.65,m*0.28,0,7); x.fill();
+    if(img.polaroid){ // fotografie printată, înclinată, cu etichetă (stil documentar)
+      const k=Math.min(0.9,(L.W*(L.v?0.86:0.6))/dw,(L.H*(L.v?0.46:0.64))/dh), w2=dw*k, h2=dh*k, bx=(L.W-w2)/2+offX+(idx%3-1)*L.W*0.012*p, byy=cy-h2/2+(L.v?0:L.H*0.03), rot=((idx*37)%7-3)*0.011, m=Math.max(10,w2*0.02);
+      x.save(); x.translate(bx+w2/2,byy+h2/2); x.rotate(rot); x.shadowColor='rgba(0,0,0,.7)'; x.shadowBlur=45; x.shadowOffsetY=16;
+      x.fillStyle='#f4f1ea'; x.fillRect(-w2/2-m,-h2/2-m,w2+2*m,h2+2*m); x.shadowColor='transparent'; x.drawImage(b,-w2/2,-h2/2,w2,h2);
+      if(info&&info.et){ const fp=Math.max(22,Math.round(w2*0.035)); x.font=FONT(fp,800); x.textBaseline='middle'; const tw=x.measureText(info.et).width+fp*1.1, th=fp*1.7; x.fillStyle='rgba(14,14,16,.86)'; x.fillRect(-w2/2+m,h2/2-th-m,tw,th); x.fillStyle='#f2f2f2'; x.fillText(info.et,-w2/2+m+fp*0.55,h2/2-th/2-m+1); }
+      if(info&&info.respins){ const q=clamp(((info.d||0)-0.55)/0.4,0,1), r=Math.min(w2,h2)*0.42; if(q>0){ x.lineCap='round';
+        for(const [col,lw] of [['rgba(0,0,0,.5)',30],['#d8241c',20]]){ x.strokeStyle=col; x.lineWidth=lw; x.beginPath(); x.moveTo(-r,-r); x.lineTo(-r+2*r*Math.min(1,q*2),-r+2*r*Math.min(1,q*2)); if(q>0.5){ const q2=(q-0.5)*2; x.moveTo(r,-r); x.lineTo(r-2*r*q2,-r+2*r*q2); } x.stroke(); } } }
       x.restore(); }
-    else { x.save(); x.shadowColor='rgba(0,0,0,.55)'; x.shadowBlur=40; x.drawImage(b,(L.W-dw)/2+(idx%3-1)*L.W*0.02*p,cy-dh/2,dw,dh); x.restore(); }
+    else { x.save(); x.shadowColor='rgba(0,0,0,.55)'; x.shadowBlur=40; x.drawImage(b,(L.W-dw)/2+offX+(idx%3-1)*L.W*0.02*p,cy-dh/2,dw,dh); x.restore(); }
     x.globalAlpha=1; return;
   }
   const {bmp,taieJos=0}=img; const sw=bmp.width, sh=bmp.height*(1-taieJos);
@@ -1342,11 +1351,231 @@ function construiesteCronologie(proiect){
   scene.forEach((sc,i)=>{ sc.start=t; sc.durata=sc.voce.durata+(i===scene.length-1?0.9:(sc.voce.continua?0:0.28)); t+=sc.durata; });
   proiect.durata=t;
   const toate=[]; scene.forEach(sc=>toate.push(...cuvinteCuTimp(sc)));
-  proiect.cuvinte=toate; proiect.grupuri=grupuriSubtitrari(toate);
+  proiect.cuvinte=toate; proiect.grupuri=grupuriSubtitrari(toate); proiect.fraze=grupuriFraze(toate); proiect._ani=null;
   proiect.intrebari=[]; scene.forEach(sc=>sc.voce.segmente.forEach(g=>{ if(/\?/.test(g.text)) proiect.intrebari.push({s:sc.start+g.start, e:sc.start+g.end}); }));
   proiect.etichete=scene.map((sc,i)=>sc.eticheta? {...sc.eticheta, t:sc.start+0.25, end:sc.start+sc.durata, i} : null).filter(Boolean);
 }
+/* =====================================================
+   STILUL DOCUMENTAR (Dosarele Străjerului) — hartă, ani mari, cronologie, documente, poze printate, Străjerul
+   ===================================================== */
+const SERIF=(px,w=400,it='')=>`${it}${w} ${px}px "Libre Baskerville", Georgia, "Times New Roman", serif`;
+const RO_CONTUR=[821,245,832,235,845,229,876,223,877,229,882,231,890,229,903,232,922,240,940,242,957,237,965,231,971,226,969,219,963,198,960,192,956,184,905,176,908,180,907,187,905,192,909,198,898,199,893,197,889,192,892,181,887,175,885,164,881,157,889,157,885,151,870,137,864,130,866,98,859,80,859,74,842,74,837,74,822,77,805,82,795,92,788,99,774,96,767,100,756,102,743,102,712,115,685,115,649,108,622,101,593,87,582,77,568,71,550,67,516,69,481,74,443,79,423,76,395,79,354,85,323,87,292,83,287,86,287,95,291,99,298,102,303,108,294,113,278,120,270,124,268,129,258,134,253,138,249,144,250,149,255,154,262,156,270,156,272,161,264,165,250,171,235,168,220,156,209,154,203,162,191,167,174,168,163,171,160,175,152,179,136,183,139,187,144,187,152,188,147,194,141,196,136,199,140,202,143,208,147,211,147,217,138,220,123,224,115,229,102,232,94,237,87,243,80,247,78,254,77,260,78,266,77,272,71,274,65,278,58,287,53,290,44,294,36,298,30,305,24,311,51,317,61,313,66,315,71,317,74,322,84,326,104,324,112,328,117,335,126,341,125,349,130,357,136,362,141,365,150,370,148,375,158,388,165,396,166,404,172,408,179,414,187,430,195,436,199,440,200,450,204,454,211,457,219,463,225,470,229,473,235,474,242,476,249,477,256,476,268,480,285,492,291,496,306,501,309,505,314,509,320,508,341,499,363,500,368,499,400,494,406,495,418,491,428,491,438,494,449,495,458,493,465,488,484,476,489,472,498,472,507,475,517,482,546,491,569,493,591,497,616,499,624,506,628,511,631,520,644,523,657,525,671,526,679,526,690,521,698,516,701,511,708,505,715,496,723,484,725,478,728,472,734,464,745,455,752,448,761,434,770,429,777,423,780,417,786,411,797,404,807,398,815,379,820,371,824,364,822,351,824,345,820,335,812,314,810,297,811,288,811,283,816,271,816,265,809,261,816,251,821,245]; // conturul României (lon*100-2000, lat*100-4300)
+const ORASE={'bucuresti':[26.10,44.43],'cluj napoca':[23.59,46.77],'cluj':[23.59,46.77],'timisoara':[21.23,45.75],'iasi':[27.60,47.16],'constanta':[28.65,44.18],'craiova':[23.80,44.32],'brasov':[25.60,45.65],'galati':[28.05,45.44],'ploiesti':[26.02,44.94],'oradea':[21.92,47.07],'braila':[27.97,45.27],'arad':[21.31,46.18],'pitesti':[24.87,44.86],'sibiu':[24.15,45.79],'bacau':[26.91,46.57],'targu mures':[24.56,46.54],'baia mare':[23.58,47.66],'buzau':[26.82,45.15],'botosani':[26.67,47.75],'satu mare':[22.88,47.79],'ramnicu valcea':[24.37,45.10],'valcea':[24.37,45.10],'suceava':[26.25,47.65],'piatra neamt':[26.37,46.93],'drobeta turnu severin':[22.66,44.63],'turnu severin':[22.66,44.63],'focsani':[27.18,45.70],'targu jiu':[23.27,45.04],'tulcea':[28.79,45.18],'targoviste':[25.46,44.93],'bistrita':[24.50,47.13],'resita':[21.89,45.30],'slatina':[24.36,44.43],'calarasi':[27.33,44.20],'alba iulia':[23.58,46.07],'giurgiu':[25.97,43.90],'deva':[22.90,45.88],'hunedoara':[22.90,45.75],'zalau':[23.06,47.19],'sfantu gheorghe':[25.79,45.86],'vaslui':[27.73,46.64],'slobozia':[27.37,44.56],'alexandria':[25.33,43.97],'miercurea ciuc':[25.80,46.36],'sighisoara':[24.79,46.22],'sinaia':[25.55,45.35],'bran':[25.37,45.52],'petrosani':[23.37,45.42],'mangalia':[28.58,43.80],'sulina':[29.65,45.16],'snagov':[26.17,44.70],'mamaia':[28.62,44.25],'fagaras':[24.97,45.84],'turda':[23.78,46.57],'medias':[24.35,46.16],'hateg':[22.95,45.61],'curtea de arges':[24.68,45.14],'campina':[25.74,45.13],'roman':[26.93,46.92],'pascani':[26.72,47.25],'onesti':[26.77,46.25],'lugoj':[21.90,45.69],'sighetu marmatiei':[23.89,47.93],'sighet':[23.89,47.93],'radauti':[25.92,47.84],'vatra dornei':[25.36,47.35],'bicaz':[26.08,46.91],'aiud':[23.72,46.31],'gherla':[23.90,47.03],'jilava':[26.08,44.33],'ramnicu sarat':[27.06,45.38],'caracal':[24.35,44.11],'turnu magurele':[24.87,43.75],'medgidia':[28.27,44.25],'cernavoda':[28.03,44.34],'poarta alba':[28.40,44.21],'padurea hoia':[23.53,46.78],'hoia baciu':[23.53,46.78],'delta dunarii':[29.20,45.10],'bucegi':[25.45,45.40],'transfagarasan':[24.60,45.60],'sarmizegetusa':[23.31,45.62],'retezat':[22.90,45.37],'maramures':[24.00,47.70],'bucovina':[25.90,47.60],'dobrogea':[28.50,44.50],'transilvania':[24.50,46.50],'moldova':[27.20,46.90],'oltenia':[23.80,44.50],'banat':[21.70,45.60],'muntenia':[25.80,44.70]};
+function faraDiacritice(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+async function coordonate(loc){
+  const k=' '+faraDiacritice(loc)+' '; if(k.trim()==='') return null;
+  const chei=Object.keys(ORASE).sort((a,b)=>b.length-a.length); for(const n of chei) if(k.includes(' '+n+' ')) return ORASE[n];
+  try{ const u=`https://ro.wikipedia.org/w/api.php?action=query&prop=coordinates&titles=${encodeURIComponent(loc)}&redirects=1&format=json&origin=*`;
+    const j=await (await fetchTimeout(u,{},12000)).json(); const pg=Object.values(j.query?.pages||{})[0]; const c=pg?.coordinates?.[0];
+    if(c && c.lon>20 && c.lon<30 && c.lat>43.5 && c.lat<48.4) return [c.lon,c.lat]; }catch(e){}
+  return null;
+}
+async function pregatesteHarti(P){ for(const sc of P.scene){ const v=sc.vizual; if(v&&v.tip==='harta'&&v.lon==null){ const c=await coordonate(v.loc); if(c){ v.lon=c[0]; v.lat=c[1]; } else sc.vizual=null; } } }
+function normVizual(v){
+  if(!v||typeof v!=='object') return null; const tip=String(v.tip||'').toLowerCase(); const curat=q=>diacritice(String(q||'')).replace(/\s+/g,' ').trim();
+  if(tip==='an'){ const t=curat(v.text||v.an).toUpperCase(); return /\d/.test(t)&&t.length<=26? {tip, text:t} : null; }
+  if(tip==='cifra'){ const n=curat(v.numar||v.cifra).toUpperCase(), t=curat(v.text); return /\d/.test(n)&&n.length<=10? {tip, numar:n, text:t.split(' ').slice(0,5).join(' ')} : null; }
+  if(tip==='harta'){ const l=curat(v.loc); return l&&l.length<=40? {tip, loc:l} : null; }
+  if(tip==='cronologie'){ const a=parseInt(v.an,10); return a>=1000&&a<=2035? {tip, an:a} : null; }
+  if(tip==='document'){ const a=curat(v.antet).toUpperCase().slice(0,60), t=curat(v.text).split(' ').slice(0,34).join(' '); return t? {tip, antet:a||'DOCUMENT DE ARHIVĂ', text:t} : null; }
+  return null;
+}
+const REGULI_VIZUAL=`
+MONTAJ DOCUMENTAR (câmpuri în plus pe fiecare scenă):
+- "foto_eticheta": 1–3 cuvinte în română, MAJUSCULE, ce se vede în fotografie (ex: „TAXI”, „PENITENCIARUL JILAVA”, „1989”). "" dacă nu e cazul.
+- "vizual": null la majoritatea scenelor; la ~1 din 3 scene pune UNUL dintre (variază-le!):
+  {"tip":"an","text":"IANUARIE 2011"} — când apare o dată importantă (aproape mereu în scena de după cold open);
+  {"tip":"cifra","numar":"110","text":"conturi bancare"} — o cifră-șoc din surse;
+  {"tip":"harta","loc":"Râmnicu Vâlcea"} — când acțiunea se mută într-o localitate reală din România (numele exact al localității);
+  {"tip":"cronologie","an":1959} — când sărim în timp;
+  {"tip":"document","antet":"RAPORT DE POLIȚIE · 1959","text":"faptul-cheie, max 25 de cuvinte"} — un fapt-cheie din surse arătat ca fișă de arhivă. Antetul e GENERIC (tipul documentului + anul); NU inventa titluri de ziare, citate sau nume de publicații.
+  Toate anii, cifrele și locurile trebuie să fie din SURSE.
+- "respins": true doar când scena spune că ceva NU e adevărat / a fost exclus (se taie poza cu un X roșu); altfel false.`;
+const SCHEMA_SCENA_DOC='{"capitol": "titlul capitolului DOAR pe prima scenă a fiecărui capitol, altfel null", "text": "narațiunea scenei", "foto": "real photo search EN", "foto_eticheta": "1-3 CUVINTE RO", "imagine": "illustration prompt EN", "eticheta": {"text": "MAX 4 CUVINTE", "accent": "cuvânt roșu", "stil": "alb"} sau null, "vizual": null sau {...}, "respins": false}';
+
+function proiectieRO(L){
+  const lon0=20.15,lon1=29.85,lat0=43.55,lat1=48.35, kx=Math.cos(46*Math.PI/180); const w=(lon1-lon0)*kx, h=lat1-lat0;
+  const s=Math.min(L.W*(L.v?0.86:0.6)/w, L.H*(L.v?0.42:0.7)/h), ox=L.W/2-w*s/2, oy=L.H*(L.v?0.47:0.55)-h*s/2;
+  return (lon,lat)=>[ox+(lon-lon0)*kx*s, oy+(lat1-lat)*s];
+}
+let _conturRO=null;
+function conturRO(L){ if(_conturRO&&_conturRO.W===L.W&&_conturRO.H===L.H) return _conturRO.p; const pr=proiectieRO(L), p=new Path2D();
+  for(let k=0;k<RO_CONTUR.length;k+=2){ const [X,Y]=pr((RO_CONTUR[k]+2000)/100,(RO_CONTUR[k+1]+4300)/100); k? p.lineTo(X,Y) : p.moveTo(X,Y); } p.closePath(); _conturRO={W:L.W,H:L.H,p}; return p; }
+function metal3D(x, text, cx, cy, px, maxW){
+  x.font=FONT(px); let w=x.measureText(text).width; if(w>maxW){ px*=maxW/w; x.font=FONT(px); }
+  x.textAlign='center'; x.textBaseline='middle'; const ad=Math.max(3,Math.round(px*0.08));
+  for(let k=ad;k>0;k--){ const c=22+Math.round(18*k/ad); x.fillStyle=`rgb(${c},${c},${c+4})`; x.fillText(text,cx+k*0.45,cy+k); }
+  const g=x.createLinearGradient(0,cy-px*0.5,0,cy+px*0.5); g.addColorStop(0,'#ffffff'); g.addColorStop(0.42,'#c4c7cc'); g.addColorStop(0.5,'#8b8f96'); g.addColorStop(0.72,'#eceef1'); g.addColorStop(1,'#8d9096');
+  x.fillStyle=g; x.fillText(text,cx,cy); x.lineWidth=Math.max(1.5,px*0.012); x.strokeStyle='rgba(255,255,255,.5)'; x.strokeText(text,cx,cy); x.textAlign='left'; return px;
+}
+function metalRanduri(x, text, cx, cy, px, maxW){ const w=text.split(' '); let r=[text];
+  if(w.length>1 && text.length>9){ const ult=w[w.length-1]; r=/^\d/.test(ult)? [w.slice(0,-1).join(' '), ult] : [w.slice(0,Math.ceil(w.length/2)).join(' '), w.slice(Math.ceil(w.length/2)).join(' ')]; }
+  x.font=FONT(px); const mw=Math.max(...r.map(q=>x.measureText(q).width)); if(mw>maxW) px*=maxW/mw;
+  const lh=px*1.02; r.forEach((q,k)=>metal3D(x,q,cx,cy+(k-(r.length-1)/2)*lh,px,maxW)); return cy+(r.length/2)*lh;
+}
+function tagIntunecat(x, text, accent, X, Y, px, alpha=1){
+  x.save(); x.globalAlpha*=alpha; x.font=FONT(px,800); x.textBaseline='middle'; const w=x.measureText(text).width+px*1.1, h=px*1.75;
+  x.fillStyle='rgba(16,16,18,.88)'; x.fillRect(X,Y,w,h); x.strokeStyle='rgba(255,255,255,.22)'; x.lineWidth=2; x.strokeRect(X+1,Y+1,w-2,h-2);
+  const acc=new Set(String(accent||'').split(/\s+/).filter(Boolean)); let xx=X+px*0.55; const sp=x.measureText(' ').width;
+  for(const c of text.split(' ')){ x.fillStyle=acc.has(c)?'#ff4b3a':'#f1f1f1'; x.fillText(c,xx,Y+h/2+1); xx+=x.measureText(c).width+sp; }
+  x.restore(); return w;
+}
+function grupuriFraze(cuv){ const g=[]; let cur=[];
+  for(const c of cuv){ cur.push(c); const txt=cur.map(q=>q.w).join(' '); if(cur.length>=6 || /[.,!?;:…]$/.test(c.w) || txt.length>34){ g.push(cur); cur=[]; } }
+  if(cur.length) g.push(cur); return g; }
+function captiuneSerif(x, L, grup, t){
+  const w=grup.map(c=>c.w), curat=q=>q.replace(/[„”"«».,!?;:…()]/g,'');
+  let hi=w.findIndex(q=>/\d/.test(q)); if(hi<0){ let best=-1, bl=4; w.forEach((q,k)=>{ const n=curat(q).length; if(n>bl||(n===bl&&k>best&&best>=0)){ bl=n; best=k; } }); hi=best; }
+  const a=clamp((t-grup[0].s+0.06)/0.18,0,1)*clamp((grup[grup.length-1].e+0.3-t)/0.15,0,1); if(a<=0) return;
+  let px=L.v?60:54; const maxW=L.W*(L.v?0.9:0.8); x.font=SERIF(px); const sp=x.measureText(' ').width; let tot=w.reduce((s,q)=>s+x.measureText(q).width,0)+sp*(w.length-1);
+  if(tot>maxW){ px*=maxW/tot; x.font=SERIF(px); tot=maxW; }
+  const y=(L.v?L.H*0.2:L.H*0.085)+(1-easeInOut(a))*10; let xx=L.W/2-tot/2; const sp2=x.measureText(' ').width;
+  x.save(); x.globalAlpha=a; x.textBaseline='middle'; x.shadowColor='rgba(0,0,0,.85)'; x.shadowBlur=18;
+  w.forEach((q,k)=>{ x.fillStyle= k===hi? '#ff6b3d' : '#f3efe6'; x.fillText(q,xx,y); xx+=x.measureText(q).width+sp2; }); x.restore();
+}
+function aniScenariu(P){ if(P._ani) return P._ani; const ys=[];
+  P.scene.forEach(s=>{ (s.text.match(/\b(1[0-9]\d\d|20[0-3]\d)\b/g)||[]).forEach(y=>ys.push(+y)); if(s.vizual?.an) ys.push(+s.vizual.an); (JSON.stringify(s.vizual||'').match(/\b(1[0-9]\d\d|20[0-3]\d)\b/g)||[]).forEach(y=>ys.push(+y)); });
+  let lo=Math.min(...ys), hi=Math.max(...ys); if(!isFinite(lo)){ lo=1950; hi=2025; } const span=Math.max(8,hi-lo); const pas=span>120?25:span>60?10:span>24?5:2;
+  lo=Math.floor((lo-span*0.08)/pas)*pas; hi=Math.ceil((hi+span*0.08)/pas)*pas; return P._ani={lo,hi,pas}; }
+function deseneazaVizual(x, P, c, d){
+  const L=P.L, v=c.vizual, dur=c.durata; if(!v) return;
+  if(v.tip==='an'||v.tip==='cifra'){ const tin=Math.min(dur-0.1,3.1); const a=Math.min(clamp(d/0.3,0,1), clamp((tin+0.35-d)/0.35,0,1)); if(a<=0) return;
+    x.save(); x.globalAlpha=a; x.fillStyle='rgba(6,6,8,.84)'; x.fillRect(0,0,L.W,L.H);
+    const z=1.08-0.08*easeOutBack(clamp(d/0.5,0,1))+0.03*clamp(d/tin,0,1); x.translate(L.W/2,L.H/2); x.scale(z,z); x.translate(-L.W/2,-L.H/2);
+    if(v.tip==='an') metalRanduri(x,v.text,L.W/2,L.H*(L.v?0.45:0.5),L.v?190:230,L.W*0.86);
+    else { metal3D(x,v.numar,L.W/2,L.H*(L.v?0.42:0.44),L.v?260:300,L.W*0.8); if(v.text){ x.font=SERIF(L.v?54:52); x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#e9e4da'; x.fillText(v.text,L.W/2,L.H*(L.v?0.53:0.62),L.W*0.86); x.textAlign='left'; } }
+    x.restore(); return; }
+  if(v.tip==='harta'&&v.lon!=null){ const tin=Math.min(dur,5.5); const a=Math.min(clamp(d/0.35,0,1), clamp((tin-d)/0.4,0,1)); if(a<=0) return;
+    const pr=proiectieRO(L), p=conturRO(L), B=pr(26.10,44.43), D=pr(v.lon,v.lat), departe=Math.hypot(D[0]-B[0],D[1]-B[1])>L.W*0.04;
+    x.save(); x.globalAlpha=a; x.fillStyle='#091018'; x.fillRect(0,0,L.W,L.H);
+    const vg=x.createRadialGradient(L.W/2,L.H/2,L.H*0.1,L.W/2,L.H/2,L.W*0.7); vg.addColorStop(0,'rgba(40,70,100,.25)'); vg.addColorStop(1,'rgba(0,0,0,.6)'); x.fillStyle=vg; x.fillRect(0,0,L.W,L.H);
+    const z=1+0.14*easeInOut(clamp(d/tin,0,1)); x.translate(D[0],D[1]); x.scale(z,z); x.translate(-D[0],-D[1]);
+    x.fillStyle='rgba(30,48,66,.55)'; x.fill(p); x.shadowColor='rgba(160,205,255,.95)'; x.shadowBlur=26; x.strokeStyle='rgba(214,232,250,.9)'; x.lineWidth=L.v?3:3.5; x.stroke(p); x.stroke(p); x.shadowBlur=0;
+    const lp=L.v?30:30; x.font=FONT(lp,800); x.textBaseline='middle';
+    if(departe){ x.fillStyle='#8f99a3'; x.beginPath(); x.arc(B[0],B[1],L.W*0.007,0,7); x.fill(); x.fillStyle='#c9d1d9'; x.fillText('BUCUREȘTI',B[0]+L.W*0.014,B[1]+lp*0.1);
+      const q=easeInOut(clamp((d-0.5)/1.3,0,1)), mx=(B[0]+D[0])/2+(D[1]-B[1])*0.25, my=(B[1]+D[1])/2-(D[0]-B[0])*0.25;
+      x.strokeStyle='#f0a63a'; x.lineWidth=L.v?5:6; x.lineCap='round'; x.shadowColor='rgba(255,170,60,.9)'; x.shadowBlur=16; x.beginPath(); x.moveTo(B[0],B[1]);
+      for(let k=1;k<=40;k++){ const u=q*k/40, X=(1-u)*(1-u)*B[0]+2*(1-u)*u*mx+u*u*D[0], Y=(1-u)*(1-u)*B[1]+2*(1-u)*u*my+u*u*D[1]; x.lineTo(X,Y); } x.stroke(); x.shadowBlur=0; }
+    const t2=departe? d-1.8 : d-0.4; if(t2>0){ const r=L.W*0.011, pul=(t2%1.2)/1.2;
+      x.strokeStyle=`rgba(255,60,50,${0.8*(1-pul)})`; x.lineWidth=4; x.beginPath(); x.arc(D[0],D[1],r*(1+pul*3.2),0,7); x.stroke();
+      x.fillStyle='#ff3b30'; x.shadowColor='rgba(255,40,40,.9)'; x.shadowBlur=22; x.beginPath(); x.arc(D[0],D[1],r*easeOutBack(clamp(t2/0.3,0,1)),0,7); x.fill(); x.shadowBlur=0;
+      x.globalAlpha=a*clamp((t2-0.2)/0.4,0,1); x.font=SERIF(L.v?46:48,400,'italic '); x.fillStyle='#f6f1e6'; x.shadowColor='rgba(0,0,0,.9)'; x.shadowBlur=12;
+      const lat=x.measureText(v.loc).width, lx=Math.min(L.W-lat-L.W*0.03, Math.max(L.W*0.03, D[0]-lat/2)), ly=D[1]-r*3.4; x.fillText(v.loc,lx,ly); }
+    x.restore(); return; }
+  if(v.tip==='cronologie'){ const tin=Math.min(dur,4.2); const a=Math.min(clamp(d/0.35,0,1), clamp((tin-d)/0.4,0,1)); if(a<=0) return;
+    const {lo,hi,pas}=aniScenariu(P); const X0=L.W*0.08, X1=L.W*0.92, Y=L.H*(L.v?0.58:0.64), px=t=>X0+(X1-X0)*(t-lo)/Math.max(1,hi-lo);
+    x.save(); x.globalAlpha=a; x.fillStyle='rgba(5,5,7,.62)'; x.fillRect(0,0,L.W,L.H);
+    x.strokeStyle='rgba(235,235,235,.55)'; x.lineWidth=3; x.beginPath(); x.moveTo(X0,Y); x.lineTo(X1,Y); x.stroke();
+    x.font=FONT(L.v?24:28,600); x.textAlign='center'; x.textBaseline='top'; const n=Math.round((hi-lo)/pas); const salt=Math.ceil(n/(L.v?6:9));
+    for(let k=0;k<=n;k+=salt){ const yr=lo+k*pas, X=px(yr); x.fillStyle='rgba(235,235,235,.7)'; x.fillRect(X-1.5,Y-10,3,20); x.fillText(String(yr),X,Y+22); }
+    const q=easeInOut(clamp((d-0.3)/1.2,0,1)), Xm=X0+(px(v.an)-X0)*q; x.strokeStyle='#e5382b'; x.lineWidth=6; x.beginPath(); x.moveTo(X0,Y); x.lineTo(Xm,Y); x.stroke();
+    x.fillStyle='#ff3b30'; x.shadowColor='rgba(255,40,40,.9)'; x.shadowBlur=20; x.beginPath(); x.arc(Xm,Y,L.v?13:15,0,7); x.fill(); x.shadowBlur=0;
+    const an=Math.round(lo+(v.an-lo)*q); x.font=FONT(L.v?84:96,900); x.textBaseline='bottom'; x.fillStyle='#fff'; x.fillText(String(an),Xm,Y-30); x.textAlign='left';
+    x.restore(); return; }
+  if(v.tip==='document'){ const tin=Math.min(dur,Math.max(3.5,dur*0.85)); const a=Math.min(clamp(d/0.35,0,1), clamp((tin-d)/0.4,0,1)); if(a<=0) return;
+    const w=L.W*(L.v?0.86:0.5), fs=L.v?40:34, SC=q=>`${q}px "Special Elite", "Courier New", monospace`; x.font=SC(fs);
+    const cuv=v.text.split(' '), lin=[]; let cur=''; for(const c of cuv){ const t2=cur?cur+' '+c:c; if(x.measureText(t2).width>w*0.84&&cur){ lin.push(cur); cur=c; } else cur=t2; } if(cur) lin.push(cur);
+    const h=fs*1.5*lin.length+fs*4.2, cx=L.W*(L.v?0.5:0.42), cy=L.H*(L.v?0.45:0.53)+(1-easeOutBack(clamp(d/0.45,0,1)))*L.H*0.05;
+    x.save(); x.globalAlpha=a; x.fillStyle='rgba(5,5,7,.45)'; x.fillRect(0,0,L.W,L.H); x.translate(cx,cy); x.rotate(-0.022);
+    x.shadowColor='rgba(0,0,0,.7)'; x.shadowBlur=40; x.shadowOffsetY=16; x.fillStyle='#ebe4d2'; x.fillRect(-w/2,-h/2,w,h); x.shadowColor='transparent';
+    x.fillStyle='rgba(120,90,40,.08)'; for(let k=0;k<6;k++) x.fillRect(-w/2,-h/2+k*h/6,w,2);
+    x.fillStyle='#7d1717'; x.font=SC(fs*0.8); x.textBaseline='top'; x.fillText(v.antet,-w/2+w*0.08,-h/2+fs*0.9,w*0.84); x.fillRect(-w/2+w*0.08,-h/2+fs*2.05,w*0.84,3);
+    const totC=v.text.length, arat=Math.floor(totC*clamp((d-0.35)/Math.max(1.4,tin*0.5),0,1)); let rest=arat; x.fillStyle='#1f1c18'; x.font=SC(fs);
+    lin.forEach((l,k)=>{ const s=l.slice(0,Math.max(0,rest)); rest-=l.length+1; if(s) x.fillText(s,-w/2+w*0.08,-h/2+fs*2.8+k*fs*1.5); });
+    x.restore(); return; }
+}
+function fl(t){ return 0.5+0.22*Math.sin(t*13.1)+0.16*Math.sin(t*7.3+1.3)+0.12*Math.sin(t*23.7+0.4); }
+function deseneazaStrajer(x, cx, by, H, st={}){
+  const t=st.t||0, g=clamp(st.gura||0,0,1), brat=clamp(st.brat||0,0,1), cl=clamp(st.clipit||0,0,1), u=H/650, O='#0d0c0b';
+  const sw=6*Math.sin(t*1.1), resp=1+0.008*Math.sin(t*1.7), cap=-2.5*g*Math.sin(t*9);
+  x.save(); x.translate(cx,by); x.rotate(0.012*Math.sin(t*0.7)); x.scale(u,u*resp); x.translate(0,-800); x.lineJoin='round'; x.lineCap='round'; x.strokeStyle=O; x.lineWidth=5;
+  const F=(d,c)=>{ const p=new Path2D(d); x.fillStyle=c; x.fill(p); x.stroke(p); };
+  // toiagul
+  x.strokeStyle='#4b3621'; x.lineWidth=12; x.beginPath(); x.moveTo(150+sw*0.3,300); x.lineTo(118,800); x.stroke(); x.strokeStyle=O; x.lineWidth=5;
+  // mantia
+  F(`M-160 800 Q${-150+sw} 560 -110 420 Q-60 330 0 320 Q60 330 110 420 Q${150+sw} 560 160 800 Z`,'#2d2a26');
+  F(`M-40 420 Q0 500 40 420 L${30+sw*0.4} 800 L${-30+sw*0.4} 800 Z`,'#24221f');
+  x.fillStyle='#a3161d'; for(let k=-150;k<=100;k+=50){ x.beginPath(); x.moveTo(k,780); x.lineTo(k+20,762); x.lineTo(k+40,780); x.lineTo(k+20,798); x.closePath(); x.fill(); }
+  x.fillStyle='#e9e0c9'; for(let k=-130;k<=120;k+=50){ x.beginPath(); x.arc(k,780,4,0,7); x.fill(); }
+  // brațul drept (cu toiagul)
+  F('M110 420 Q150 520 135 600 L105 596 Q118 520 92 460 Z','#2d2a26'); F('M105 596 Q120 620 138 598 Z','#b88b62');
+  // gluga + fața în umbră
+  x.save(); x.translate(0,cap);
+  F('M-105 330 Q-110 175 0 160 Q110 175 105 330 Q95 400 0 410 Q-95 400 -105 330 Z','#2d2a26');
+  F('M-70 320 Q-72 225 0 215 Q72 225 70 320 Q62 370 0 378 Q-62 370 -70 320 Z','#070707');
+  const I=clamp(0.5+0.75*g+0.08*Math.sin(t*2.1),0,1.25)*(1-cl*0.9), ox=(st.ochiX||0)*5;
+  for(const ex of [-24,24]){ const gr=x.createRadialGradient(ex+ox,292,0,ex+ox,292,26); gr.addColorStop(0,`rgba(255,248,210,${Math.min(1,I)})`); gr.addColorStop(0.4,`rgba(255,190,58,${0.9*Math.min(1,I)})`); gr.addColorStop(1,'rgba(255,190,58,0)');
+    x.fillStyle=gr; x.beginPath(); x.ellipse(ex+ox,292,26,16*(1-cl*0.85),0,0,7); x.fill(); x.fillStyle=`rgba(255,250,225,${Math.min(1,I)})`; x.beginPath(); x.ellipse(ex+ox,292,7,4*(1-cl*0.85)+0.5,0,0,7); x.fill(); }
+  x.restore();
+  // brațul stâng cu felinarul (se ridică la momentele-cheie)
+  const hx=-122+10*brat, hy=560-95*brat;
+  x.lineWidth=60; x.strokeStyle=O; x.beginPath(); x.moveTo(-98,440); x.quadraticCurveTo(-150,500-50*brat,hx,hy); x.stroke();
+  x.lineWidth=50; x.strokeStyle='#2d2a26'; x.beginPath(); x.moveTo(-98,440); x.quadraticCurveTo(-150,500-50*brat,hx,hy); x.stroke(); x.lineWidth=5; x.strokeStyle=O;
+  x.save(); x.translate(hx,hy+6); x.rotate(0.13*Math.sin(t*1.3)-0.05*brat);
+  x.beginPath(); x.moveTo(0,0); x.lineTo(0,22); x.stroke();
+  const fl0=fl(t); const gl=x.createRadialGradient(0,58,4,0,58,95); gl.addColorStop(0,`rgba(255,220,130,${0.55+0.25*fl0})`); gl.addColorStop(1,'rgba(255,160,50,0)'); x.fillStyle=gl; x.beginPath(); x.arc(0,58,95,0,7); x.fill();
+  F('M-26 22 L26 22 L20 10 L-20 10 Z','#2b2b2b'); F('M-24 22 L24 22 L24 92 L-24 92 Z',`rgb(255,${200+Math.round(30*fl0)},${110+Math.round(30*fl0)})`);
+  x.beginPath(); x.moveTo(-24,40); x.lineTo(24,40); x.moveTo(-24,74); x.lineTo(24,74); x.moveTo(0,22); x.lineTo(0,92); x.strokeStyle='#3a2f22'; x.lineWidth=4; x.stroke(); x.strokeStyle=O; x.lineWidth=5;
+  F('M-28 92 L28 92 L22 106 L-22 106 Z','#2b2b2b');
+  x.fillStyle='#fff6d6'; x.beginPath(); x.moveTo(0,46-6*fl0); x.quadraticCurveTo(10,58,0,68); x.quadraticCurveTo(-10,58,0,46-6*fl0); x.fill();
+  x.restore();
+  F(`M${hx-14} ${hy-6} Q${hx} ${hy+18} ${hx+16} ${hy-8} Z`,'#b88b62');
+  x.restore();
+  return {lx:cx+(hx)*u, ly:by-(800-(hy+64))*u*resp};
+}
+function strajerConturat(H, st){
+  const W=Math.round(H*0.78), Hh=Math.round(H*1.06), c=new OffscreenCanvas(W,Hh), x=c.getContext('2d');
+  deseneazaStrajer(x,W*0.56,Hh*0.99,H,{t:0.4,gura:0.7,...st});
+  const o=new OffscreenCanvas(W,Hh), ox=o.getContext('2d'); const r=Math.max(4,H*0.014);
+  for(let k=0;k<16;k++){ const a=k*Math.PI/8; ox.drawImage(c,Math.cos(a)*r,Math.sin(a)*r); }
+  ox.globalCompositeOperation='source-in'; ox.fillStyle='#f3ecdc'; ox.fillRect(0,0,W,Hh); ox.globalCompositeOperation='source-over'; ox.drawImage(c,0,0);
+  ox.globalCompositeOperation='destination-over'; const au=ox.createRadialGradient(W*0.5,Hh*0.5,H*0.05,W*0.5,Hh*0.55,H*0.6);
+  au.addColorStop(0,st.aura||'rgba(255,150,50,.6)'); au.addColorStop(1,'rgba(255,150,50,0)'); ox.fillStyle=au; ox.fillRect(0,0,W,Hh); ox.globalCompositeOperation='source-over';
+  return o;
+}
+function strajerVizibil(P,i){ const sc=P.scene, c=sc[i]; if(!c) return false; const v=c.vizual?.tip; if(v&&v!=='cronologie') return false;
+  if(i===0||i===sc.length-1) return true; return i%3===0 || (i%3===2&&!!c.eticheta); }
+function factorStrajer(P,i,t){ const c=P.scene[i]; if(!c||!strajerVizibil(P,i)) return 0; const d=t-c.start, r=c.start+c.durata-t;
+  const intra= strajerVizibil(P,i-1)? 1 : easeInOut(clamp(d/0.5,0,1)), iese= strajerVizibil(P,i+1)? 1 : easeInOut(clamp(r/0.4,0,1)); return Math.min(intra,iese); }
+function stareStrajer(P,t,i){ const f=Math.floor(t*FPS), A=P.anvelopa||[]; const g=((A[f-1]||0)+(A[f]||0)*2+(A[f+1]||0))/4; let brat=0;
+  for(const e of P.etichete){ const dd=t-e.t; if(dd>-0.4&&dd<2.6) brat=Math.max(brat, Math.min(clamp((dd+0.4)/0.7,0,1), clamp((2.6-dd)/0.7,0,1))); }
+  if(i===P.scene.length-1) brat=Math.max(brat, easeInOut(clamp((t-P.scene[i].start)/0.8,0,1)));
+  return {t, gura:g, brat, clipit:((t+i*0.7)%4.3)<0.14?1:0, ochiX:-0.6}; }
+function deseneazaCadruDoc(x, P, t){
+  const L=P.L, s=P.setari, sc=P.scene; let i=sc.findIndex(c=>t>=c.start&&t<c.start+c.durata); if(i<0) i=sc.length-1;
+  const c=sc[i], d=t-c.start, prog=d/c.durata;
+  x.fillStyle='#0b0b0c'; x.fillRect(0,0,L.W,L.H);
+  const fS= s.optMascota? factorStrajer(P,i,t) : 0, offX= L.v? 0 : -L.W*0.12*fS;
+  deseneazaImagine(x,L,c.img,prog,i,1,offX,{et:c.foto_eticheta,respins:c.respins,d});
+  const tranz=0.3; if(i>0 && d<tranz){ const p=sc[i-1]; const fP= s.optMascota? factorStrajer(P,i-1,p.start+p.durata-0.01) : 0; deseneazaImagine(x,L,p.img,1,i-1,1-d/tranz,L.v?0:-L.W*0.12*fP,{et:p.foto_eticheta,respins:p.respins,d:p.durata}); }
+  const vg=x.createRadialGradient(L.W/2,L.H/2,Math.min(L.W,L.H)*0.3,L.W/2,L.H/2,Math.max(L.W,L.H)*0.72); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.62)'); x.fillStyle=vg; x.fillRect(0,0,L.W,L.H);
+  // Străjerul + lumina felinarului
+  if(fS>0){ const h=L.v? L.H*0.33 : L.H*0.68, cx=(L.v? L.W*0.75 : L.W*0.84)+(1-fS)*L.W*0.2, by=L.v? L.H*0.87 : L.H*1.03;
+    const lx=cx-122*h/650, ly=by-(800-620)*h/650; x.save(); x.globalAlpha=fS; x.globalCompositeOperation='screen';
+    const gl=x.createRadialGradient(lx,ly,0,lx,ly,h*0.75); gl.addColorStop(0,`rgba(255,170,70,${0.32+0.06*fl(t)})`); gl.addColorStop(1,'rgba(255,140,40,0)'); x.fillStyle=gl; x.fillRect(lx-h,ly-h,2*h,2*h); x.restore();
+    x.save(); x.globalAlpha=fS; deseneazaStrajer(x,cx,by,h,stareStrajer(P,t,i)); x.restore(); }
+  deseneazaVizual(x,P,c,d);
+  // cârligul: text metalic mare în primele secunde
+  if(t<3.3 && !c.vizual){ const a=Math.min(clamp(t/0.25,0,1),clamp((3.3-t)/0.3,0,1)); x.save(); x.globalAlpha=a; x.fillStyle='rgba(6,6,8,.55)'; x.fillRect(0,0,L.W,L.H);
+    const z=1.06-0.06*easeOutBack(clamp(t/0.5,0,1)); x.translate(L.W/2,L.H/2); x.scale(z,z); x.translate(-L.W/2,-L.H/2); metalRanduri(x,P.scenariu.carlig_ecran,L.W/2,L.H*(L.v?0.42:0.47),L.v?120:150,L.W*0.88); x.restore(); }
+  // capitole
+  let nr=0; for(let k=1;k<sc.length;k++){ if(!sc[k].capitol) continue; nr++; const dd=t-sc[k].start; if(dd<0||dd>2.4) continue;
+    const a=Math.min(1,dd/0.3,(2.4-dd)/0.35); x.save(); x.globalAlpha=a; x.fillStyle='rgba(5,5,6,.9)'; x.fillRect(0,0,L.W,L.H); x.textAlign='center'; x.textBaseline='middle';
+    x.font=SERIF(L.v?36:34,700); x.fillStyle='#e2483a'; x.fillText(('CAPITOLUL '+(nr+1)).split('').join(' '),L.W/2,L.H*0.42);
+    x.font=SERIF(L.v?72:80); x.fillStyle='#f4efe4'; x.fillText(sc[k].capitol,L.W/2,L.H*0.52-(1-easeInOut(clamp(dd/0.6,0,1)))*12,L.W*0.9);
+    const lw=L.W*0.16*easeInOut(clamp((dd-0.2)/0.6,0,1)); x.fillStyle='#e2483a'; x.fillRect(L.W/2-lw/2,L.H*0.6,lw,3); x.textAlign='left'; x.restore(); }
+  // etichete întunecate
+  for(const e of P.etichete){ if(t<e.t||t>e.end-0.05) continue; if(e.i===0&&t<3.4) continue; const p=easeInOut(clamp((t-e.t)/0.3,0,1)), q=clamp((e.end-0.05-t)/0.25,0,1);
+    tagIntunecat(x,e.text,e.accent,(L.v?L.W*0.07:L.W*0.12+offX)-(1-p)*40,L.v?L.H*0.27:L.H*0.2,L.v?40:38,Math.min(p,q)); }
+  if(s.optSubt){ const fr=(P.fraze||[]).find(gg=>t>=gg[0].s-0.06&&t<gg[gg.length-1].e+0.3); if(fr) captiuneSerif(x,L,fr,t); }
+  if(i===sc.length-1 && s.numePagina){ const a=clamp((t-c.start-0.5)/0.5,0,1); x.save(); x.globalAlpha=a; x.font=SERIF(L.v?44:40,700); x.textBaseline='middle'; x.fillStyle='#f4efe4'; x.shadowColor='rgba(0,0,0,.9)'; x.shadowBlur=14; x.fillText(s.numePagina,L.W*0.05,L.v?L.H*0.93:L.H*0.92,L.W*0.6); x.restore(); }
+  deseneazaDosarIntroFinal(x,P,t);
+  if(P.scurt) deseneazaBannerYT(x,P,t);
+  const gr=granulatie(); x.globalAlpha=0.06; const ox=(Math.floor(t*FPS)*73)%256, oy=(Math.floor(t*FPS)*151)%256; x.fillStyle=x.createPattern(gr,'repeat'); x.save(); x.translate(-ox,-oy); x.fillRect(0,0,L.W+256,L.H+256); x.restore(); x.globalAlpha=1;
+  x.fillStyle='rgba(255,255,255,.18)'; x.fillRect(0,0,L.W,6); x.fillStyle='#d0161f'; x.fillRect(0,0,L.W*clamp(t/P.durata,0,1),6);
+}
 function deseneazaCadru(x, P, t){
+  if(P.setari.tema==='dosar') return deseneazaCadruDoc(x,P,t);
   const L=P.L, s=P.setari; const sc=P.scene; let i=sc.findIndex(c=>t>=c.start&&t<c.start+c.durata); if(i<0) i=sc.length-1;
   const c=sc[i]; const prog=(t-c.start)/c.durata; const DOS=s.tema==='dosar';
   x.fillStyle='#111'; x.fillRect(0,0,L.W,L.H);
@@ -1388,7 +1617,7 @@ function deseneazaBannerYT(x,P,t){ // pe fiecare clip de TikTok: partea + unde e
   const L=P.L, y=L.H*0.075, h=L.v?70:60, nume=(P.setari.numePagina||'').trim();
   x.save(); x.textBaseline='middle'; x.textAlign='left';
   const tx=`PARTEA ${P.scurt.nr}/${P.scurt.tot}`; x.font=FONT(L.v?40:34); const w1=x.measureText(tx).width+40;
-  const mesaj=nume? `Clipul întreg pe YouTube: ${nume}` : 'Clipul întreg pe YouTube'; x.font=FONT(L.v?34:30,800); const w2=Math.min(L.W*0.9-w1-20, x.measureText(mesaj).width+h+40);
+  const hd=(nume.match(/@\S+/)||[])[0]||nume; const mesaj=hd? `Clipul întreg pe YouTube: ${hd}` : 'Clipul întreg pe YouTube'; x.font=FONT(L.v?34:30,800); const w2=Math.min(L.W*0.9-w1-20, x.measureText(mesaj).width+h+40);
   const tot=w1+16+w2, x0=(L.W-tot)/2;
   x.fillStyle='#d0161f'; rrect(x,x0,y,w1,h,14); x.fill(); x.font=FONT(L.v?40:34); x.fillStyle='#fff'; x.fillText(tx,x0+20,y+h/2+2);
   const x1=x0+w1+16; x.fillStyle='rgba(10,10,10,.78)'; rrect(x,x1,y,w2,h,14); x.fill();
@@ -1398,7 +1627,7 @@ function deseneazaBannerYT(x,P,t){ // pe fiecare clip de TikTok: partea + unde e
 }
 function deseneazaDosarIntroFinal(x,P,t){
   const L=P.L, nr=String(P.nrDosar||1).padStart(3,'0'), SCR=q=>`${q}px "Special Elite", "Courier New", monospace`;
-  if(t<1.3 && !P.scurt){ // dosarul care se deschide
+  if(t<1.3 && !P.scurt && P.setari.introDosar){ // dosarul care se deschide (stilul vechi)
     const iesire=easeInOut(clamp((t-0.55)/0.7,0,1)); x.save(); x.translate(0,-L.H*1.05*iesire); x.rotate(-0.06*iesire);
     x.fillStyle='#cfae6e'; x.fillRect(-20,-20,L.W+40,L.H+40);
     x.fillStyle='#bf9c5c'; x.fillRect(L.W*0.08,L.H*0.06,L.W*0.34,L.H*0.05); // eticheta dosarului
@@ -1415,7 +1644,7 @@ function deseneazaDosarIntroFinal(x,P,t){
     const h=L.v?160:150; const deschis=(P.setari.tip==='mister'); const urm=P.scurt&&P.scurt.nr<P.scurt.tot; const txt=urm? `PARTEA ${P.scurt.nr+1} ÎN CONTINUARE` : deschis?'DOSAR NEREZOLVAT':'DOSAR ÎNCHIS'; x.strokeStyle='#d0161f'; x.fillStyle='#d0161f';
     x.font=`900 ${L.v?96:90}px Montserrat, Arial, sans-serif`; const w=Math.min(L.W*0.9, x.measureText(txt).width+80); x.lineWidth=11; x.strokeRect(-w/2,-h/2,w,h);
     x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,0,6,w-50);
-    if(P.scurt){ const nume=(P.setari.numePagina||'').trim(); x.rotate(0.12); x.font=FONT(L.v?50:44,800); x.fillStyle='#fff'; x.strokeStyle='#000'; x.lineWidth=10; x.lineJoin='round'; const m=nume? `▶ Tot dosarul pe YouTube: ${nume}` : '▶ Tot dosarul pe YouTube'; x.strokeText(m,0,h*1.05,L.W*0.92); x.fillText(m,0,h*1.05,L.W*0.92); }
+    if(P.scurt){ const nume=(P.setari.numePagina||'').trim(); x.rotate(0.12); x.font=FONT(L.v?50:44,800); x.fillStyle='#fff'; x.strokeStyle='#000'; x.lineWidth=10; x.lineJoin='round'; const hd=(nume.match(/@\S+/)||[])[0]||nume; const m=hd? `▶ Tot dosarul pe YouTube: ${hd}` : '▶ Tot dosarul pe YouTube'; x.strokeText(m,0,h*1.05,L.W*0.92); x.fillText(m,0,h*1.05,L.W*0.92); }
     x.textAlign='left'; x.restore(); }
 }
 let _gran=null; function granulatie(){ if(_gran) return _gran; const c=new OffscreenCanvas(256,256), x=c.getContext('2d'), d=x.createImageData(256,256); for(let i=0;i<d.data.length;i+=4){ const v=Math.random()*255; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; } x.putImageData(d,0,0); return _gran=c; }
@@ -1424,7 +1653,7 @@ function gradeazaArhiva(img, L){ // look de arhivă: desaturat, cald, contrast �
   const d=x.getImageData(0,0,c.width,c.height), a=d.data; for(let i=0;i<a.length;i+=4){ const l=0.299*a[i]+0.587*a[i+1]+0.114*a[i+2];
     let r=l+(a[i]-l)*0.55, g=l+(a[i+1]-l)*0.55, bl=l+(a[i+2]-l)*0.55; r=(r-128)*1.12+128+10; g=(g-128)*1.12+128+3; bl=(bl-128)*1.12+128-10;
     a[i]=r<0?0:r>255?255:r; a[i+1]=g<0?0:g>255?255:g; a[i+2]=bl<0?0:bl>255?255:bl; }
-  x.putImageData(d,0,0); const nou={...img, bmp:c.transferToImageBitmap(), gradat:true}; if(img.fundal){ nou.fundal=faFundal(nou.bmp,L); nou.polaroid=!!img.foto; } return nou;
+  x.putImageData(d,0,0); const nou={...img, bmp:c.transferToImageBitmap(), gradat:true}; if(img.fundal||img.foto){ nou.fundal=faFundal(nou.bmp,L); nou.polaroid=!!img.foto; } return nou;
 }
 
 /* =====================================================
@@ -1458,7 +1687,13 @@ async function mixeazaAudio(P){
       if(dosar) puneSfx(L,R, cuCifre? SFX.scris(Math.min(12,e.text.length)) : SFX.impact(0.9), e.t, cuCifre?0.5:0.32);
       else puneSfx(L,R,SFX.pop(),e.t,0.25); }
     if(dosar){ P.scene.forEach(sc=>{ if(sc.img?.foto&&!sc.img.refolosit) puneSfx(L,R,SFX.clic(),sc.start+0.05,0.18); });
-      puneSfx(L,R,SFX.impact(1.2),0.12,0.4); puneSfx(L,R,SFX.whoosh(0.6,true),0.5,0.35); puneSfx(L,R,SFX.impact(1.3),P.durata-2.3,0.55); }
+      puneSfx(L,R,SFX.impact(1.2),0.12,0.4); puneSfx(L,R,SFX.impact(1.3),P.durata-2.3,0.55);
+      P.scene.forEach(sc=>{ const v=sc.vizual, t0=sc.start; if(v){
+        if(v.tip==='an'||v.tip==='cifra'){ puneSfx(L,R,SFX.whoosh(0.5,true),t0-0.3,0.3); puneSfx(L,R,SFX.impact(1.1),t0+0.05,0.45); }
+        else if(v.tip==='harta'){ puneSfx(L,R,SFX.whoosh(0.8,false),t0+0.45,0.26); puneSfx(L,R,SFX.pop(),t0+1.8,0.32); }
+        else if(v.tip==='cronologie'){ puneSfx(L,R,SFX.whoosh(0.7,true),t0+0.25,0.26); }
+        else if(v.tip==='document'){ puneSfx(L,R,SFX.scris(16),t0+0.35,0.42); } }
+        if(sc.respins) puneSfx(L,R,SFX.impact(0.8),t0+0.6,0.32); }); }
   }
   for(let i=0;i<N;i++){ const l=L[i], r=R[i]; L[i]=Math.abs(l)>0.8? Math.sign(l)*(0.8+0.18*Math.tanh((Math.abs(l)-0.8)/0.18)) : l; R[i]=Math.abs(r)>0.8? Math.sign(r)*(0.8+0.18*Math.tanh((Math.abs(r)-0.8)/0.18)) : r; } // limitator moale
   return [L,R];
@@ -1710,27 +1945,27 @@ function stampila(x, text, cx, cy, px, rot=-0.13){ x.save(); x.translate(cx,cy);
   x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,0,px*0.05); x.textAlign='left'; x.restore(); }
 async function miniaturaDosar(P, v, W, H){
   const c=new OffscreenCanvas(W,H), x=c.getContext('2d'); const vert=H>W; const img=(v===0&&P.imgMiniatura)||imagineSubiect(P); const m=P.scenariu.miniaturi[v]||P.scenariu.miniaturi[0];
-    const det={costum:'detectiv', t:0.6, aura:'rgba(255,90,60,.55)'};
+    const det={t:0.6, aura:'rgba(255,120,40,.6)'};
   if(v===0){ // fotografia pe tot cadrul + ștampilă + moșul detectiv cu lupa
     const card=cardImagine(img,W,H); x.drawImage(card,0,0);
     const g=x.createLinearGradient(0,0,vert?0:W,vert?H:0); g.addColorStop(0,'rgba(0,0,0,.78)'); g.addColorStop(0.6,'rgba(0,0,0,.15)'); g.addColorStop(1,'rgba(0,0,0,.35)'); x.fillStyle=g; x.fillRect(0,0,W,H);
     cercRosu(x,vert?W*0.5:W*0.44,vert?H*0.52:H*0.62,vert?W*0.2:H*0.2);
     textMare(x,m.text,m.accent,vert?W*0.5:W*0.04,vert?H*0.05:H*0.05,vert?W*0.9:W*0.56,vert?140:118,vert?'center':'left','#fff');
     stampila(x,'STRICT SECRET',vert?W*0.5:W*0.3,vert?H*0.42:H*0.84,vert?70:58,-0.12);
-    const b=bunicConturat(vert?H*0.36:H*0.78,{...det,gura:0,zambet:0.1,sprancene:1,ochiX:-1,inclinare:-0.05}); x.drawImage(b,vert?(W-b.width)/2+W*0.1:W-b.width*0.95,H-b.height*0.97);
+    const b=strajerConturat(vert?H*0.36:H*0.78,{...det,gura:0,zambet:0.1,sprancene:1,ochiX:-1,inclinare:-0.05}); x.drawImage(b,vert?(W-b.width)/2+W*0.1:W-b.width*0.95,H-b.height*0.97);
   } else if(v===1){ // dosarul deschis cu poza prinsă + moșul cu „?”
     x.fillStyle='#cfae6e'; x.fillRect(0,0,W,H); x.fillStyle='rgba(0,0,0,.08)'; for(let k=0;k<30;k++) x.fillRect(0,k*H/30,W,2);
     const vg=x.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.55)'); x.fillStyle=vg; x.fillRect(0,0,W,H);
     const card=cardImagine(img,Math.round(vert?W*0.78:W*0.4),Math.round(vert?W*0.62:H*0.56)); polaroid(x,card,vert?W*0.5:W*0.5,vert?H*0.47:H*0.6,0.04);
     textMare(x,m.text,m.accent,vert?W*0.5:W*0.04,vert?H*0.05:H*0.05,vert?W*0.9:W*0.6,vert?140:108,vert?'center':'left','#ffd400');
-    const b=bunicConturat(vert?H*0.33:H*0.62,{...det,gura:0.3,surpriza:0.4,sprancene:1,ochiX:-1,bula:'?',bulaP:1}); x.drawImage(b,vert?(W-b.width)/2+W*0.12:W-b.width*0.86,H-b.height*0.96);
+    const b=strajerConturat(vert?H*0.33:H*0.62,{...det,gura:0.3,surpriza:0.4,sprancene:1,ochiX:-1,bula:'?',bulaP:1}); x.drawImage(b,vert?(W-b.width)/2+W*0.12:W-b.width*0.86,H-b.height*0.96);
   } else { // panoul de anchetă: poze legate cu ață roșie
     x.fillStyle='#2b2118'; x.fillRect(0,0,W,H); x.globalAlpha=0.12; x.fillStyle='#000'; for(let k=0;k<900;k++){ x.fillRect((k*977)%W,(k*613)%H,3,3); } x.globalAlpha=1;
     const c1=cardImagine(img,Math.round(vert?W*0.6:W*0.28),Math.round(vert?W*0.46:H*0.38)); const pts=vert?[[W*0.32,H*0.38,-0.08],[W*0.68,H*0.6,0.07]]:[[W*0.2,H*0.6,-0.08],[W*0.5,H*0.66,0.06]];
     x.strokeStyle='#d0161f'; x.lineWidth=6; x.beginPath(); x.moveTo(pts[0][0],pts[0][1]-c1.height/2); x.quadraticCurveTo((pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2+60,pts[1][0],pts[1][1]-c1.height/2); x.stroke();
     polaroid(x,c1,...pts[0]); const alt=P.scene.map(s=>s.img).filter(i=>i&&!i.rezerva&&i!==img&&!i.refolosit)[0]||img; polaroid(x,cardImagine(alt,c1.width,c1.height),...pts[1]);
     textMare(x,m.text,m.accent,vert?W*0.5:W*0.04,vert?H*0.04:H*0.04,vert?W*0.9:W*0.6,vert?140:104,vert?'center':'left','#fff');
-    const b=bunicConturat(vert?H*0.32:H*0.72,{...det,gura:0.4,surpriza:0.6,sprancene:1,brat:1,ochiX:-1,inclinare:-0.06}); x.drawImage(b,vert?(W-b.width)/2+W*0.18:W-b.width*0.95,H-b.height*0.97);
+    const b=strajerConturat(vert?H*0.32:H*0.72,{...det,gura:0.4,surpriza:0.6,sprancene:1,brat:1,ochiX:-1,inclinare:-0.06}); x.drawImage(b,vert?(W-b.width)/2+W*0.18:W-b.width*0.95,H-b.height*0.97);
   }
   return await c.convertToBlob({type:'image/jpeg',quality:0.9});
 }
@@ -1883,6 +2118,7 @@ async function creeaza(){
     await jobVoce; await jobImg;
     const nRez=P.scene.filter(x=>x.img?.rezerva).length, nFoto=P.scene.filter(x=>x.img?.foto&&!x.img.refolosit).length, nRef=P.scene.filter(x=>x.img?.refolosit).length; pas('imagini', nRez?'warn':'ok', (nRez? `${nRez} scene fără imagine (fundal de rezervă) · ` : '')+`${nFoto} fotografii reale, ${nImg-nFoto-nRez-nRef} desene AI`+(nRef?`, ${nRef} cadre de detaliu`:''));
     if(s.tema==='dosar'){ const cache=new Map(); P.scene.forEach(sc=>{ if(!sc.img) return; const k=sc.img.bmp; if(!cache.has(k)) cache.set(k,gradeazaArhiva(sc.img,P.L)); const g=cache.get(k); sc.img={...g, detaliu:sc.img.detaliu, refolosit:sc.img.refolosit, credit:sc.img.credit}; }); }
+    if(s.tema==='dosar'){ try{ await pregatesteHarti(P); }catch(e){ log('hărți',e.message); } }
     // punct de salvare: dacă pagina se reîncarcă în timpul montajului, se poate continua de aici
     try{ await salveazaProiect(P); }catch(e){ log('checkpoint eșuat',e.message); }
     // 6. montaj
@@ -1999,7 +2235,7 @@ const idbDel=k=>idbOp('readwrite',st=>st.delete(k));
 async function bitmapLaBlob(bmp){ const c=new OffscreenCanvas(bmp.width,bmp.height); c.getContext('2d').drawImage(bmp,0,0); return await c.convertToBlob({type:'image/jpeg',quality:0.9}); }
 async function salveazaProiect(P){
   const scene=[]; for(const sc of P.scene){ const im=sc.img||{};
-    scene.push({text:sc.text, imagine:sc.imagine, foto:sc.foto, eticheta:sc.eticheta, capitol:sc.capitol||null, voce:sc.voce,
+    scene.push({text:sc.text, imagine:sc.imagine, foto:sc.foto, eticheta:sc.eticheta, capitol:sc.capitol||null, vizual:sc.vizual||null, foto_eticheta:sc.foto_eticheta||'', respins:!!sc.respins, voce:sc.voce,
       img: im.rezerva? {rezerva:true} : {blob:await bitmapLaBlob(im.bmp), foto:!!im.foto, credit:im.credit||'', taieJos:im.taieJos||0, fundal:!!im.fundal, polaroid:!!im.polaroid, detaliu:im.detaliu||null}}); }
   await idbPut('proiect',{subiect:P.subiect, setari:P.setari, seed:P.seed, scenariu:P.scenariu, surse:P.surse, verificare:P.verificare, vocea:P.vocea, scene, data:Date.now()});
 }
@@ -2016,7 +2252,7 @@ async function incarcaProiect(d){
   P.scene=[]; for(let i=0;i<d.scene.length;i++){ const x=d.scene[i]; let img;
     if(x.img?.blob){ const bmp=await createImageBitmap(x.img.blob); img={bmp, foto:x.img.foto, credit:x.img.credit, taieJos:x.img.taieJos, detaliu:x.img.detaliu||undefined}; if(x.img.fundal){ img.fundal=faFundal(bmp,P.L); img.polaroid=!!x.img.polaroid; } }
     else img=imagineRezerva(x.text,s.format,i);
-    P.scene.push({text:x.text, imagine:x.imagine, foto:x.foto, eticheta:x.eticheta, capitol:x.capitol, voce:x.voce, img}); }
+    P.scene.push({text:x.text, imagine:x.imagine, foto:x.foto, eticheta:x.eticheta, capitol:x.capitol, vizual:x.vizual||null, foto_eticheta:x.foto_eticheta||'', respins:!!x.respins, voce:x.voce, img}); }
   return P;
 }
 function citesteJurnal(){
@@ -2107,8 +2343,8 @@ JSON: {"idei":["...", "..."]}`);
 
 /* ---------------- Butoane ---------------- */
 function aplicaTema(prima){ const d=temaCurenta()==='dosar';
-  if(!prima){ $('#tip').value= d?'caz':'auto'; $('#stilImg').value= d?'noir':'cartoon'; $('#voceMos').value= d?'Algenib|dosar_mos':'Algenib|cald'; $('#optMascota').checked=true;
-    const sem=$('#semnatura').value; if(d && /v-am lăsat|dosarul de azi/i.test(sem)) $('#semnatura').value='Dosar închis. Pe data viitoare, nepoților.'; if(!d && /dosar/i.test(sem)) $('#semnatura').value='Hai că v-am lăsat. Pe data viitoare, nepoților!';
+  if(!prima){ $('#tip').value= d?'caz':'auto'; $('#stilImg').value= d?'noir':'cartoon'; $('#voceMos').value= d?'Charon|documentar':'Algenib|cald'; $('#numeMascota').value= d?'Străjerul':'Moș Ghiță'; $('#optMascota').checked=true;
+    const sem=$('#semnatura').value; if(d && /v-am lăsat|dosarul de azi|nepoților/i.test(sem)) $('#semnatura').value='Dosar închis. Ne vedem la următorul caz.'; if(!d && /dosar/i.test(sem)) $('#semnatura').value='Hai că v-am lăsat. Pe data viitoare, nepoților!';
     if(d){ $('#platforma').value='yt_lung'; $('#format').value='16:9'; $('#durata').value='480'; } salveazaSetari(); }
   ideiAI=[]; try{ ideiAI=JSON.parse(localStorage.getItem('povesti_ideiAI_'+temaCurenta())||'[]'); }catch(e){}
   categorie='Toate'; ideiArataTe.clear(); aratCategorii(); aratIdeiNoi();
@@ -2192,12 +2428,12 @@ const TEST_SCENARIU={titlu:'De Ce Zicem „Trage Apa” Când Apăsăm pe un But
   titluri:['Nimeni NU Mai Trage Apa de 60 de Ani','Lanțul Care a Dat Numele Toaletei','Adevărul Despre „Trage Apa”'],miniaturi:[{text:'NU E CE CREZI',accent:'NU'},{text:'ERA UN LANȚ',accent:'LANȚ'},{text:'+100 DE ANI',accent:''}],postare:'Zicem „trage apa”, dar nimeni n-a mai tras de nimic de zeci de ani. Explicația e într-un lanț de pe vremea bunicilor.',intrebare:'Voi cum îi ziceți acasă?',hashtaguri:['#StiaiCa','#Romania','#Curiozitati'],surse_folosite:[0],
   scene:[
    {capitol:'Misterul',text:'Toată lumea zice „trage apa”. Dar voi când ați tras ultima dată de ceva?',imagine:'toilet',eticheta:{text:'NIMENI NU TRAGE',accent:'TRAGE',stil:'alb'}},
-   {text:'Apăsăm pe un buton. Și totuși zicem că tragem. Stați așa.',imagine:'button',eticheta:null},
+   {text:'Apăsăm pe un buton. Și totuși zicem că tragem. Stați așa.',imagine:'button',eticheta:null,vizual:{tip:'an',text:'IANUARIE 1902'}},
    {capitol:'Lanțul bunicilor',text:'Acum o sută de ani, rezervorul de apă stătea sus, aproape de tavan.',foto:'Victorian toilet cistern',imagine:'old tank',eticheta:{text:'+100 DE ANI',accent:'',stil:'galben'}},
-   {text:'Avea un lanț lung, cu un mâner de porțelan la capăt.',imagine:'chain',eticheta:null},
-   {text:'Trăgeai de lanț și apa cădea cu putere. De aici vine expresia.',imagine:'water',eticheta:{text:'DE AICI VINE',accent:'VINE',stil:'rosu'}},
-   {capitol:'Ce a rămas',text:'Rezervoarele au coborât, lanțul a dispărut, dar vorba a rămas.',imagine:'modern',eticheta:null},
-   {text:'Voi cum îi ziceți acasă? Scrieți-mi în comentarii.',imagine:'grandpa',eticheta:{text:'SCRIE ÎN COMENTARII',accent:'COMENTARII',stil:'alb'}},
+   {text:'Avea un lanț lung, cu un mâner de porțelan la capăt.',imagine:'chain',eticheta:null,vizual:{tip:'harta',loc:'Râmnicu Vâlcea'}},
+   {text:'Trăgeai de lanț și apa cădea cu putere. De aici vine expresia.',imagine:'water',foto:'water',foto_eticheta:'REZERVOR',respins:true,eticheta:{text:'DE AICI VINE',accent:'VINE',stil:'rosu'}},
+   {capitol:'Ce a rămas',text:'Rezervoarele au coborât în 1950, lanțul a dispărut, dar vorba a rămas.',imagine:'modern',eticheta:null,vizual:{tip:'cronologie',an:1950}},
+   {text:'Voi cum îi ziceți acasă? Scrieți-mi în comentarii.',imagine:'grandpa',eticheta:{text:'SCRIE ÎN COMENTARII',accent:'COMENTARII',stil:'alb'},vizual:{tip:'document',antet:'RAPORT TEHNIC · 1950',text:'Rezervorul se montează jos, lângă vas. Lanțul nu mai este necesar.'}},
    {text:'Hai că v-am lăsat. Pe data viitoare, nepoților!',imagine:'bye',eticheta:null}]};
 async function TEST_AI(sistem,prompt){ await sleep(50);
   if(/DOAR PLANUL/.test(prompt)){ const pl=JSON.parse(JSON.stringify(TEST_SCENARIU)); delete pl.scene; pl.capitole=[{titlu:'Misterul',rezumat:'a',carlig:'b'},{titlu:'Lanțul',rezumat:'c',carlig:'d'},{titlu:'Finalul',rezumat:'e',carlig:'f'}]; return pl; }
