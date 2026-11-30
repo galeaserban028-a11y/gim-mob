@@ -670,6 +670,11 @@ function normalizeazaScenariu(sc, s){
     respins: x.respins===true,
     eticheta: x.eticheta&&x.eticheta.text? {text:diacritice(String(x.eticheta.text)).toUpperCase().split(/\s+/).slice(0,5).join(' '), accent:diacritice(String(x.eticheta.accent||'')).toUpperCase(), stil:['alb','rosu','galben'].includes(x.eticheta.stil)?x.eticheta.stil:'alb'} : null
   }));
+  if(s.tema==='dosar'){ // ritm rapid: scenele lungi se împart pe propoziții (fiecare primește poza ei)
+    const out=[]; for(const s0 of sc.scene){ const prop=propozitii(s0.text); if(s0.text.split(/\s+/).length<=20||prop.length<2){ out.push(s0); continue; }
+      const parti=[]; let cur=[], n=0; for(const pr of prop){ const pw=pr.split(/\s+/).length; if(cur.length&&n+pw>16){ parti.push(cur.join(' ')); cur=[]; n=0; } cur.push(pr); n+=pw; } if(cur.length) parti.push(cur.join(' '));
+      parti.forEach((t,k)=>out.push(k===0? {...s0, text:t} : {...s0, text:t, capitol:null, vizual:null, eticheta:null, respins:false})); }
+    sc.scene=out; }
   for(const k of ['titlu','carlig_ecran','accent_carlig','coperta_text','coperta_sub','postare','intrebare']) sc[k]=diacritice(sc[k]||'');
   sc.carlig_ecran = (sc.carlig_ecran||sc.titlu).toUpperCase().split(/\s+/).slice(0,7).join(' ');
   sc.accent_carlig = (sc.accent_carlig||'').toUpperCase();
@@ -685,6 +690,7 @@ function normalizeazaScenariu(sc, s){
   sc.taguri=(Array.isArray(sc.taguri)?sc.taguri:[]).map(t=>diacritice(String(t)).replace(/^#/,'').trim()).filter(Boolean).slice(0,15);
   sc.hashtaguri = (Array.isArray(sc.hashtaguri)?sc.hashtaguri:[]).map(h=>'#'+String(h).replace(/^#/,'').replace(/\s+/g,'')).filter(h=>h.length>2).slice(0,5);
   const sem = diacritice(s.semnatura||'').trim();
+  if(sc.intrebare && /\?/.test(sc.intrebare) && !/\?/.test(sc.scene.slice(-3).map(x=>x.text).join(' '))){ const k=sc.scene.length-(sem&&sc.scene.length&&sc.scene[sc.scene.length-1].text.includes(sem.slice(0,15))?1:0); sc.scene.splice(k,0,{text:sc.intrebare, imagine:sc.scene[Math.max(0,k-1)]?.imagine||'', foto:'', capitol:null, vizual:null, foto_eticheta:'', respins:false, eticheta:{text:'SCRIE ÎN COMENTARII',accent:'COMENTARII',stil:'alb'}}); }
   const ultima = sc.scene[sc.scene.length-1];
   if(sem && ultima && !ultima.text.includes(sem.slice(0,15))) sc.scene.push({text:sem, imagine: s.tema==='dosar'? 'old case files and black and white photographs scattered on a dark wooden desk, desk lamp, vintage typewriter, cinematic' : 'a cheerful old grandpa waving goodbye in a cozy Romanian kitchen with a cup of coffee on the table, warm evening light', eticheta:null});
   return sc;
@@ -710,13 +716,14 @@ async function verificaFapte(sc, surse, s){
   const sistem=`Ești un verificator de fapte strict. Primești un scenariu și sursele. Pentru fiecare afirmație factuală (ani, nume, cifre, locuri, cauze),
 verifică dacă e susținută de surse. Corectează sau scoate ce nu e susținut, păstrând stilul, lungimea și numărul de scene.
 Unele scene au și un [VIZUAL: ...] (an, cifră, loc pe hartă, document) care apare pe ecran: dacă anul/cifra/locul/textul lui NU e susținut de surse, pune la scena aceea "vizual_ok": false.
+În "text" pui DOAR narațiunea scenei: fără numărul scenei în față și fără [VIZUAL: ...].
 Răspunde DOAR cu JSON: {"probleme": ["..."], "scene": [{"text": "...", "vizual_ok": true}]}  (același număr de scene, în aceeași ordine)`;
   const vz=v=>!v? '' : ` [VIZUAL: ${v.tip==='an'?v.text : v.tip==='cifra'? v.numar+' '+v.text : v.tip==='harta'? 'hartă: '+v.loc : v.tip==='cronologie'? 'anul '+v.an : 'document: '+v.antet+' — '+v.text}]`;
   const prompt=`SCENARIU:\n${sc.scene.map((x,i)=>`${i}. ${x.text}${vz(x.vizual)}`).join('\n')}\n\nSURSE:\n${surse.map((x,i)=>`[${i}] ${x.titlu}\n${x.text.slice(0,3500)}`).join('\n\n---\n\n')}`;
   const r=await textAI(sistem,prompt);
   const probleme=(r.probleme||[]).map(String).filter(Boolean);
   if(Array.isArray(r.scene)&&r.scene.length===sc.scene.length){
-    r.scene.forEach((x,i)=>{ if(x&&x.text&&String(x.text).trim().length>3) sc.scene[i].text=diacritice(String(x.text).trim()); if(x&&x.vizual_ok===false&&sc.scene[i].vizual){ probleme.push('scos de pe ecran: '+(sc.scene[i].vizual.text||sc.scene[i].vizual.numar||sc.scene[i].vizual.loc||sc.scene[i].vizual.an||'document')); sc.scene[i].vizual=null; } });
+    r.scene.forEach((x,i)=>{ const curat=x&&x.text? String(x.text).replace(/\[VIZUAL:[^\]]*\]?/gi,'').replace(/^\s*\d{1,3}[.)]\s+/,'').replace(/\s+/g,' ').trim() : ''; if(curat.length>3) sc.scene[i].text=diacritice(curat); if(x&&x.vizual_ok===false&&sc.scene[i].vizual){ probleme.push('scos de pe ecran: '+(sc.scene[i].vizual.text||sc.scene[i].vizual.numar||sc.scene[i].vizual.loc||sc.scene[i].vizual.an||'document')); sc.scene[i].vizual=null; } });
   }
   return {sc, note: probleme.length? `${probleme.length} corecturi: `+probleme.slice(0,3).join(' | ') : 'nicio problemă găsită'};
 }
@@ -1286,12 +1293,12 @@ function deseneazaImagine(x, L, img, prog, idx, alpha=1, offX=0, info=null){
     const b=img.bmp; const baza=(L.v? Math.max(L.W/b.width, Math.min(L.H*0.5/b.height, L.W*1.45/b.width)) : Math.min(L.W*0.92/b.width, L.H*0.92/b.height))*(img.detaliu?1.3:1);
     const z=baza*(1.0+0.08*(idx%2?1-p:p)); const dw=b.width*z, dh=b.height*z; const cy=L.v? L.H*0.40 : L.H*0.5;
     if(img.polaroid){ // fotografie printată, înclinată, cu etichetă (stil documentar) — se mută la fiecare propoziție
-      const k0=Math.min(0.9,(L.W*(L.v?0.86:0.6))/dw,(L.H*(L.v?0.46:0.64))/dh), w0=dw*k0, h0=dh*k0, rot0=((idx*37)%7-3)*0.011, m=Math.max(10,w0*0.02);
+      const k0=Math.min(0.9,(L.W*(L.v?0.84:0.52))/dw,(L.H*(L.v?0.44:0.6))/dh), w0=dw*k0, h0=dh*k0, rot0=((idx*37)%7-3)*0.011, m=Math.max(10,w0*0.02);
       const sh=info&&info.shot? info.shot : {k:0,dk:9,intrare:false}; const PAR=[[0,1,0],[-0.05,1.13,0.02],[0.045,0.95,-0.024],[-0.02,1.07,0.012]];
       const cadru=k=>{ const q=PAR[((k%4)+4)%4]; return {dx:q[0]*L.W*(L.v?0.4:1), s:q[1], r:rot0+q[2]}; };
       let A=cadru(sh.k-1), B=cadru(sh.k); if(sh.k===0){ A= sh.intrare? {dx:L.W*0.45, s:1.06, r:rot0+0.07} : B; }
       const e=1-Math.pow(1-clamp(sh.dk/0.26,0,1),3); const lerp=(a,b)=>a+(b-a)*e; const cur={dx:lerp(A.dx,B.dx), s:lerp(A.s,B.s)*(1+0.025*p), r:lerp(A.r,B.r)};
-      const cx0=L.W/2+offX+cur.dx, cy0=cy+(L.v?0:L.H*0.03);
+      const wl=w0*cur.s/2+m+L.W*0.025; let cx0=L.W/2+offX+cur.dx; cx0=Math.max(wl,Math.min(L.W-wl,cx0)); const cy0=cy+(L.v?0:L.H*0.03);
       const deseneaza=(c,al)=>{ const w2=w0*c.s, h2=h0*c.s; x.save(); x.globalAlpha=alpha*al; x.translate(c.cx,cy0); x.rotate(c.r); if(al>=1){ x.shadowColor='rgba(0,0,0,.7)'; x.shadowBlur=45; x.shadowOffsetY=16; }
         x.fillStyle='#f4f1ea'; x.fillRect(-w2/2-m,-h2/2-m,w2+2*m,h2+2*m); x.shadowColor='transparent'; x.drawImage(b,-w2/2,-h2/2,w2,h2); return {w2,h2}; };
       if(e<1&&Math.abs(B.dx-A.dx)>L.W*0.02){ for(const f of [0.55,0.3]){ const cg={...cur, cx:cx0+(A.dx-B.dx)*(1-e)*f*0.6}; deseneaza(cg,0.22); x.restore(); } }
@@ -1590,7 +1597,7 @@ function deseneazaCadruDoc(x, P, t){
     if(ei%2===1 && info.print && !c.vizual){ const p=clamp((t-e.t)/0.14,0,1), pr=info.print; x.save(); x.globalAlpha=Math.min(1,q); stampila(x,e.text,pr.cx+pr.w*0.12,pr.cy+pr.h*0.3,(L.v?62:56)*(1.7-0.7*easeOutBack(p)),-0.1); x.restore(); }
     else { const p=1-Math.pow(1-clamp((t-e.t)/0.18,0,1),3); tagIntunecat(x,e.text,e.accent,(L.v?L.W*0.07:L.W*0.12+offX)-(1-p)*L.W*0.08,L.v?L.H*0.27:L.H*0.2,L.v?40:38,Math.min(p,q)); } }
   if(s.optSubt){ const fr=(P.fraze||[]).find(gg=>t>=gg[0].s-0.06&&t<gg[gg.length-1].e+0.3); if(fr) captiuneSerif(x,L,fr,t); }
-  if(i===sc.length-1 && s.numePagina){ const a=clamp((t-c.start-0.5)/0.5,0,1); x.save(); x.globalAlpha=a; x.font=SERIF(L.v?44:40,700); x.textBaseline='middle'; x.fillStyle='#f4efe4'; x.shadowColor='rgba(0,0,0,.9)'; x.shadowBlur=14; x.fillText(s.numePagina,L.W*0.05,L.v?L.H*0.93:L.H*0.92,L.W*0.6); x.restore(); }
+  if(i===sc.length-1 && s.numePagina){ const a=clamp((t-c.start-0.5)/0.5,0,1); x.save(); x.globalAlpha=a; x.font=SERIF(L.v?44:40,700); x.textBaseline='middle'; const nw=Math.min(L.W*0.6,x.measureText(s.numePagina).width), ny=L.v?L.H*0.93:L.H*0.92, nh=(L.v?44:40)*1.7; x.fillStyle='rgba(10,10,12,.82)'; x.fillRect(L.W*0.035,ny-nh/2,nw+L.W*0.03,nh); x.fillStyle='#d0161f'; x.fillRect(L.W*0.035,ny-nh/2,6,nh); x.fillStyle='#f4efe4'; x.fillText(s.numePagina,L.W*0.05,ny+2,L.W*0.6); x.restore(); }
   deseneazaDosarIntroFinal(x,P,t);
   if(P.scurt) deseneazaBannerYT(x,P,t);
   const gr=granulatie(); x.globalAlpha=0.06; const ox=(Math.floor(t*FPS)*73)%256, oy=(Math.floor(t*FPS)*151)%256; x.fillStyle=x.createPattern(gr,'repeat'); x.save(); x.translate(-ox,-oy); x.fillRect(0,0,L.W+256,L.H+256); x.restore(); x.globalAlpha=1;
