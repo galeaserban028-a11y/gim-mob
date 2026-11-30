@@ -16,6 +16,7 @@ async function planFetch() {
  if (typeof cloudOn !== 'function' || !cloudOn() || !cloudUser()) return null;
  try { const r = await sbFetch('/rest/v1/subscriptions?select=plan,status,current_period_end,cancel_at_period_end');
   const row = r && r[0]; const v = row ? {plan: row.plan, status: row.status, end: row.current_period_end, cancel: !!row.cancel_at_period_end, at: Date.now()} : null;
+  setTimeout(planBtnSync, 0);
   if (v) LS.set('atelia.plan', JSON.stringify(v)); else { try { localStorage.removeItem('atelia.plan'); } catch (e) {} }
   if (typeof stChip === 'function') stChip(); return v; } catch (e) { return planGet(); }
 }
@@ -48,6 +49,14 @@ function openPlans() {
   window.open(payUrl(b.dataset.buy), '_blank', 'noopener');
  });
 }
+/* buton vizibil „Abonamente” în bara de sus a aplicației și în fiecare studio */
+function planBtnLabel() { return planActive() ? `★ ${planName()}` : `★ ${WL('Abonamente', 'Plans')}`; }
+function planBtnSync() { $$('.plbtn').forEach(b => { b.textContent = planBtnLabel(); b.classList.toggle('on', planActive()); }); }
+(() => { const tb = $('#top .tb'), pb = $('#bProfile'); if (!tb) return;
+ const b = document.createElement('button'); b.className = 'plbtn'; b.id = 'bPlans'; b.onclick = openPlans; b.textContent = planBtnLabel();
+ tb.insertBefore(b, pb || tb.firstChild); })();
+if (typeof stTop === 'function') { const _st = stTop; stTop = function (t, n, acts, tot) { return _st(t, n, `<button class="plbtn" data-plans>${planBtnLabel()}</button>` + acts, tot); }; }
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-plans]'); if (t) openPlans(); });
 {
  const _od = openDomains;
  openDomains = function () { _od(); const tb = $('.trialbox'); if (tb && !tb.querySelector('#plBtn')) { tb.insertAdjacentHTML('beforeend', `<div style="margin-top:8px"><button class="btn gold" id="plBtn">${WL('Vezi abonamentele', 'See plans')}</button></div>`); $('#plBtn').onclick = openPlans; } };
@@ -63,6 +72,8 @@ function openPlans() {
  saveFile = async (fn, d) => gate(fn) ? _sf(fn, d) : false;
  pagesToPDF = async (pg, fn) => gate(fn) ? _pp(pg, fn) : false;
  const st = document.createElement('style'); st.textContent = `
+.plbtn{background:linear-gradient(180deg,#e0bd72,#b98f3e);color:#14110b;border:0;border-radius:999px;padding:7px 13px;font:700 12px Inter,Arial;cursor:pointer;white-space:nowrap;margin-right:6px;flex:0 0 auto}
+.plbtn.on{background:#1c1810;color:var(--gold);border:1px solid #5a4a28}
 .pltog{display:flex;gap:6px;margin-bottom:12px}.pltog .ckb.on{border-color:var(--gold);color:var(--gold)}
 .plgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .plcard{position:relative;display:flex;flex-direction:column;gap:6px;background:#151515;border:1px solid var(--line);border-radius:14px;padding:14px}
