@@ -43,7 +43,7 @@ function openProfile(opt = {}) {
  const fld = (k, l, ph, type = 'text') => `<label class="pf"><span>${l}</span><input class="inp" id="pf_${k}" type="${type}" value="${esc(p[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
  const head = opt.first ? `<div class="mh"><div><h2>Cine ești?</h2><div class="sub">Adaptăm uneltele după meseria ta. Poți schimba oricând.</div></div></div>` : mhead('Profilul meu', 'Datele apar pe oferte și pe documentele de producție');
  openModal(`${head}
- <div class="rgrid">${Object.entries(ROLES).map(([k, r]) => `<button class="rcard${p.role === k ? ' on' : ''}" data-role="${k}"><span>${r.ic}</span><b>${r.n}</b><small>${r.d}</small></button>`).join('')}</div>
+ <div class="pfroles">${Object.entries(ROLES).map(([k, r]) => `<button class="rcard${p.role === k ? ' on' : ''}" data-role="${k}"><span>${r.ic}</span><b>${r.n}</b><small>${r.d}</small></button>`).join('')}</div>
  <div class="pfgrid">${fld('name', 'Nume', 'ex: Ion Popescu')}${fld('company', 'Firmă (opțional)', 'ex: Mobila Popescu SRL')}${fld('cui', 'CUI (opțional)', 'ex: RO12345678')}${fld('phone', 'Telefon', 'ex: 07xx xxx xxx', 'tel')}${fld('email', 'E-mail', 'ex: nume@firma.ro', 'email')}${fld('city', 'Oraș', 'ex: Cluj-Napoca')}</div>
  <div class="pflogo"><div id="pfLogoPrev">${p.logo ? `<img src="${p.logo}" alt="logo">` : '<span>Fără logo</span>'}</div><label class="ckb" style="text-align:center">Încarcă logo<input type="file" id="pfLogo" accept="image/*" hidden></label>${p.logo ? '<button class="ckb" id="pfLogoDel">Șterge logo</button>' : ''}</div>
  <div class="pfmode"><span>Interfață:</span><button class="ckb${(p.mode || ROLES[p.role]?.mode) === 'simple' ? ' on' : ''}" data-mode="simple">Simplu</button><button class="ckb${(p.mode || ROLES[p.role]?.mode || 'pro') === 'pro' ? ' on' : ''}" data-mode="pro">Pro</button></div>
@@ -77,7 +77,7 @@ function openProfile(opt = {}) {
 .modechip{background:#1c1810;border:1px solid #5a4a28;color:var(--txt);border-radius:999px;padding:6px 12px;font:500 12px Inter,Arial;cursor:pointer;white-space:nowrap;margin-right:4px}
 .modechip b{color:var(--gold)}
 body.at-simple #tProd,body.at-simple #bHoles,body.at-simple [data-v="holes"],body.at-simple .pro-only{display:none!important}
-.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 12px}
+.pfroles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 12px}
 .rcard{background:#181818;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--txt);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-family:Inter,Arial}
 .rcard span{font-size:20px}.rcard b{font-size:13px}.rcard small{color:var(--mut);font-size:11px;line-height:1.3}
 .rcard.on{border-color:var(--gold);background:#1c1810}

@@ -53,3 +53,30 @@ function openStart() {
   if (!getProfile()) openProfile({first: true, next: go}); else openDomains();
  };
 }
+
+/* Catalog: dacă tipul ales nu încape la lățimea standard, îl potrivim în cel mai mare gol liber (min. 150 mm). */
+{
+  const _chooseType = chooseType;
+  chooseType = function (type) {
+    const t = TYPES[type], n0 = S.items.length;
+    _chooseType(type);
+    if (radialCtx !== 'new' || !t || S.items.length > n0 || t.cat === 'decor' || t.w <= 200) return;
+    const w0 = t.w;
+    try {
+      for (let w = Math.floor((w0 - 50) / 50) * 50; w >= 150; w -= 50) {
+        t.w = w; _chooseType(type);
+        if (S.items.length > n0) { toast(WL('Adăugat: ' + t.n + ' · lățime potrivită la ' + w + ' mm ca să încapă', 'Added: ' + t.n + ' · width fitted to ' + w + ' mm')); break; }
+      }
+    } finally { t.w = w0; }
+    if (S.items.length > n0) return;
+    /* pereții sunt plini: îl punem liber în cameră (ca insulă), de unde îl muți unde vrei */
+    const c = makeCab(type); c.wall = 'back';
+    for (let off = 900; off + c.d <= S.room.d && S.items.length === n0; off += 100) {
+      c.off = off;
+      for (let x = c.w / 2; x <= S.room.w - c.w / 2 + 1; x += 50) {
+        c.s = x;
+        if (okPlace(c)) { mutate(() => S.items.push(c)); rebuildItem(c); select(c.id); toast(WL('Pereții sunt plini — l-am pus liber în cameră, la ' + off + ' mm de perete. Mută-l unde vrei.', 'Walls are full — placed it free in the room, ' + off + ' mm from the wall. Move it anywhere.')); break; }
+      }
+    }
+  };
+}
