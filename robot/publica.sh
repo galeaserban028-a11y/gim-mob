@@ -4,6 +4,7 @@ set -euo pipefail
 [ -f out/FARA_CHEIE ] && { echo "Fără cheie Gemini — nimic de publicat azi."; exit 0; }
 command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
 D=$(node -e "console.log(require('./out/info.json').data)")
+k=2; B="$D"; while [ -d "povesti/zile/$D" ]; do D="$B-$k"; k=$((k+1)); done; node -e "const f='./out/info.json',i=require(f); i.data=process.argv[1]; require('fs').writeFileSync(f,JSON.stringify(i,null,1))" "$D"
 TAG="zi-$D"; gh release view "$TAG" >/dev/null 2>&1 && TAG="zi-$D-$(date +%H%M)"
 cd out
 for f in lung.* tiktok-*.*; do

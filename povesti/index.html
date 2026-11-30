@@ -2285,12 +2285,15 @@ function textTikTok(P, nr, tot, titluParte){
 async function faScurte(maxParti=3){
   const st=$('#scurteStare'), lista=$('#scurteLista'), btn=$('#btnScurte');
   if(lucreaza){ st.textContent='Aștept să termine clipul care se face acum.'; return; }
-  const d=await idbGet('sursa'); if(!d||!d.scene){ st.textContent='Fă întâi un clip nou (clipurile vechi nu au păstrat vocea și imaginile).'; return; }
+  const inMem=PROIECT&&PROIECT.scene&&PROIECT.scene.every(sc=>sc.voce&&sc.voce.samples); // clipul tocmai făcut e încă în memorie (laptop / robot)
+  const d= inMem? null : await idbGet('sursa'); if(!inMem&&(!d||!d.scene)){ st.textContent='Fă întâi un clip nou (clipurile vechi nu au păstrat vocea și imaginile).'; return; }
   lucreaza=true; btn.disabled=true; lista.innerHTML=''; const gata=[];
   try{
     st.textContent='Pregătesc părțile…';
     try{ await document.fonts.load(FONT(60)); }catch(e){}
-    const B=await incarcaProiect({...d, setari:{...d.setari, format:'9:16'}});
+    let B; if(inMem){ const P=PROIECT, L9=layout('9:16'); B={...P, L:L9, setari:{...P.setari, format:'9:16'}, scurt:null, _ani:null,
+        scene:P.scene.map(sc=>({...sc, voce:{...sc.voce}, img: sc.img&&sc.img.bmp? {...sc.img, fundal: sc.img.fundal? faFundal(sc.img.bmp,L9) : null} : sc.img})) }; }
+    else B=await incarcaProiect({...d, setari:{...d.setari, format:'9:16'}});
     B.scene.forEach(sc=>{ const im=sc.img; if(im&&im.bmp&&!im.fundal&&im.bmp.width>im.bmp.height*1.05){ im.fundal=faFundal(im.bmp,B.L); im.polaroid=!!im.foto&&B.setari.tema==='dosar'; } }); // pozele late: întregi, pe fundal estompat
     const parti=alegeMomente(B.scene, maxParti), N=parti.length;
     for(let k=0;k<N;k++){

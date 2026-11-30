@@ -21,6 +21,7 @@ const prog=setInterval(async()=>{ try{ const t=await p.evaluate(()=>[...document
 let idee;
 try{ idee=await p.evaluate(o=>window.__robot.ruleaza(o),{subiect:(process.env.SUBIECT||'').trim()||undefined, maxScurte:3}); }
 catch(e){ clearInterval(prog); console.log(ultim); console.error('Clipul n-a ieșit:',e.message); await b.close(); srv.kill(); process.exit(1); }
+clearInterval(prog); try{ console.log('TikTok:', await p.evaluate(()=>document.querySelector('#scurteStare')?.textContent||'')); }catch(e){}
 clearInterval(prog); console.log('Gata în',Math.round((Date.now()-t0)/60000),'min:',idee);
 const info=await p.evaluate(()=>window.__robot.exporta());
 await p.waitForTimeout(3000); await Promise.all(asteptate);
