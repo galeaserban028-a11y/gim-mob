@@ -7,7 +7,7 @@ const srv=spawn('python3',['-m','http.server','8080'],{cwd:path.join(ROOT,'poves
 await new Promise(r=>setTimeout(r,1500));
 const folosite=JSON.parse(fs.readFileSync('robot/folosite.json','utf8')||'[]');
 const setari={tema:'dosar',platforma:'yt_lung',format:'16:9',durata:process.env.DURATA||'900',rezolutie:'1080',tip:'caz',stilImg:'noir',
-  numeMascota:'Străjerul',numePagina:'Moși Marcu · @Moșimarcu23',semnatura:'Dosar închis. Ne vedem la următorul caz.',voceMos:'Charon|documentar',
+  numeMascota:'Străjerul',numePagina:'Moși Marcu · @Moșimarcu23',semnatura:'Dosar închis. Ne vedem la următorul caz.',voceMos:'Charon|viu',
   geminiKey:(process.env.GEMINI_KEY||'').trim(),provVoce:'auto',optMascota:true,optSubt:true,optMuzica:true,optSfx:true,optVerif:true};
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']});
 const ctx=await b.newContext({acceptDownloads:true}); const p=await ctx.newPage();

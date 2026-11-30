@@ -216,9 +216,17 @@ pre{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:12px
       <option value="Enceladus|bland">☕ Moș blând, liniștit</option>
       <option value="Charon|clar">🎙️ Moș clar, ca la radio</option>
       <option value="Algenib|dosar_mos">🕵️ Narator grav și cald, cu suspans</option>
+      <option value="Charon|viu">🎙️ Charon — narator natural și viu (recomandat pentru Dosare)</option>
+      <option value="Orus|viu">🎙️ Orus — voce fermă, energică</option>
+      <option value="Fenrir|viu">🎙️ Fenrir — povestitor pasionat, mai rapid</option>
+      <option value="Sadachbia|viu">🎙️ Sadachbia — tânăr, foarte viu</option>
+      <option value="Iapetus|viu">🎙️ Iapetus — clar, ca la știri</option>
+      <option value="Algieba|viu">🎙️ Algieba — catifelat, liniștit</option>
       <option value="Charon|documentar">🕵️ Narator de documentar, grav (pentru Dosare)</option>
       <option value="Algenib|documentar">🕵️ Narator de documentar, răgușit (pentru Dosare)</option>
     </select>
+    <label>Muzica de fundal (piese reale Mixkit, gratuite pe YouTube și TikTok) — bifează ce-ți place, ascultă cu ▶</label>
+    <input type="hidden" id="muzica"><div id="listaMuzica"></div>
     <div class="btns"><button class="btn" id="btnMostra">▶️ Ascultă vocea</button><span class="mut" id="mostraInfo" style="align-self:center"></span></div>
   </div>
   <div class="card">
@@ -339,10 +347,11 @@ const TEST = new URLSearchParams(location.search).has('test'); const VOCE_REALA 
 try{ if(localStorage.getItem('povesti_ver2')!=='strajer'){ const st=JSON.parse(localStorage.getItem('povesti_setari')||'{}'); // trecerea la Străjer + canalul Moși Marcu
   if(!st.tema||st.tema==='dosar'){ st.numeMascota='Străjerul'; if(!st.numePagina||/Moș Ghiță/i.test(st.numePagina)) st.numePagina='Moși Marcu · @Moșimarcu23';
     if(!st.semnatura||/nepoților/i.test(st.semnatura)) st.semnatura='Dosar închis. Ne vedem la următorul caz.'; if(!st.voceMos||/dosar_mos|\|cald/.test(st.voceMos)) st.voceMos='Charon|documentar';
-    localStorage.setItem('povesti_setari',JSON.stringify(st)); } localStorage.setItem('povesti_ver2','strajer'); } }catch(e){}
+    localStorage.setItem('povesti_setari',JSON.stringify(st)); } localStorage.setItem('povesti_ver2','strajer'); }
+  if(localStorage.getItem('povesti_ver3')!=='voce'){ const st=JSON.parse(localStorage.getItem('povesti_setari')||'{}'); if(st.voceMos==='Charon|documentar'){ st.voceMos='Charon|viu'; localStorage.setItem('povesti_setari',JSON.stringify(st)); } localStorage.setItem('povesti_ver3','voce'); } }catch(e){}
 
 /* ---------------- Setări ---------------- */
-const CAMPURI = ['geminiKey','workerUrl','provText','provImg','provAI','provVoce','stilImg','numeMascota','numePagina','semnatura','optMascota','optSubt','optMuzica','optSfx','optVerif','format','durata','tip','rezolutie','vitezaImg','voceMos','platforma','tema'];
+const CAMPURI = ['muzica','geminiKey','workerUrl','provText','provImg','provAI','provVoce','stilImg','numeMascota','numePagina','semnatura','optMascota','optSubt','optMuzica','optSfx','optVerif','format','durata','tip','rezolutie','vitezaImg','voceMos','platforma','tema'];
 function incarcaSetari(){
   try{ const s = JSON.parse(localStorage.getItem('povesti_setari')||'{}');
     for(const k of CAMPURI){ const el=$('#'+k); if(!el||s[k]===undefined) continue; if(el.type==='checkbox') el.checked=!!s[k]; else el.value=s[k]; }
@@ -792,6 +801,7 @@ const STIL_MOS={
   bland:'un bunic blând și liniștit de vreo 80 de ani. Voce joasă, moale, caldă, foarte prietenoasă, ritm calm, ca o poveste de seară spusă nepoților',
   clar:'un bunic simpatic de vreo 70 de ani cu voce clară și caldă, ca un povestitor de radio de altădată, ritm vioi și prietenos',
   dosar_mos:'un bunic de vreo 75 de ani care le povestește nepoților un caz adevărat din arhive, seara, la lumina lămpii: voce gravă, ușor răgușită, caldă dar serioasă, cu suspans în glas; ritm controlat, coboară vocea și face pauze scurte înainte de dezvăluiri; fără glume',
+  viu:'un narator român de documentare de pe YouTube, de vreo 35 de ani, cu voce caldă, joasă și foarte naturală, ca un om real care îi povestește unui prieten un caz care l-a fascinat: energie și curiozitate în glas, intonație variată (urcă la întrebări, coboară și încetinește la dezvăluiri), ritm alert dar clar, pauze scurte și naturale. NU teatral, NU robotic, NU monoton, să nu sune citit de pe foaie',
   documentar:'un narator de documentare despre cazuri reale și mistere: voce gravă, calmă și apăsată, cu suspans în glas; ritm controlat, pauze scurte înainte de dezvăluiri, ton serios și respectuos, fără glume, ca în cele mai bune documentare de televiziune'
 };
 function voceMos(){ const [nume,stil]=(S().voceMos||'Algenib|cald').split('|'); return {nume:nume||'Algenib', stil:STIL_MOS[stil]||STIL_MOS.cald}; }
@@ -1226,7 +1236,44 @@ async function muzicaDosar(durata, seed=1){ // suspans: dronă joasă, acorduri 
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.022,t+0.02); g.gain.exponentialRampToValueAtTime(0.0005,t+4); const pn=ctx.createStereoPanner(); pn.pan.value=(r%3-1)*0.6; o.connect(g).connect(pn).connect(master); o.start(t); o.stop(t+4.1); }
   return await ctx.startRendering();
 }
-/* ---------- Efecte sonore sintetizate (fără drepturi de autor) ---------- */
+/* ---------- Sunete reale: muzică și efecte Mixkit (licență gratuită, permisă pe YouTube și social media) ---------- */
+const MIXKIT_SFX={whoosh:[1492,166,175,167], impact:[546,549,1143], riser:[790], scris:[1372], shutter:[1438], pagina:[1104], puls:[498]};
+const MUZICI=[{id:188,n:'Echoes'},{id:538,n:'Nield Grohm Hanging'},{id:565,n:'Fallen'},{id:612,n:'Selpan'},{id:605,n:'Delirium'},{id:548,n:'A Voice from The Past'},{id:597,n:'Vertigo'},{id:625,n:'Fragments Of Bangkok'},{id:73,n:'Torn Threads'},{id:671,n:'Piano Horror'}];
+const MUZICI_IMPLICIT=[188,538,565,612];
+const urlMuzica=id=>`https://assets.mixkit.co/music/${id}/${id}.mp3`, urlSfx=id=>`https://assets.mixkit.co/active_storage/sfx/${id}/${id}-preview.mp3`;
+const _audioCache=new Map();
+function incarcaAudioUrl(u){ if(_audioCache.has(u)) return _audioCache.get(u); const p=(async()=>{ const r=await fetchTimeout(u,{},45000); if(!r.ok) throw new Error('HTTP '+r.status); return await decodeaza(await r.arrayBuffer()); })(); _audioCache.set(u,p); p.catch(()=>_audioCache.delete(u)); return p; }
+function mono(buf, maxSec=99){ const n=Math.min(buf.length, Math.round(maxSec*SR)), o=new Float32Array(n), c=buf.numberOfChannels; for(let ch=0;ch<c;ch++){ const d=buf.getChannelData(ch); for(let i=0;i<n;i++) o[i]+=d[i]/c; }
+  const f=Math.min(n, Math.round(0.06*SR)); for(let i=0;i<f;i++) o[n-1-i]*=i/f; let pk=0; for(let i=0;i<n;i++) pk=Math.max(pk,Math.abs(o[i])); if(pk>0) for(let i=0;i<n;i++) o[i]*=0.9/pk; return o; }
+async function incarcaSfxReale(){ if(TEST) return null; const out={}; let bune=0;
+  await Promise.all(Object.entries(MIXKIT_SFX).map(async([k,ids])=>{ out[k]=[]; for(const id of ids){ try{ out[k].push(mono(await incarcaAudioUrl(urlSfx(id)), k==='scris'?2.6:k==='riser'?2.2:3)); bune++; }catch(e){ log('sfx',id,e.message); } } }));
+  return bune>=4? out : null; }
+function listaMuzici(s){ const ids=String(s.muzica||'').split(',').map(x=>+x).filter(x=>MUZICI.some(m=>m.id===x)); return ids.length? ids : MUZICI_IMPLICIT; }
+async function adaugaMuzicaReala(L,R,N,P,env,nf,win,mx){ // piese reale, una după alta (cu trecere lină), sub voce
+  if(TEST) return false; const ids=listaMuzici(P.setari); const ord=ids.map((_,k)=>ids[(k+P.seed)%ids.length]);
+  let poz=0, k=0, cf=Math.round(3*SR), ok=false, duck=0.5; const vorbire=f=>env[Math.min(nf-1,f)]>(mx||1)*0.08;
+  while(poz<N && k<ord.length*6){ let b; try{ b=await incarcaAudioUrl(urlMuzica(ord[k%ord.length])); }catch(e){ log('muzică',e.message); k++; if(!ok&&k>=ord.length) return false; continue; }
+    ok=true; const c0=b.getChannelData(0), c1=b.numberOfChannels>1? b.getChannelData(1) : c0; let rms=0; for(let i=0;i<c0.length;i+=50) rms+=c0[i]*c0[i]; rms=Math.sqrt(rms/(c0.length/50))||0.1; const g=0.1/rms; // toate piesele la același volum
+    const start= k===0? 0 : Math.round(2*SR); // sar peste începutul liniștit al pieselor următoare
+    for(let j=start;j<c0.length;j++){ const i=poz+(j-start); if(i>=N) break; const f=Math.floor(i/win); const tinta=vorbire(f)? 0.17 : 0.42; duck+=(tinta-duck)*(tinta<duck?0.0011:0.00022);
+      const fin=Math.min(1,(c0.length-j)/cf), inc= k===0? Math.min(1,i/(SR*0.8)) : Math.min(1,(j-start)/cf), fade=Math.min(fin,inc)*Math.min(1,(N-i)/(SR*2));
+      L[i]+=c0[j]*g*duck*fade; R[i]+=c1[j]*g*duck*fade; }
+    poz+= (c0.length-start)-cf; k++; }
+  return ok; }
+function masterizeaza(L,R){ // volum ca la YouTube (~-14 LUFS) + limitator cu anticipare (fără distorsiuni)
+  const N=L.length, blk=Math.round(0.4*SR), hop=Math.round(0.1*SR); const a=Math.exp(-2*Math.PI*80/SR); let px=0, py=0; const cum=new Float64Array(Math.floor(N/4)+2); let q=0;
+  for(let i=0;i<N;i+=4){ const x=(L[i]+R[i])*0.5, y=a*(py+x-px); px=x; py=y; cum[q+1]=cum[q]+y*y; q++; }
+  const bq=Math.round(blk/4), hq=Math.round(hop/4), pw=[]; for(let s0=0;s0+bq<=q;s0+=hq) pw.push((cum[s0+bq]-cum[s0])/bq);
+  const lu=p=>-0.691+10*Math.log10(p+1e-12)+3.01; const g1=pw.filter(p=>lu(p)>-70); if(!g1.length) return; const rel=lu(g1.reduce((x,y)=>x+y,0)/g1.length)-10; const g2=g1.filter(p=>lu(p)>rel);
+  const I=lu(g2.reduce((x,y)=>x+y,0)/g2.length); const gain=Math.min(4,Math.pow(10,(-14-I)/20)); const ceil=Math.pow(10,-1.2/20), la=Math.round(0.004*SR), relK=Math.exp(-1/(0.12*SR));
+  // limitator: maximul pe fereastra [c-la, c+la], calculat din mers (coadă monotonă într-un inel mic — fără memorie în plus)
+  const W=2*la+4, qi=new Int32Array(W), qv=new Float32Array(W); let h=0, t=0; const pkAt=i=>Math.max(Math.abs(L[i]),Math.abs(R[i]))*gain; let g=1;
+  for(let i=0;i<N+la;i++){ if(i<N){ const v=pkAt(i); while(t>h&&qv[(t-1)%W]<=v) t--; qi[t%W]=i; qv[t%W]=v; t++; }
+    const c=i-la; if(c<0) continue; while(h<t&&qi[h%W]<c-la) h++; const m=qv[h%W]; const req= m>ceil? ceil/m : 1;
+    g= req<g? req : g+(1-g)*(1-relK); const k=gain*g; L[c]*=k; R[c]*=k; }
+  P_LOUD=I; }
+let P_LOUD=null;
+/* ---------- Efecte sonore sintetizate (rezervă, dacă nu se pot încărca cele reale) ---------- */
 function zgomot(n, seed=1){ const a=new Float32Array(n); let x=seed*9301+49297; for(let i=0;i<n;i++){ x=(x*9301+49297)%233280; a[i]=x/116640-1; } return a; }
 const SFX={
   whoosh(d=0.55,sus=true){ const n=Math.round(d*SR), z=zgomot(n,3), o=new Float32Array(n); let lp=0;
@@ -1712,7 +1759,8 @@ async function mixeazaAudio(P){
   let mx=0; for(const v of env) mx=Math.max(mx,v); P.anvelopa=Array.from(env,v=>clamp(Math.pow(v/(mx||1),0.7)*1.25-0.08,0,1));
   for(let i=0;i<N;i++){ L[i]=R[i]=voce[i]*gv; }
   const dosar=P.setari.tema==='dosar';
-  if(P.setari.optMuzica){
+  if(P.setari.optMuzica && dosar && await adaugaMuzicaReala(L,R,N,P,env,nf,win,mx)){ /* muzică reală */ }
+  else if(P.setari.optMuzica){
     const m= dosar? await muzicaDosar(P.durata+0.5, P.seed) : await genereazaMuzica(P.durata+0.5, P.seed); const m0=m.getChannelData(0), m1=m.getChannelData(1);
     let mpk=0; for(let i=0;i<m0.length;i+=3) mpk=Math.max(mpk,Math.abs(m0[i]),Math.abs(m1[i])); const gm=mpk>0? 0.5/mpk : 1; // muzica la nivel constant
     let duck=0.6; const vorbire=f=>env[Math.min(nf-1,f)]>(mx||1)*0.08;
@@ -1720,7 +1768,18 @@ async function mixeazaAudio(P){
       const fade=Math.min(1,i/(SR*0.6),(N-i)/(SR*1.5)); L[i]+=m0[i]*gm*duck*fade; R[i]+=m1[i]*gm*duck*fade; }
   }
   // efecte sonore la momentele-cheie
-  if(P.setari.optSfx!==false){
+  const RS= dosar&&P.setari.optSfx!==false? await incarcaSfxReale() : null;
+  if(RS){ // efecte reale, puține și la locul lor (ca la un documentar bun)
+    const ia=(k,i=0)=>RS[k]&&RS[k].length? RS[k][i%RS[k].length] : null, pune=(b,t,v,pan=0)=>{ if(b) puneSfx(L,R,b,t,v,pan); };
+    pune(ia('impact',0),0.05,0.5); pune(ia('impact',1),P.durata-2.3,0.5);
+    let foto=0; P.scene.forEach((sc,i)=>{ const t0=sc.start, v=sc.vizual;
+      if(i>0){ if(sc.capitol){ pune(ia('riser'),t0-1.9,0.3); pune(ia('impact',i),t0,0.42); } else if(i%4===0) pune(ia('impact',2),t0,0.22); else pune(ia('whoosh',i),t0-0.18,0.16,(i%2?0.3:-0.3)); }
+      if(v){ if(v.tip==='an'||v.tip==='cifra') pune(ia('impact',i+1),t0+0.05,0.4); else if(v.tip==='harta') pune(ia('puls'),t0+1.8,0.35); else if(v.tip==='cronologie') pune(ia('whoosh',i+2),t0+0.25,0.2); else if(v.tip==='document'){ pune(ia('pagina'),t0+0.1,0.35); pune(ia('scris'),t0+0.4,0.3); } }
+      if(sc.respins) pune(ia('impact',1),t0+0.6,0.3);
+      if(sc.img?.foto&&!sc.img.refolosit&&(foto++)%3===0&&!v) pune(ia('shutter'),t0+0.08,0.2); });
+    P.etichete.forEach((e,k)=>{ if(k%2===1) pune(ia('impact',k),e.t,0.25); });
+  }
+  else if(P.setari.optSfx!==false){
     puneSfx(L,R,SFX.impact(),0,dosar?0.55:0.35);                                     // lovitura de la început (cârligul)
     P.scene.forEach((sc,i)=>{ if(i===0) return; const cap=sc.capitol;
       if(cap){ puneSfx(L,R,SFX.riser(),sc.start-1.55,dosar?0.5:0.35); puneSfx(L,R,SFX.impact(),sc.start,dosar?0.5:0.3); }
@@ -1736,10 +1795,9 @@ async function mixeazaAudio(P){
         else if(v.tip==='cronologie'){ puneSfx(L,R,SFX.whoosh(0.7,true),t0+0.25,0.26); }
         else if(v.tip==='document'){ puneSfx(L,R,SFX.scris(16),t0+0.35,0.42); } }
         if(sc.respins) puneSfx(L,R,SFX.impact(0.8),t0+0.6,0.32);
-        (sc.voce?.segmente||[]).forEach((g,k)=>{ if(k>0) puneSfx(L,R,SFX.whoosh(0.3,k%2===0),t0+g.start-0.14,0.11,(k%2?0.3:-0.3)); });
-        if(v&&v.tip==='cifra'&&/\d\d/.test(v.numar)) for(let q=0;q<11;q++) puneSfx(L,R,SFX.clic(),t0+0.12+q*0.08,0.07); }); }
+        }); }
   }
-  for(let i=0;i<N;i++){ const l=L[i], r=R[i]; L[i]=Math.abs(l)>0.8? Math.sign(l)*(0.8+0.18*Math.tanh((Math.abs(l)-0.8)/0.18)) : l; R[i]=Math.abs(r)>0.8? Math.sign(r)*(0.8+0.18*Math.tanh((Math.abs(r)-0.8)/0.18)) : r; } // limitator moale
+  masterizeaza(L,R);
   return [L,R];
 }
 
@@ -2453,7 +2511,7 @@ JSON: {"idei":["...", "..."]}`);
 
 /* ---------------- Butoane ---------------- */
 function aplicaTema(prima){ const d=temaCurenta()==='dosar';
-  if(!prima){ $('#tip').value= d?'caz':'auto'; $('#stilImg').value= d?'noir':'cartoon'; $('#voceMos').value= d?'Charon|documentar':'Algenib|cald'; $('#numeMascota').value= d?'Străjerul':'Moș Ghiță'; $('#optMascota').checked=true;
+  if(!prima){ $('#tip').value= d?'caz':'auto'; $('#stilImg').value= d?'noir':'cartoon'; $('#voceMos').value= d?'Charon|viu':'Algenib|cald'; $('#numeMascota').value= d?'Străjerul':'Moș Ghiță'; $('#optMascota').checked=true;
     const sem=$('#semnatura').value; if(d && /v-am lăsat|dosarul de azi|nepoților/i.test(sem)) $('#semnatura').value='Dosar închis. Ne vedem la următorul caz.'; if(!d && /dosar/i.test(sem)) $('#semnatura').value='Hai că v-am lăsat. Pe data viitoare, nepoților!';
     if(d){ $('#platforma').value='yt_lung'; $('#format').value='16:9'; $('#durata').value='480'; } salveazaSetari(); }
   ideiAI=[]; try{ ideiAI=JSON.parse(localStorage.getItem('povesti_ideiAI_'+temaCurenta())||'[]'); }catch(e){}
@@ -2470,6 +2528,11 @@ $('#btnCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('#po
 $('#btnRemontaj').onclick=async()=>{ if(!PROIECT||lucreaza) return; lucreaza=true; const P=PROIECT; P.setari=S(); $('#progres').classList.remove('hide'); initPasi(); for(const k of ['cercetare','scenariu','verificare','voce']) pas(k,'skip','păstrat');
   try{ pas('imagini','run'); let n=0; for(let i=0;i<P.scene.length;i++) if(P.scene[i].img?.rezerva){ const im=await imagineScena(P,i); if(!im.rezerva){ P.scene[i].img=im; n++; } } pas('imagini','ok',n?`${n} imagini refăcute`:'păstrate'); await montajSiFinal(P); }
   catch(e){ console.error(e); pas('montaj','err',e.message); } finally{ lucreaza=false; } };
+function aratMuzici(){ const box=$('#listaMuzica'); if(!box) return; const ales=new Set(listaMuzici({muzica:$('#muzica').value})); let aud=null;
+  box.innerHTML=MUZICI.map(m=>`<div class="btns" style="align-items:center;margin:4px 0"><label class="toggle" style="margin:0;flex:1"><input type="checkbox" data-mz="${m.id}" ${ales.has(m.id)?'checked':''}> ${m.n}</label><button class="btn" data-play="${m.id}">▶</button></div>`).join('');
+  box.querySelectorAll('[data-mz]').forEach(c=>c.onchange=()=>{ $('#muzica').value=[...box.querySelectorAll('[data-mz]:checked')].map(x=>x.dataset.mz).join(','); salveazaSetari(); });
+  box.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{ if(aud){ aud.pause(); if(aud._id===b.dataset.play){ aud=null; b.textContent='▶'; return; } box.querySelectorAll('[data-play]').forEach(x=>x.textContent='▶'); } aud=new Audio(urlMuzica(b.dataset.play)); aud._id=b.dataset.play; aud.currentTime=0; aud.play().catch(()=>{}); b.textContent='⏸'; }); }
+setTimeout(aratMuzici,0);
 $('#btnMostra').onclick=async()=>{ const b=$('#btnMostra'), inf=$('#mostraInfo'); salveazaSetari();
   if(!S().geminiKey){ inf.textContent='Pune întâi cheia Gemini mai sus.'; return; }
   deblocheazaAudio(); b.disabled=true; inf.textContent='Generez mostra… (folosește 1 din vocile gratuite de azi)';
