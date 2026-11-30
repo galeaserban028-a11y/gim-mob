@@ -11,6 +11,6 @@ window.ATELIA_CONFIG = {
     proY: 'https://buy.stripe.com/14AbJ04Qv9hn6Sj4HN0Jq07',   // Pro 290 €/an
     atM: 'https://buy.stripe.com/cNieVc5Uz79f1xZ1vB0Jq08',   // Atelier 59 €/lună
     atY: 'https://buy.stripe.com/cNiaEW82H9hn7Wn7TZ0Jq09',   // Atelier 590 €/an
-    portal: ''   // portal clienți (anulare)
+    portal: 'https://billing.stripe.com/p/login/aFaeVc1EjalrekL3DJ0Jq00'   // portal clienți (anulare)
   }
 };
