@@ -709,12 +709,14 @@ async function verificaFapte(sc, surse, s){
     return {sc, note: tot.length? tot.join(' · ').slice(0,200) : 'nicio problemă găsită'}; }
   const sistem=`Ești un verificator de fapte strict. Primești un scenariu și sursele. Pentru fiecare afirmație factuală (ani, nume, cifre, locuri, cauze),
 verifică dacă e susținută de surse. Corectează sau scoate ce nu e susținut, păstrând stilul, lungimea și numărul de scene.
-Răspunde DOAR cu JSON: {"probleme": ["..."], "scene": [{"text": "..."}]}  (același număr de scene, în aceeași ordine)`;
-  const prompt=`SCENARIU:\n${sc.scene.map((x,i)=>`${i}. ${x.text}`).join('\n')}\n\nSURSE:\n${surse.map((x,i)=>`[${i}] ${x.titlu}\n${x.text.slice(0,3500)}`).join('\n\n---\n\n')}`;
+Unele scene au și un [VIZUAL: ...] (an, cifră, loc pe hartă, document) care apare pe ecran: dacă anul/cifra/locul/textul lui NU e susținut de surse, pune la scena aceea "vizual_ok": false.
+Răspunde DOAR cu JSON: {"probleme": ["..."], "scene": [{"text": "...", "vizual_ok": true}]}  (același număr de scene, în aceeași ordine)`;
+  const vz=v=>!v? '' : ` [VIZUAL: ${v.tip==='an'?v.text : v.tip==='cifra'? v.numar+' '+v.text : v.tip==='harta'? 'hartă: '+v.loc : v.tip==='cronologie'? 'anul '+v.an : 'document: '+v.antet+' — '+v.text}]`;
+  const prompt=`SCENARIU:\n${sc.scene.map((x,i)=>`${i}. ${x.text}${vz(x.vizual)}`).join('\n')}\n\nSURSE:\n${surse.map((x,i)=>`[${i}] ${x.titlu}\n${x.text.slice(0,3500)}`).join('\n\n---\n\n')}`;
   const r=await textAI(sistem,prompt);
   const probleme=(r.probleme||[]).map(String).filter(Boolean);
   if(Array.isArray(r.scene)&&r.scene.length===sc.scene.length){
-    r.scene.forEach((x,i)=>{ if(x&&x.text&&String(x.text).trim().length>3) sc.scene[i].text=diacritice(String(x.text).trim()); });
+    r.scene.forEach((x,i)=>{ if(x&&x.text&&String(x.text).trim().length>3) sc.scene[i].text=diacritice(String(x.text).trim()); if(x&&x.vizual_ok===false&&sc.scene[i].vizual){ probleme.push('scos de pe ecran: '+(sc.scene[i].vizual.text||sc.scene[i].vizual.numar||sc.scene[i].vizual.loc||sc.scene[i].vizual.an||'document')); sc.scene[i].vizual=null; } });
   }
   return {sc, note: probleme.length? `${probleme.length} corecturi: `+probleme.slice(0,3).join(' | ') : 'nicio problemă găsită'};
 }
@@ -952,7 +954,7 @@ function imagineRezerva(text, fmt, i){ // dacă un serviciu cade, clipul tot ies
 const FOTO_EXCLUS=/(map|hartă|harta|logo|flag|steag|coat of arms|stema|diagram|chart|signature|semnătur|icon|symbol|location|locator|plan|scheme|graph|\.svg|\.tif|\.pdf|\.gif)/i;
 function faraHTML(t){ const d=document.createElement('div'); d.innerHTML=String(t||''); return (d.textContent||'').replace(/\s+/g,' ').trim(); }
 async function commonsCauta(q, n=12){
-  const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q+' filetype:bitmap')}&gsrnamespace=6&gsrlimit=${n}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=${IOS?1200:1600}&format=json&origin=*`;
+  const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q+' filetype:bitmap')}&gsrnamespace=6&gsrlimit=${n}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=${IOS?1000:1600}&format=json&origin=*`;
   const r=await fetchTimeout(u,{},20000); if(!r.ok) return [];
   const j=await r.json(); const pag=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
   return pag.map(p=>{ const ii=p.imageinfo?.[0]; if(!ii) return null; const m=ii.extmetadata||{};
@@ -972,7 +974,7 @@ function fotoBuna(c, folosite){
 async function incarcaFoto(c, L){
   const r=await fetchTimeout(c.url,{},40000); if(!r.ok) throw new Error('foto HTTP '+r.status);
   const bl=await r.blob(); let bmp=await createImageBitmap(bl);
-  const maxL=IOS?1200:1700; if(Math.max(bmp.width,bmp.height)>maxL){ const f=maxL/Math.max(bmp.width,bmp.height); const m=await createImageBitmap(bmp,{resizeWidth:Math.round(bmp.width*f),resizeHeight:Math.round(bmp.height*f),resizeQuality:'high'}); bmp.close(); bmp=m; }
+  const maxL=IOS?1000:1700; if(Math.max(bmp.width,bmp.height)>maxL){ const f=maxL/Math.max(bmp.width,bmp.height); const m=await createImageBitmap(bmp,{resizeWidth:Math.round(bmp.width*f),resizeHeight:Math.round(bmp.height*f),resizeQuality:'high'}); bmp.close(); bmp=m; }
   const img={bmp, taieJos:0, foto:true, credit:`${(c.titlu||'').replace(/^File:|^Fișier:/,'').replace(/\.[a-z]+$/i,'')}${c.autor?' — '+c.autor:''}${c.licenta?' ('+c.licenta+')':''}`};
   const rImg=bmp.width/bmp.height, rCadru=L.W/L.H;
   if(Math.abs(Math.log(rImg/rCadru))>0.25) img.fundal=faFundal(bmp, L); // alt format => fundal estompat
@@ -1009,7 +1011,7 @@ async function pozeDinArticole(P){ // toate pozele din articolele Wikipedia folo
     const j=await (await fetchTimeout(u,{},15000)).json(); const pg=Object.values(j.query?.pages||{})[0];
     for(const im of (pg?.images||[])){ const t=im.title.replace(/^[^:]+:/,'File:'); if(/\.(jpe?g|png|webp)$/i.test(t)&&!FOTO_EXCLUS.test(t)) fisiere.add(t); } }catch(e){} });
   const lista=[...fisiere].slice(0,50); if(!lista.length) return [];
-  try{ const u=`https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(lista.join('|'))}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=${IOS?1200:1600}&format=json&origin=*`;
+  try{ const u=`https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(lista.join('|'))}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=${IOS?1000:1600}&format=json&origin=*`;
     const j=await (await fetchTimeout(u,{},20000)).json();
     return Object.values(j.query?.pages||{}).map(p=>{ const ii=p.imageinfo?.[0]; if(!ii) return null; const m=ii.extmetadata||{};
       return {titlu:p.title, url:ii.thumburl||ii.url, w:ii.width, h:ii.height, mime:ii.mime, autor:faraHTML(m.Artist?.value).slice(0,60), licenta:faraHTML(m.LicenseShortName?.value), pagina:ii.descriptionurl}; }).filter(c=>c&&fotoBuna(c,new Set())); }
@@ -2139,7 +2141,8 @@ async function creeaza(){
     const jobVoce=genereazaVocea(P);
     await jobVoce; await jobImg;
     const nRez=P.scene.filter(x=>x.img?.rezerva).length, nFoto=P.scene.filter(x=>x.img?.foto&&!x.img.refolosit).length, nRef=P.scene.filter(x=>x.img?.refolosit).length; pas('imagini', nRez?'warn':'ok', (nRez? `${nRez} scene fără imagine (fundal de rezervă) · ` : '')+`${nFoto} fotografii reale, ${nImg-nFoto-nRez-nRef} desene AI`+(nRef?`, ${nRef} cadre de detaliu`:''));
-    if(s.tema==='dosar'){ const cache=new Map(); P.scene.forEach(sc=>{ if(!sc.img) return; const k=sc.img.bmp; if(!cache.has(k)) cache.set(k,gradeazaArhiva(sc.img,P.L)); const g=cache.get(k); sc.img={...g, detaliu:sc.img.detaliu, refolosit:sc.img.refolosit, credit:sc.img.credit}; }); }
+    if(s.tema==='dosar'){ const cache=new Map(); P.scene.forEach(sc=>{ if(!sc.img) return; const k=sc.img.bmp; if(!cache.has(k)) cache.set(k,gradeazaArhiva(sc.img,P.L)); const g=cache.get(k); sc.img={...g, detaliu:sc.img.detaliu, refolosit:sc.img.refolosit, credit:sc.img.credit}; });
+      for(const [k,g] of cache){ if(k&&g&&g.bmp!==k&&k.close) try{ k.close(); }catch(e){} } } // eliberez pozele negradate (memorie pe iPhone)
     if(s.tema==='dosar'){ try{ await pregatesteHarti(P); }catch(e){ log('hărți',e.message); } }
     // punct de salvare: dacă pagina se reîncarcă în timpul montajului, se poate continua de aici
     try{ await salveazaProiect(P); }catch(e){ log('checkpoint eșuat',e.message); }
@@ -2226,7 +2229,7 @@ function arataScurt(it){
 }
 $('#btnScurte').onclick=faScurte;
 (async()=>{ try{ const sc=await idbGet('scurte'); if(sc&&sc.length){ sc.forEach(arataScurt); $('#scurteStare').textContent='Ultimele clipuri pentru TikTok:'; } }catch(e){} })();
-if(TEST) window.__faScurte=faScurte;
+if(TEST) window.__faScurte=faScurte; if(TEST) window.__desen=deseneazaCadru;
 async function montajSiFinal(P){
   pas('montaj','run');
   try{ await document.fonts.load(FONT(60)); await document.fonts.load(FONT(60,800)); }catch(e){}
@@ -2458,6 +2461,7 @@ const TEST_SCENARIU={titlu:'De Ce Zicem „Trage Apa” Când Apăsăm pe un But
    {text:'Voi cum îi ziceți acasă? Scrieți-mi în comentarii.',imagine:'grandpa',eticheta:{text:'SCRIE ÎN COMENTARII',accent:'COMENTARII',stil:'alb'},vizual:{tip:'document',antet:'RAPORT TEHNIC · 1950',text:'Rezervorul se montează jos, lângă vas. Lanțul nu mai este necesar.'}},
    {text:'Hai că v-am lăsat. Pe data viitoare, nepoților!',imagine:'bye',eticheta:null}]};
 async function TEST_AI(sistem,prompt){ await sleep(50);
+  const REP=+new URLSearchParams(location.search).get('rep')||1; if(REP>1&&!/DOAR PLANUL|CAPITOLUL|termen de căutare|verificator|idei/.test(prompt+sistem)){ const r=JSON.parse(JSON.stringify(TEST_SCENARIU)); const sc=r.scene.slice(0,-1); r.scene=[]; for(let k=0;k<REP;k++) r.scene.push(...JSON.parse(JSON.stringify(sc)).map((x,j)=>({...x, capitol: j===0? 'Capitolul '+(k+1) : (x.capitol? null : x.capitol)}))); r.scene.push(TEST_SCENARIU.scene[TEST_SCENARIU.scene.length-1]); return r; }
   if(/DOAR PLANUL/.test(prompt)){ const pl=JSON.parse(JSON.stringify(TEST_SCENARIU)); delete pl.scene; pl.capitole=[{titlu:'Misterul',rezumat:'a',carlig:'b'},{titlu:'Lanțul',rezumat:'c',carlig:'d'},{titlu:'Finalul',rezumat:'e',carlig:'f'}]; return pl; }
   if(/SCRIE ACUM DOAR CAPITOLUL (\d)/.test(prompt)){ const k=+prompt.match(/CAPITOLUL (\d)/)[1]; return {scene:JSON.parse(JSON.stringify(TEST_SCENARIU.scene.slice((k-1)*3,(k-1)*3+3))).map(x=>({...x,capitol:null}))}; } if(/termen de căutare/.test(prompt)) return {ro:'Toaletă',en:'Flush toilet'}; if(/verificator/.test(sistem)) return {probleme:[],scene:JSON.parse(JSON.stringify(TEST_SCENARIU.scene))}; if(/idei/.test(prompt)) return {idei:ideiCurente()}; return JSON.parse(JSON.stringify(TEST_SCENARIU)); }
 async function TEST_VOCE(text){ // „vorbire” sintetică: silabe cu formanți, ca să testăm sincronizarea
