@@ -3,7 +3,7 @@ on:
   push:
     paths: ['.github/workflows/yt-test.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -12,7 +12,7 @@ jobs:
       - uses: denoland/setup-deno@v2
       - run: |
           curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux && chmod +x yt-dlp
-          mkdir -p clipper/test-results
-          ( ./yt-dlp --version; ./yt-dlp -f 'b[height<=360]' -o /tmp/v.%(ext)s https://www.youtube.com/watch?v=jNQXAC9IVRw 2>&1 | tail -15; ls -la /tmp/v.* ) > clipper/test-results/yt.txt 2>&1 || true
-          git config user.name github-actions; git config user.email actions@github.com
-          git add clipper/test-results && git commit -m "yt test result [skip ci]" && git push
+          ./yt-dlp --version
+          ./yt-dlp -f 'b[height<=360]' -o '/tmp/v.%(ext)s' 'https://www.youtube.com/watch?v=jNQXAC9IVRw' || true
+          ./yt-dlp -f 'bv*[height<=720]+ba/b' -o '/tmp/w.%(ext)s' --download-sections '*0:00-0:20' 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' || true
+          ls -la /tmp/v.* /tmp/w.* || true
