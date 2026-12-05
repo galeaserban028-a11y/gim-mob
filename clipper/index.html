@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipper RO</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#fe2c55">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f6f7;--card:#fff;--ink:#121214;--mut:#62636b;--line:#e3e3e8;--red:#fe2c55;--cy:#25f4ee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Montserrat,sans-serif;margin:0;line-height:1.1}
+h1{font-size:clamp(30px,6vw,46px);font-weight:900}
+h2{font-size:19px;font-weight:800;display:flex;gap:10px;align-items:center}
+.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:15px;flex:none}
+header{padding:28px max(5vw,16px) 8px;max-width:1240px;margin:auto}
+header p{color:var(--mut);margin:8px 0 0;max-width:60ch}
+.wrap{max-width:1240px;margin:auto;padding:12px max(5vw,16px) 60px;display:grid;gap:20px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 340px;align-items:start}aside{position:sticky;top:16px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px}
+label{font-size:14px;font-weight:600;color:var(--mut);display:grid;gap:5px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--cy);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600}
+.chk input{width:22px;height:22px}
+button,.btn{font:700 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:0;cursor:pointer;background:var(--ink);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.big{background:var(--red);font-size:17px;min-height:54px;width:100%}
+button.ghost,.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.hint{font-size:14px;color:var(--mut);margin:0}
+.hint a{color:var(--ink);font-weight:700}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.bar.ind i{width:35%;animation:sl 1.2s infinite linear}
+@keyframes sl{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Clipper RO</h1>
+  <p>Bagi materialul campaniei → AI-ul găsește momentele virale → primești clipuri 9:16 cu subtitrări, gata de TikTok.</p>
+</header>
+
+<style>
+aside .card{padding:14px}
+#cv{width:100%;max-width:300px;aspect-ratio:9/16;background:#000;border-radius:16px;display:block;margin:auto}
+.clip{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.clip.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.ch{display:flex;gap:10px;align-items:flex-start}
+.sc{flex:none;font:900 18px Montserrat,sans-serif;background:var(--ink);color:#fff;border-radius:10px;padding:6px 9px;min-width:48px;text-align:center}
+.sc.hi{background:var(--red)}
+.ch b{display:block;font-size:16px;line-height:1.3}
+.ch small{color:var(--mut);font-size:14px;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.why{margin:0;font-size:14px;color:var(--mut)}
+</style>
+<main class="wrap">
+  <div style="display:grid;gap:20px">
+    <section class="card">
+      <h2><span class="n">1</span>Cheia AI (gratuită)</h2>
+      <p class="hint">Intră pe <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a>, apasă „Create API key”, copiaz-o aici. Se salvează doar în browserul tău.</p>
+      <div class="row">
+        <label>Cheie Gemini<input id="key" type="password" autocomplete="off" placeholder="AIza…"></label>
+        <label>Model<input id="model" list="models" autocomplete="off"></label>
+      </div>
+      <datalist id="models"><option value="gemini-2.5-flash"><option value="gemini-2.5-pro"><option value="gemini-2.5-flash-lite"></datalist>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">2</span>Materialul</h2>
+      <label>Link YouTube (AI-ul îl analizează direct, fără upload)<input id="yt" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…"></label>
+      <p class="hint" id="ytinfo">Merge doar cu videouri publice sau nelistate.</p>
+      <label>Fișierul video (necesar ca să tai clipurile)<input id="file" type="file" accept="video/*"></label>
+      <p class="hint" id="finfo">Niciun fișier ales. Ia-l din materialele campaniei (Drive, Dropbox etc.). Pagina nu poate descărca singură de pe YouTube.</p>
+      <div class="row">
+        <label>Caută de la minutul<input id="from" inputmode="decimal" placeholder="ex. 0 sau 12:30"></label>
+        <label>până la minutul<input id="to" inputmode="decimal" placeholder="ex. 30"></label>
+      </div>
+      <p class="hint">Gol = tot videoul. Videourile lungi sunt împărțite automat în bucăți de 25 min, cu pauză de 1 min între ele (limita gratuită).</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">3</span>Campania și stilul</h2>
+      <label>Regulile campaniei (opțional — lipește-le aici)<textarea id="rules" placeholder="ex. Menționează @creator, folosește #hashtag, clip minim 30 s, fără muzică cu copyright…"></textarea></label>
+      <div class="row">
+        <label>Câte clipuri<select id="n"><option>3</option><option selected>5</option><option>7</option><option>10</option></select></label>
+        <label>Durată min (s)<input id="mn" type="number" value="25" min="5"></label>
+        <label>Durată max (s)<input id="mx" type="number" value="60" min="10"></label>
+      </div>
+      <div class="row">
+        <label>Încadrare<select id="mode"><option value="fit">Întreg + fundal blurat</option><option value="fill">Umple ecranul</option></select></label>
+        <label>Poziție tăietură (umple)<input id="pos" type="range" min="0" max="100" value="50"></label>
+        <label>Sincron subtitrări (s)<input id="sync" type="number" step="0.1" value="0"></label>
+      </div>
+      <div class="acts">
+        <label class="chk"><input id="caps" type="checkbox" checked>Subtitrări</label>
+        <label class="chk"><input id="upper" type="checkbox" checked>MAJUSCULE</label>
+        <label class="chk"><input id="bar" type="checkbox" checked>Bară de progres</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <button class="big" id="go">Găsește clipurile virale</button>
+      <div class="bar" id="pb"><i></i></div>
+      <p class="hint" id="st">Gata de pornire.</p>
+    </section>
+
+    <section class="card" id="res" hidden>
+      <h2><span class="n">4</span>Clipurile tale</h2>
+      <p class="hint">Ține ecranul aprins și pagina deschisă cât randează (durează cât clipul).</p>
+      <button id="all" class="ghost">Randează toate</button>
+      <div id="list" style="display:grid;gap:12px"></div>
+    </section>
+  </div>
+
+  <aside>
+    <div class="card">
+      <canvas id="cv" width="1080" height="1920"></canvas>
+      <p class="hint" id="pst" style="text-align:center">Previzualizare 9:16</p>
+      <button id="stop" class="ghost">Oprește</button>
+    </div>
+  </aside>
+</main>
+<video id="vid" playsinline preload="auto" style="display:none"></video>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const API='https://generativelanguage.googleapis.com';
+const CHUNK=1500,FREE_WAIT=65;
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const key=$('#key'),model=$('#model'),v=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d');
+const W=1080,H=1920,sm=document.createElement('canvas');sm.width=54;sm.height=96;const sctx=sm.getContext('2d');
+let file=null,uploaded=null,clips=[],busy=false,run=0,actx=null,dest=null,srcKey='';
+key.value=LS.get('ck_key','');model.value=LS.get('ck_model','gemini-2.5-flash');
+key.addEventListener('change',()=>LS.set('ck_key',key.value.trim()));
+model.addEventListener('change',()=>LS.set('ck_model',model.value.trim()));
+for(const id of ['rules','mn','mx','mode','pos','sync','n']){const el=$('#'+id);el.value=LS.get('ck_'+id,el.value);el.addEventListener('change',()=>LS.set('ck_'+id,el.value))}
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(Math.floor(s%60)).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const once=(el,ev,ms=4000)=>new Promise(r=>{const f=()=>{clearTimeout(t);r()};const t=setTimeout(()=>{el.removeEventListener(ev,f);r()},ms);el.addEventListener(ev,f,{once:true})});
+const hasDur=()=>isFinite(v.duration)&&v.duration>0;
+function status(msg,p){$('#st').textContent=msg;const b=$('#pb');b.classList.toggle('ind',p===null);b.firstElementChild.style.width=p==null?'':Math.round(p*100)+'%'}
+function parseMin(x){x=String(x||'').trim().replace(',','.');if(!x)return null;
+  if(x.includes(':')){const p=x.split(':').map(Number);if(p.some(n=>!isFinite(n)||n<0)||p.length>3)return null;return Math.round(p.length===2?p[0]*60+p[1]:p[0]*3600+p[1]*60+p[2])}
+  const n=+x;return isFinite(n)&&n>=0?Math.round(n*60):null}
+function ytUrl(x){x=String(x||'').trim();if(!x)return '';
+  const m=x.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m?'https://www.youtube.com/watch?v='+m[1]:null}
+function apiErr(code,d){const m=d?.error?.message||'';
+  if(code===429)return Object.assign(new Error('Limita gratuită atinsă. Așteaptă câteva minute sau alege un interval mai scurt.'),{retry:true});
+  if(code===403||(code===400&&/API key/i.test(m)))return new Error('Cheia AI nu e bună. Verifică pasul 1.');
+  if(code===404)return new Error('Modelul nu există. Pune „gemini-2.5-flash” la Model.');
+  if(code===400&&/youtube|video.*(private|unavailable)|not.*(public|accessible)/i.test(m))return new Error('YouTube nu dă acces la video. Trebuie să fie public sau nelistat.');
+  if(code>=500)return Object.assign(new Error('Serverul AI e ocupat. Mai încearcă o dată.'),{retry:true});
+  return new Error(m||('Eroare server '+code))}
+
+$('#yt').addEventListener('input',()=>{const u=ytUrl($('#yt').value);$('#ytinfo').textContent=u===null?'Linkul nu pare de YouTube.':u?'Link bun ✓':'Merge doar cu videouri publice sau nelistate.'});
+$('#file').addEventListener('change',e=>{
+  file=e.target.files[0];if(!file)return;uploaded=null;run++;
+  if(!ytUrl($('#yt').value)){clips=[];$('#res').hidden=true}
+  v.src=URL.createObjectURL(file);
+  v.onloadedmetadata=()=>{$('#finfo').textContent=`${file.name} · ${fmt(v.duration)} · ${(file.size/1e6).toFixed(0)} MB`;v.currentTime=Math.min(5,v.duration/2);if(clips.length)list()};
+  v.onerror=()=>{$('#finfo').textContent='Browserul nu poate citi fișierul. Folosește un MP4.';file=null};
+});
+v.addEventListener('seeked',()=>{if(v.paused)draw(null)});
+
+async function upload(k){
+  status('Urc videoul la AI… 0%',0);
+  const mime=file.type||'video/mp4';
+  const s=await fetch(`${API}/upload/v1beta/files?key=${encodeURIComponent(k)}`,{method:'POST',headers:{'X-Goog-Upload-Protocol':'resumable','X-Goog-Upload-Command':'start','X-Goog-Upload-Header-Content-Length':String(file.size),'X-Goog-Upload-Header-Content-Type':mime,'Content-Type':'application/json'},body:JSON.stringify({file:{display_name:'clipper-sursa'}})});
+  if(!s.ok)throw apiErr(s.status,await s.json().catch(()=>({})));
+  const url=s.headers.get('x-goog-upload-url');if(!url)throw new Error('Serverul nu a dat adresa de upload.');
+  let f=await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',url);
+    x.setRequestHeader('X-Goog-Upload-Offset','0');x.setRequestHeader('X-Goog-Upload-Command','upload, finalize');
+    x.upload.onprogress=e=>{if(e.lengthComputable)status(`Urc videoul la AI… ${Math.round(e.loaded/e.total*100)}%`,e.loaded/e.total)};
+    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(er){}x.status<300&&j.file?ok(j.file):no(apiErr(x.status,j))};
+    x.onerror=()=>no(new Error('Upload întrerupt — verifică internetul.'));x.send(file)});
+  for(let i=0;f.state==='PROCESSING';i++){if(i>150)throw new Error('Procesarea durează prea mult.');status('AI-ul procesează videoul…',null);await sleep(4000);
+    const r=await fetch(`${API}/v1beta/${f.name}?key=${encodeURIComponent(k)}`);if(r.ok)f=await r.json()}
+  if(f.state!=='ACTIVE')throw new Error('Procesarea videoului a eșuat. Încearcă un MP4.');
+  return f;
+}
+
+function prompt(r0,r1,n){
+  const mn=+$('#mn').value||25,mx=Math.max(mn+5,+$('#mx').value||60),rules=$('#rules').value.trim();
+  return `Ești cel mai bun editor de clipuri virale pentru TikTok România (clipping pentru campanii plătite per vizualizări).
+Analizează videoul (imagine + audio)${r0!=null?` doar între secunda ${r0} și secunda ${r1}`:''} și alege cele mai bune ${n} momente care pot deveni virale pe TikTok.
+Ce iubește algoritmul TikTok:
+- Primele 1-2 secunde decid tot: clipul începe DIRECT pe cea mai puternică frază sau reacție (fără introduceri, fără „deci”, fără context lung).
+- Fiecare clip e o poveste completă, înțeleasă fără restul videoului: cârlig, tensiune, apoi payoff/punchline.
+- Caută: afirmații șocante sau controversate, umor, emoție puternică, informații surprinzătoare, conflict, povești personale, citate memorabile.
+- Watch time și rewatch: fără timpi morți, finalul pe punchline sau cu o întrebare care lasă curiozitate.
+- Durata fiecărui clip: între ${mn} și ${mx} secunde. Clipurile nu se suprapun. Sortează după potențialul viral.
+${rules?`Regulile campaniei (OBLIGATORIU de respectat):\n${rules}\n`:''}
+Timpii sunt în SECUNDE ABSOLUTE de la începutul videoului întreg, cu zecimale. Nu tăia cuvinte la început sau la sfârșit.
+"segments": transcrierea exactă a vorbirii din clip, în bucăți scurte de 2-5 cuvinte, fiecare cu "s" (început) și "e" (sfârșit) în secunde absolute, în limba vorbită, cu diacritice. Segmentele acoperă tot clipul, în ordine.
+"hook": text scurt pe ecran (max 7 cuvinte), în română, care face omul să rămână.
+"caption": descriere TikTok în română: 1-2 propoziții + 3-5 hashtaguri relevante pentru România${rules?', plus tot ce cere campania':''}.
+"title": titlu scurt intern. "score": 1-100 potențial viral. "why": de ce merge, o propoziție.
+Răspunde DOAR cu JSON: {"clips":[{"title":"","hook":"","start":0,"end":0,"score":0,"why":"","caption":"","segments":[{"s":0,"e":0,"t":""}]}]}`;
+}
+function parseJSON(txt){txt=String(txt||'');const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw new Error('AI-ul a răspuns ciudat. Mai apasă o dată.');
+  try{return JSON.parse(txt.slice(a,b+1))}catch(e){throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}
+
+function norm(arr,r0,r1){
+  const D=hasDur()?v.duration:1e9;
+  let out=(Array.isArray(arr)?arr:[]).filter(c=>c&&isFinite(+c.start)&&isFinite(+c.end)&&+c.end>+c.start).map(c=>({
+    title:String(c.title||'Clip'),hook:String(c.hook||''),caption:String(c.caption||''),why:String(c.why||''),
+    score:Math.max(0,Math.min(100,Math.round(+c.score||0))),start:+c.start,end:+c.end,
+    segments:(Array.isArray(c.segments)?c.segments:[]).filter(g=>g&&isFinite(+g.s)&&isFinite(+g.e)&&g.t).map(g=>({s:+g.s,e:Math.max(+g.s+.2,+g.e),t:String(g.t)}))}));
+  const inAbs=out.filter(c=>c.start>=r0-2&&c.end<=r1+5).length,inRel=out.filter(c=>c.end<=r1-r0+5).length;
+  if(r0>0&&out.length&&inRel>inAbs){for(const c of out){c.start+=r0;c.end+=r0;c.segments.forEach(g=>{g.s+=r0;g.e+=r0})}}
+  out=out.filter(c=>c.start<D-1);
+  out.forEach(c=>{c.start=Math.max(0,c.start);c.end=Math.min(Math.max(c.start+1,c.end),D);c.segments.sort((a,b)=>a.s-b.s)});
+  return out;
+}
+function pickTop(all,n){const res=[];for(const c of all.sort((a,b)=>b.score-a.score)){if(res.length>=n)break;if(!res.some(o=>c.start<o.end&&o.start<c.end))res.push(c)}return res.sort((a,b)=>b.score-a.score)}
+
+async function ask(k,src,r0,r1,n){
+  const part={fileData:src.mimeType?{mimeType:src.mimeType,fileUri:src.uri}:{fileUri:src.uri}};
+  if(r0!=null){part.videoMetadata={startOffset:r0+'s',endOffset:r1+'s'}}
+  const res=await fetch(`${API}/v1beta/models/${encodeURIComponent(model.value.trim()||'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(k)}`,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts:[part,{text:prompt(r0,r1,n)}]}],generationConfig:{responseMimeType:'application/json',mediaResolution:'MEDIA_RESOLUTION_LOW',temperature:0.6}})});
+  const d=await res.json().catch(()=>({}));if(!res.ok)throw apiErr(res.status,d);
+  const cand=d.candidates?.[0];
+  if(!cand)throw new Error(d.promptFeedback?.blockReason?'AI-ul a refuzat videoul ('+d.promptFeedback.blockReason+').':'AI-ul nu a răspuns. Mai apasă o dată.');
+  const txt=(cand.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+  if(!txt&&cand.finishReason)throw new Error('AI-ul s-a oprit ('+cand.finishReason+'). Alege un interval mai scurt.');
+  return norm(parseJSON(txt).clips,r0??0,r1??1e9);
+}
+async function countdown(sec,label){for(let s=sec;s>0;s--){if(!busy)return;status(`${label} Pauză pentru limita gratuită: ${s}s…`,null);await sleep(1000)}}
+async function askRetry(k,src,r0,r1,n,label){
+  try{return await ask(k,src,r0,r1,n)}
+  catch(e){if(!e.retry)throw e;await countdown(FREE_WAIT,label);return await ask(k,src,r0,r1,n)}}
+
+$('#go').addEventListener('click',async()=>{
+  if(busy)return;const k=key.value.trim(),yt=ytUrl($('#yt').value);
+  if(!k)return status('Pune cheia AI la pasul 1.');
+  if(yt===null)return status('Linkul de YouTube nu e bun. Copiază-l din nou.');
+  if(!yt&&!file)return status('Pune un link YouTube sau alege un fișier la pasul 2.');
+  let r0=parseMin($('#from').value),r1=parseMin($('#to').value);
+  if(hasDur()){r0=r0??0;r1=Math.min(r1??Math.floor(v.duration),Math.floor(v.duration))}
+  else if(r0!=null||r1!=null){if(r1==null)return status('Pune și „până la minutul” (sau alege fișierul video).');r0=r0??0}
+  if(r0!=null&&r1-r0<20)return status('Intervalul e prea scurt.');
+  busy=true;$('#go').disabled=true;LS.set('ck_key',k);
+  try{
+    let src;
+    if(yt)src={uri:yt};
+    else{if(!uploaded)uploaded=await upload(k);src=uploaded}
+    const n=+$('#n').value||5,parts=[];
+    if(r0!=null&&r1-r0>CHUNK*1.2){for(let a=r0;a<r1;a+=CHUNK)parts.push([a,Math.min(r1,a+CHUNK)]);if(parts.length>1&&parts.at(-1)[1]-parts.at(-1)[0]<120){parts.at(-2)[1]=parts.pop()[1]}}
+    else parts.push([r0,r1]);
+    const per=parts.length>1?Math.min(n,Math.ceil(n/parts.length)+2):n;let all=[];
+    for(let i=0;i<parts.length;i++){
+      const label=parts.length>1?`Bucata ${i+1}/${parts.length}.`:'';
+      if(i>0)await countdown(FREE_WAIT,label);if(!busy)break;
+      status(`${label} AI-ul se uită la video și caută momentele virale… (1–3 min)`,null);
+      all=all.concat(await askRetry(k,src,parts[i][0],parts[i][1],per,label));
+    }
+    clips=pickTop(all,n);srcKey=yt||'';
+    if(!clips.length)throw new Error('AI-ul n-a găsit clipuri bune. Încearcă alt interval.');
+    status(`Gata: ${clips.length} clipuri găsite.${file?' Apasă „Vezi” sau „Randează”.':' Alege fișierul video ca să le poți randa.'}`,1);
+    list();$('#res').hidden=false;$('#res').scrollIntoView({behavior:'smooth'});
+  }catch(e){status('Eroare: '+(e instanceof TypeError?'nu pot contacta AI-ul. Verifică internetul și cheia.':e.message),0)}
+  finally{busy=false;$('#go').disabled=false}
+});
+
+function list(){
+  const can=!!file&&hasDur();
+  $('#list').innerHTML=(can?'':'<p class="hint"><b>Alege fișierul video la pasul 2</b> ca să poți vedea și randa clipurile. Până atunci ai timpii, ca să tai și manual.</p>')+clips.map((c,i)=>`<div class="clip" id="c${i}">
+    <div class="ch"><span class="sc${c.score>=80?' hi':''}">${c.score}</span><div><b>${esc(c.title)}</b><small>${fmt(c.start)}–${fmt(c.end)} · ${Math.round(c.end-c.start)} s</small></div></div>
+    <p class="why">${esc(c.why)}</p>
+    <div class="row"><label>Start (s)<input data-f="start" data-i="${i}" type="number" step="0.1" value="${c.start.toFixed(1)}"></label>
+    <label>Final (s)<input data-f="end" data-i="${i}" type="number" step="0.1" value="${c.end.toFixed(1)}"></label></div>
+    <label>Text cârlig (primele 3 s)<input data-f="hook" data-i="${i}" value="${esc(c.hook)}"></label>
+    <label>Descriere TikTok<textarea data-f="caption" data-i="${i}">${esc(c.caption)}</textarea></label>
+    <div class="acts"><button class="ghost" data-a="prev" data-i="${i}"${can?'':' disabled'}>▶ Vezi</button><button data-a="rec" data-i="${i}"${can?'':' disabled'}>Randează</button><button class="ghost" data-a="copy" data-i="${i}">Copiază descrierea</button></div>
+    <div class="acts" id="out${i}">${c.url?outBtns(c,i):''}</div></div>`).join('');
+  $('#all').disabled=!can;
+}
+const outBtns=(c,i)=>`<a class="btn" href="${c.url}" download="clip-${i+1}.${c.ext}">⬇ Descarcă</a>${navigator.canShare?`<button class="ghost" data-a="share" data-i="${i}">Trimite în TikTok</button>`:''}`;
+
+$('#list').addEventListener('input',e=>{const t=e.target,c=clips[t.dataset.i];if(!c||!t.dataset.f)return;const f=t.dataset.f;
+  if(f==='start'||f==='end'){const x=+t.value;if(isFinite(x)&&x>=0)c[f]=x}else c[f]=t.value});
+$('#list').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i,c=clips[i];if(!c)return;
+  if(b.dataset.a==='prev')play(c,false);
+  if(b.dataset.a==='rec'){if(!busy)renderOne(i)}
+  if(b.dataset.a==='copy'){try{await navigator.clipboard.writeText(c.caption);b.textContent='Copiat ✓'}catch(er){b.textContent='Selectează textul și copiază'}}
+  if(b.dataset.a==='share'){const fl=new File([c.blob],`clip-${i+1}.${c.ext}`,{type:c.blob.type});
+    try{if(navigator.canShare({files:[fl]}))await navigator.share({files:[fl],text:c.caption});else b.textContent='Folosește Descarcă'}catch(er){}}
+});
+$('#all').addEventListener('click',async()=>{if(busy)return;busy=true;$('#all').disabled=true;
+  try{for(let i=0;i<clips.length;i++){if(!clips[i].url&&!(await renderOne(i)))break}}finally{busy=false;$('#all').disabled=false}});
+$('#stop').addEventListener('click',()=>{run++;v.pause();$('#pst').textContent='Oprit.'});
+
+function opts(){return{mode:$('#mode').value,pos:+$('#pos').value/100,off:+$('#sync').value||0,caps:$('#caps').checked,up:$('#upper').checked,bar:$('#bar').checked}}
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fill()}
+function wrap(words,max){const lines=[[]];let w=0;const sp=ctx.measureText(' ').width;
+  for(const x of words){const m=ctx.measureText(x.w).width;if(w&&w+sp+m>max){lines.push([]);w=0}const L=lines[lines.length-1];x.m=m;w+=(L.length?sp:0)+m;L.push(x)}
+  return{lines,sp}}
+function fit(words,size,max,maxLines,weight){let fs=size;for(;fs>40;fs-=6){ctx.font=`${weight} ${fs}px Montserrat,"Arial Black",Arial,sans-serif`;const r=wrap(words,max);if(r.lines.length<=maxLines&&r.lines.every(L=>L.reduce((a,x)=>a+x.m,0)+r.sp*(L.length-1)<=max+1))return{...r,fs}}
+  ctx.font=`${weight} ${fs}px Montserrat,"Arial Black",Arial,sans-serif`;return{...wrap(words,max),fs}}
+function draw(c){
+  const o=opts(),t=v.currentTime,vw=v.videoWidth||16,vh=v.videoHeight||9;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  if(v.readyState>=2){
+    if(o.mode==='fill'){const s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s;ctx.drawImage(v,-(dw-W)*o.pos,(H-dh)/2,dw,dh)}
+    else{const s=Math.max(54/vw,96/vh);sctx.drawImage(v,(54-vw*s)/2,(96-vh*s)/2,vw*s,vh*s);ctx.drawImage(sm,0,0,W,H);
+      ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,0,W,H);const k=Math.min(W/vw,H/vh),dw=vw*k,dh=vh*k;ctx.drawImage(v,(W-dw)/2,Math.max(0,(H-dh)/2-140),dw,dh)}
+  }
+  if(!c)return;
+  const rel=t-c.start;ctx.textBaseline='middle';ctx.textAlign='left';
+  if(c.hook.trim()&&rel<3.5){const{lines,sp,fs}=fit(c.hook.trim().split(/\s+/).map(w=>({w})),64,860,3,800);
+    const lh=fs*1.22,bh=lines.length*lh+44,y=250;ctx.fillStyle='#fff';rr(80,y,W-160,bh,26);ctx.fillStyle='#111';
+    lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+sp*(L.length-1);let x=(W-tw)/2;for(const q of L){ctx.fillText(q.w,x,y+22+lh*j+lh/2);x+=q.m+sp}})}
+  if(o.caps)caps(c,t-o.off,o.up);
+  if(o.bar){ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(0,H-14,W,14);ctx.fillStyle='#fe2c55';ctx.fillRect(0,H-14,W*Math.min(1,Math.max(0,rel/(c.end-c.start))),14)}
+}
+function caps(c,t,up){
+  const g=c.segments.find(s=>t>=s.s&&t<s.e+0.15);if(!g)return;
+  const words=g.t.trim().split(/\s+/).filter(Boolean).map(w=>({w:up?w.toLocaleUpperCase('ro'):w}));if(!words.length)return;
+  const tot=words.reduce((a,x)=>a+x.w.length+2,0),p=(t-g.s)/Math.max(.2,g.e-g.s)*tot;let acc=0,act=0;
+  words.forEach((x,i)=>{if(p>=acc)act=i;acc+=x.w.length+2});
+  const{lines,sp,fs}=fit(words,88,940,3,900),lh=fs*1.2,y0=H*0.68-(lines.length-1)*lh/2;let k=0;
+  ctx.lineJoin='round';ctx.lineWidth=Math.round(fs*.18);ctx.strokeStyle='#000';
+  lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+sp*(L.length-1);let x=(W-tw)/2;
+    for(const q of L){ctx.strokeText(q.w,x,y0+j*lh);ctx.fillStyle=k===act?'#ffe600':'#fff';ctx.fillText(q.w,x,y0+j*lh);x+=q.m+sp;k++}});
+}
+function pickMime(){if(!window.MediaRecorder)return '';for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(MediaRecorder.isTypeSupported(m))return m;return ''}
+function audio(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A();const src=actx.createMediaElementSource(v);dest=actx.createMediaStreamDestination();src.connect(dest);src.connect(actx.destination)}return actx}
+let fontsOk=false;
+async function fonts(){if(fontsOk)return;try{await Promise.race([Promise.all(['900 88px Montserrat','800 64px Montserrat'].map(f=>document.fonts.load(f,'AĂÂÎȘȚaăâîșț'))),sleep(5000)])}catch(e){}fontsOk=true}
+
+async function play(c,rec){
+  const my=++run;v.pause();
+  document.querySelectorAll('.clip').forEach(el=>el.classList.toggle('on',el.id==='c'+clips.indexOf(c)));
+  await fonts();
+  if(rec||actx){try{await audio().resume()}catch(e){}}
+  if(my!==run)return null;
+  v.currentTime=c.start;await once(v,'seeked');if(my!==run)return null;
+  draw(c);let mr=null,chunks=[],mime='';
+  if(rec){mime=pickMime();const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(tr=>st.addTrack(tr));
+    mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:160e3}:{videoBitsPerSecond:8e6});mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};mr.start(500)}
+  try{await v.play()}catch(e){if(mr)mr.stop();$('#pst').textContent='Apasă din nou (browserul a blocat redarea).';return null}
+  return new Promise(ok=>{let last=-1,stuck=0;
+    const fin=done=>{v.pause();if(mr){mr.onstop=()=>ok(done&&chunks.length?new Blob(chunks,{type:(mr.mimeType||mime||'video/webm').split(';')[0]}):null);if(mr.state!=='inactive')mr.stop();else mr.onstop()}else ok(null)};
+    const tick=()=>{if(my!==run)return fin(false);draw(c);
+      $('#pst').textContent=(rec?'Randez… ':'Previzualizare ')+Math.round(Math.max(0,v.currentTime-c.start))+' / '+Math.round(c.end-c.start)+' s';
+      if(v.currentTime>=c.end||v.ended)return fin(true);
+      if(v.currentTime===last&&!v.paused){if(++stuck>600)return fin(false)}else{stuck=0;last=v.currentTime}
+      if(v.paused&&!v.seeking&&my===run)v.play().catch(()=>{});
+      requestAnimationFrame(tick)};
+    requestAnimationFrame(tick)});
+}
+async function renderOne(i){
+  const c=clips[i];if(!c)return false;
+  if(!window.MediaRecorder||!cv.captureStream){status('Browserul nu poate înregistra video. Folosește Chrome.');return false}
+  if(!(c.end>c.start)){$('#out'+i).textContent='Start trebuie să fie înainte de Final.';return false}
+  const out=$('#out'+i);out.textContent='Randez… ține ecranul aprins și pagina deschisă.';
+  let b=null;try{b=await play(c,true)}catch(e){out.textContent='Eroare la randare: '+e.message;return false}
+  if(!b){out.textContent='Oprit. Apasă „Randează” din nou.';return false}
+  if(c.url)URL.revokeObjectURL(c.url);
+  c.blob=b;c.url=URL.createObjectURL(b);c.ext=b.type.includes('mp4')?'mp4':'webm';
+  out.innerHTML=outBtns(c,i);$('#pst').textContent='Clip gata ✓';return true;
+}
+}
+</script>
+</body>
+</html>
