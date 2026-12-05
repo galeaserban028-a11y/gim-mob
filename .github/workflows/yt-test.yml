@@ -11,8 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
       - run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
           curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux && chmod +x yt-dlp
-          ./yt-dlp --version
-          ./yt-dlp -f 'b[height<=360]' -o '/tmp/v.%(ext)s' 'https://www.youtube.com/watch?v=jNQXAC9IVRw' || true
-          ./yt-dlp -f 'bv*[height<=720]+ba/b' -o '/tmp/w.%(ext)s' --download-sections '*0:00-0:20' 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' || true
-          ls -la /tmp/v.* /tmp/w.* || true
+          for id in dQw4w9WgXcQ 9bZkp7q19f0 kJQP7kiw5Fk; do
+            ./yt-dlp -f 'bv*[height<=720][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=720]+ba/b' --merge-output-format mp4 -o "/tmp/$id.%(ext)s" "https://www.youtube.com/watch?v=$id" 2>&1 | grep -E 'ERROR|Merging|100%' || true
+          done
+          ls -la /tmp/*.mp4 || true
