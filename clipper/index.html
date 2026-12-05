@@ -73,6 +73,11 @@ aside .card{padding:14px}
         <label>Cheie Gemini<input id="key" type="password" autocomplete="off" placeholder="AIza…"></label>
         <label>Model<input id="model" list="models" autocomplete="off"></label>
       </div>
+      <div class="row">
+        <label>Server Oracle (pentru linkuri YouTube)<input id="srv" type="url" inputmode="url" autocomplete="off" placeholder="https://….trycloudflare.com"></label>
+        <label>Cod server<input id="tok" type="password" autocomplete="off"></label>
+      </div>
+      <p class="hint" id="srvinfo">Se completează singure când deschizi linkul dat de server.</p>
       <datalist id="models"><option value="gemini-2.5-flash"><option value="gemini-2.5-pro"><option value="gemini-2.5-flash-lite"></datalist>
     </section>
 
@@ -80,8 +85,8 @@ aside .card{padding:14px}
       <h2><span class="n">2</span>Materialul</h2>
       <label>Link YouTube (AI-ul îl analizează direct, fără upload)<input id="yt" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…"></label>
       <p class="hint" id="ytinfo">Merge doar cu videouri publice sau nelistate.</p>
-      <label>Fișierul video (necesar ca să tai clipurile)<input id="file" type="file" accept="video/*"></label>
-      <p class="hint" id="finfo">Niciun fișier ales. Ia-l din materialele campaniei (Drive, Dropbox etc.). Pagina nu poate descărca singură de pe YouTube.</p>
+      <label>Sau fișierul video de pe telefon (opțional dacă ai server)<input id="file" type="file" accept="video/*"></label>
+      <p class="hint" id="finfo">Cu serverul conectat, ajunge doar linkul de YouTube.</p>
       <div class="row">
         <label>Caută de la minutul<input id="from" inputmode="decimal" placeholder="ex. 0 sau 12:30"></label>
         <label>până la minutul<input id="to" inputmode="decimal" placeholder="ex. 30"></label>
@@ -113,6 +118,7 @@ aside .card{padding:14px}
       <button class="big" id="go">Găsește clipurile virale</button>
       <div class="bar" id="pb"><i></i></div>
       <p class="hint" id="st">Gata de pornire.</p>
+      <p class="hint" id="dst"></p>
     </section>
 
     <section class="card" id="res" hidden>
@@ -141,7 +147,22 @@ const CHUNK=1500,FREE_WAIT=65;
 const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const key=$('#key'),model=$('#model'),v=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d');
 const W=1080,H=1920,sm=document.createElement('canvas');sm.width=54;sm.height=96;const sctx=sm.getContext('2d');
-let file=null,uploaded=null,clips=[],busy=false,run=0,actx=null,dest=null,srcKey='';
+let file=null,uploaded=null,clips=[],busy=false,run=0,actx=null,dest=null,srcKey='',remoteId='',durHint=null,dlRunning='';
+const srvEl=$('#srv'),tokEl=$('#tok');
+srvEl.value=LS.get('ck_srv','');tokEl.value=LS.get('ck_tok','');
+try{const q=new URLSearchParams(location.search);if(q.get('server')&&q.get('t')){srvEl.value=q.get('server');tokEl.value=q.get('t');LS.set('ck_srv',srvEl.value);LS.set('ck_tok',tokEl.value);history.replaceState(null,'',location.pathname)}}catch(e){}
+const srv=()=>srvEl.value.trim().replace(/\/+$/,''),tok=()=>tokEl.value.trim();
+const srvOK=()=>/^https?:\/\/[^\s/]+/.test(srv())&&!!tok();
+const dst=m=>{$('#dst').textContent=m};
+async function sapi(path,body){
+  const r=await fetch(`${srv()}${path}?t=${encodeURIComponent(tok())}`,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.err||('Server: eroare '+r.status));return j}
+async function ping(){if(!srvOK()){$('#srvinfo').textContent='Se completează singure când deschizi linkul dat de server.';return}
+  $('#srvinfo').textContent='Verific serverul…';
+  try{await sapi('/api/ping');$('#srvinfo').textContent='Server conectat ✓'}
+  catch(e){$('#srvinfo').textContent=e instanceof TypeError?'Serverul nu răspunde. Pe server scrie: sudo clipper-link și deschide linkul nou.':e.message}}
+for(const el of [srvEl,tokEl])el.addEventListener('change',()=>{LS.set('ck_srv',srv());LS.set('ck_tok',tok());ping()});
+ping();
 key.value=LS.get('ck_key','');model.value=LS.get('ck_model','gemini-2.5-flash');
 key.addEventListener('change',()=>LS.set('ck_key',key.value.trim()));
 model.addEventListener('change',()=>LS.set('ck_model',model.value.trim()));
@@ -152,6 +173,7 @@ const fmt=s=>{s=Math.max(0,s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const once=(el,ev,ms=4000)=>new Promise(r=>{const f=()=>{clearTimeout(t);r()};const t=setTimeout(()=>{el.removeEventListener(ev,f);r()},ms);el.addEventListener(ev,f,{once:true})});
 const hasDur=()=>isFinite(v.duration)&&v.duration>0;
+const ready=()=>hasDur()&&(!!file||!!remoteId);
 function status(msg,p){$('#st').textContent=msg;const b=$('#pb');b.classList.toggle('ind',p===null);b.firstElementChild.style.width=p==null?'':Math.round(p*100)+'%'}
 function parseMin(x){x=String(x||'').trim().replace(',','.');if(!x)return null;
   if(x.includes(':')){const p=x.split(':').map(Number);if(p.some(n=>!isFinite(n)||n<0)||p.length>3)return null;return Math.round(p.length===2?p[0]*60+p[1]:p[0]*3600+p[1]*60+p[2])}
@@ -169,7 +191,7 @@ function apiErr(code,d){const m=d?.error?.message||'';
 
 $('#yt').addEventListener('input',()=>{const u=ytUrl($('#yt').value);$('#ytinfo').textContent=u===null?'Linkul nu pare de YouTube.':u?'Link bun ✓':'Merge doar cu videouri publice sau nelistate.'});
 $('#file').addEventListener('change',e=>{
-  file=e.target.files[0];if(!file)return;uploaded=null;run++;
+  file=e.target.files[0];if(!file)return;uploaded=null;run++;remoteId='';v.removeAttribute('crossorigin');
   if(!ytUrl($('#yt').value)){clips=[];$('#res').hidden=true}
   v.src=URL.createObjectURL(file);
   v.onloadedmetadata=()=>{$('#finfo').textContent=`${file.name} · ${fmt(v.duration)} · ${(file.size/1e6).toFixed(0)} MB`;v.currentTime=Math.min(5,v.duration/2);if(clips.length)list()};
@@ -216,7 +238,7 @@ function parseJSON(txt){txt=String(txt||'');const a=txt.indexOf('{'),b=txt.lastI
   try{return JSON.parse(txt.slice(a,b+1))}catch(e){throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}
 
 function norm(arr,r0,r1){
-  const D=hasDur()?v.duration:1e9;
+  const D=ready()?v.duration:(durHint||1e9);
   let out=(Array.isArray(arr)?arr:[]).filter(c=>c&&isFinite(+c.start)&&isFinite(+c.end)&&+c.end>+c.start).map(c=>({
     title:String(c.title||'Clip'),hook:String(c.hook||''),caption:String(c.caption||''),why:String(c.why||''),
     score:Math.max(0,Math.min(100,Math.round(+c.score||0))),start:+c.start,end:+c.end,
@@ -246,17 +268,54 @@ async function askRetry(k,src,r0,r1,n,label){
   try{return await ask(k,src,r0,r1,n)}
   catch(e){if(!e.retry)throw e;await countdown(FREE_WAIT,label);return await ask(k,src,r0,r1,n)}}
 
+async function loadRemote(id){
+  run++;v.pause();file=null;$('#file').value='';uploaded=null;
+  v.crossOrigin='anonymous';
+  await new Promise((ok,no)=>{v.onloadedmetadata=()=>ok();v.onerror=()=>no(new Error('Nu pot încărca videoul de pe server. Verifică serverul.'));
+    v.src=`${srv()}/v/${id}.mp4?t=${encodeURIComponent(tok())}`});
+  remoteId=id;$('#finfo').textContent='Video de pe server · '+fmt(v.duration);v.currentTime=Math.min(5,v.duration/2);
+}
+function startRemote(id,yt){
+  let metaRes;const meta=new Promise(r=>{metaRes=r});setTimeout(()=>metaRes(null),25000);
+  const done=(async()=>{
+    dlRunning=id;
+    try{
+      dst('Serverul descarcă videoul de pe YouTube…');
+      let j=await sapi('/api/download',{url:yt});
+      for(let i=0;j.state==='working'||j.state==='none';i++){
+        if(j.duration)metaRes(j.duration);if(i>2700)throw new Error('Descărcarea durează prea mult.');
+        dst(`Serverul descarcă videoul de pe YouTube… ${Math.round(j.pct||0)}%`);await sleep(2000);
+        if(dlRunning!==id)return false;j=await sapi('/api/job/'+id)}
+      if(j.duration)metaRes(j.duration);
+      if(j.state!=='done')throw new Error(j.err||'Descărcarea a eșuat.');
+      if(dlRunning!==id)return false;
+      dst('Încarc videoul de pe server…');await loadRemote(id);metaRes(v.duration);
+      dst('Video gata ✓'+(clips.length?' Poți randa clipurile.':''));if(clips.length&&srcKey.endsWith(id))list();
+      return true;
+    }catch(e){metaRes(null);dst('Server: '+(e instanceof TypeError?'nu răspunde. Pe server scrie: sudo clipper-link și deschide linkul nou.':e.message));return false}
+    finally{if(dlRunning===id)dlRunning=''}
+  })();
+  return{meta,done};
+}
+
 $('#go').addEventListener('click',async()=>{
   if(busy)return;const k=key.value.trim(),yt=ytUrl($('#yt').value);
   if(!k)return status('Pune cheia AI la pasul 1.');
   if(yt===null)return status('Linkul de YouTube nu e bun. Copiază-l din nou.');
   if(!yt&&!file)return status('Pune un link YouTube sau alege un fișier la pasul 2.');
-  let r0=parseMin($('#from').value),r1=parseMin($('#to').value);
-  if(hasDur()){r0=r0??0;r1=Math.min(r1??Math.floor(v.duration),Math.floor(v.duration))}
-  else if(r0!=null||r1!=null){if(r1==null)return status('Pune și „până la minutul” (sau alege fișierul video).');r0=r0??0}
-  if(r0!=null&&r1-r0<20)return status('Intervalul e prea scurt.');
+  const ytid=yt?yt.slice(-11):'';
+  if(yt&&!file&&remoteId!==ytid&&!srvOK())dst('Fără server: primești doar timpii clipurilor. Conectează serverul (pasul 1) ca să le poți randa.');
   busy=true;$('#go').disabled=true;LS.set('ck_key',k);
   try{
+    let D=(file||(yt&&remoteId===ytid))&&hasDur()?v.duration:null;
+    if(yt&&!file&&remoteId!==ytid&&srvOK()){
+      if(dlRunning!==ytid){status('Pornesc descărcarea pe server…',null);const r=startRemote(ytid,yt);D=await r.meta}
+    }
+    durHint=D;
+    let r0=parseMin($('#from').value),r1=parseMin($('#to').value);
+    if(D){r0=Math.min(r0??0,Math.floor(D)-20);r1=Math.min(r1??Math.floor(D),Math.floor(D))}
+    else if(r0!=null||r1!=null){if(r1==null)throw new Error('Pune și „până la minutul”.');r0=r0??0}
+    if(r0!=null&&r1-r0<20)throw new Error('Intervalul e prea scurt.');
     let src;
     if(yt)src={uri:yt};
     else{if(!uploaded)uploaded=await upload(k);src=uploaded}
@@ -270,17 +329,17 @@ $('#go').addEventListener('click',async()=>{
       status(`${label} AI-ul se uită la video și caută momentele virale… (1–3 min)`,null);
       all=all.concat(await askRetry(k,src,parts[i][0],parts[i][1],per,label));
     }
-    clips=pickTop(all,n);srcKey=yt||'';
+    clips=pickTop(all,n);srcKey=file?'':(yt||'');
     if(!clips.length)throw new Error('AI-ul n-a găsit clipuri bune. Încearcă alt interval.');
-    status(`Gata: ${clips.length} clipuri găsite.${file?' Apasă „Vezi” sau „Randează”.':' Alege fișierul video ca să le poți randa.'}`,1);
+    status(`Gata: ${clips.length} clipuri găsite.${ready()?' Apasă „Vezi” sau „Randează”.':dlRunning?' Aștept să termine serverul descărcarea…':' Ai nevoie de video ca să le randezi.'}`,1);
     list();$('#res').hidden=false;$('#res').scrollIntoView({behavior:'smooth'});
   }catch(e){status('Eroare: '+(e instanceof TypeError?'nu pot contacta AI-ul. Verifică internetul și cheia.':e.message),0)}
   finally{busy=false;$('#go').disabled=false}
 });
 
 function list(){
-  const can=!!file&&hasDur();
-  $('#list').innerHTML=(can?'':'<p class="hint"><b>Alege fișierul video la pasul 2</b> ca să poți vedea și randa clipurile. Până atunci ai timpii, ca să tai și manual.</p>')+clips.map((c,i)=>`<div class="clip" id="c${i}">
+  const can=ready()&&(!!file||srcKey.endsWith(remoteId));
+  $('#list').innerHTML=(can?'':`<p class="hint"><b>${dlRunning?'Serverul încă descarcă videoul.':'Nu am videoul.'}</b> Butoanele de randare se activează când e gata. Până atunci ai timpii, ca să tai și manual.</p>`)+clips.map((c,i)=>`<div class="clip" id="c${i}">
     <div class="ch"><span class="sc${c.score>=80?' hi':''}">${c.score}</span><div><b>${esc(c.title)}</b><small>${fmt(c.start)}–${fmt(c.end)} · ${Math.round(c.end-c.start)} s</small></div></div>
     <p class="why">${esc(c.why)}</p>
     <div class="row"><label>Start (s)<input data-f="start" data-i="${i}" type="number" step="0.1" value="${c.start.toFixed(1)}"></label>
