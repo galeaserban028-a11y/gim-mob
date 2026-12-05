@@ -1,0 +1,115 @@
+name: Clipper RO
+run-name: "Clipuri · ${{ inputs.url }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Linkul YouTube"
+        required: true
+      clips:
+        description: "Câte clipuri (1-10)"
+        default: "5"
+      min:
+        description: "Durată minimă a clipului (secunde)"
+        default: "25"
+      max:
+        description: "Durată maximă a clipului (secunde)"
+        default: "60"
+      range:
+        description: "Doar o parte, în minute (ex. 10-40). Gol = tot videoul"
+        default: ""
+      rules:
+        description: "Regulile campaniei (opțional)"
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  URL: ${{ inputs.url }}
+
+jobs:
+  download:
+    name: Descarcă (încercarea ${{ matrix.try }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        try: [1, 2, 3, 4]
+    steps:
+      - uses: denoland/setup-deno@v2
+      - name: Instalează yt-dlp și ffmpeg
+        run: |
+          curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux && chmod +x yt-dlp
+          curl -fsSL https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz | tar -xJ
+          echo "FFDIR=$(ls -d $PWD/ffmpeg-master-*/bin)" >> "$GITHUB_ENV"
+      - name: Descarcă videoul
+        run: |
+          case "$URL" in *youtube.com/*|*youtu.be/*) ;; *) echo "Linkul nu e de YouTube" >> "$GITHUB_STEP_SUMMARY"; exit 1;; esac
+          mkdir -p v
+          ./yt-dlp --no-playlist --ffmpeg-location "$FFDIR" \
+            -f 'bv*[height<=720][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b' \
+            --merge-output-format mp4 --no-simulate --print-to-file '%(title)s' v/title.txt -o 'v/video.%(ext)s' "$URL"
+          ls -la v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.try }}
+          path: v/
+          retention-days: 1
+
+  clips:
+    name: Fă clipurile
+    needs: download
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: clipper/gh
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: video-*
+          path: vids
+      - name: Alege videoul descărcat
+        run: |
+          F=$(ls vids/*/video.mp4 2>/dev/null | head -1 || true)
+          if [ -z "$F" ]; then
+            echo "### ❌ YouTube a blocat toate cele 4 încercări" >> "$GITHUB_STEP_SUMMARY"
+            echo "Mai pornește o dată peste câteva minute (alte servere, altă șansă)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "VIDEO=$F" >> "$GITHUB_ENV"
+          echo "TITLE=$(head -c 120 "$(dirname "$F")/title.txt" 2>/dev/null | tr -d '\r\n' || echo Video)" >> "$GITHUB_ENV"
+      - name: Pregătește ffmpeg și fonturile
+        run: |
+          curl -fsSL https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz | tar -xJ
+          echo "$(ls -d $PWD/ffmpeg-master-*/bin)" >> "$GITHUB_PATH"
+          mkdir -p fonts
+          curl -fsSL -o fonts/Montserrat-Black.ttf https://github.com/JulietaUla/Montserrat/raw/master/fonts/ttf/Montserrat-Black.ttf
+          curl -fsSL -o fonts/Montserrat-ExtraBold.ttf https://github.com/JulietaUla/Montserrat/raw/master/fonts/ttf/Montserrat-ExtraBold.ttf
+      - name: AI alege momentele și taie clipurile
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          N: ${{ inputs.clips }}
+          MIN: ${{ inputs.min }}
+          MAX: ${{ inputs.max }}
+          RANGE: ${{ inputs.range }}
+          RULES: ${{ inputs.rules }}
+          FONTS: ${{ github.workspace }}/fonts
+          OUT: out
+        run: |
+          if [ "$RULES" = "__test__" ]; then export MOCK=clipper/gh/mock.json RULES=""; fi
+          python3 clipper/gh/run.py || { echo "### ❌ $(cat out/error.txt 2>/dev/null || echo 'Eroare la clipuri')" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+      - name: Publică clipurile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="clipuri-${{ github.run_number }}"
+          gh release create "$TAG" out/clip-*.mp4 out/clips.json --repo "${{ github.repository }}" \
+            --title "Clipuri · ${TITLE:-Video}" --notes-file out/notes.md --latest=false
+          echo "### ✅ Clipuri gata" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deschide aplicația Clipper → Clipuri gata, sau: ${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
