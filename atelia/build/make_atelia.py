@@ -169,7 +169,7 @@ function confirmProd(){
  saveFile=async(fn,d)=>{if(PROD_RE.test(fn)&&!(await confirmProd()))return;return _sf(fn,d);};
  pagesToPDF=async(p,fn)=>{if(PROD_RE.test(fn)&&!(await confirmProd()))return;return _pdf(p,fn);};}
 function startFlow(){
- const go=()=>{const idle=()=>{const m=$('#modal');if(m&&!m.hidden){setTimeout(idle,700);return;}cookieBar();};setTimeout(idle,1200);if(!LS.get('atelia.welcome'))setTimeout(openWelcome,300);else if(LS.get('atelia.help')!=='2')setTimeout(openHelp,400);};
+ const go=()=>{const idle=()=>{const m=$('#modal');if(m&&!m.hidden){setTimeout(idle,700);return;}cookieBar();};setTimeout(idle,1200);if(!LS.get('atelia.welcome'))setTimeout(openWelcome,300);else if(LS.get('atelia.help')!=='2'){LS.set('atelia.help','2');const d=LS.get('atelia.domain');if(!d||d==='mob')setTimeout(openHelp,400);}};
  if(!termsOk())setTimeout(()=>openTerms(go),300);else go();
 }
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='ckSet'){e.preventDefault();openCookieSettings();}});
