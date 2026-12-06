@@ -78,7 +78,7 @@ function openRender() {
       const r = await fetch(RENDER_URL, {method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({image: cap.url, w: cap.w, h: cap.h, prompt: rPrompt(style, ''), extra})});
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.image) throw new Error(j.error || WL('Randarea nu a reușit.', 'Render failed.'));
+      if (!r.ok || !j.image) throw new Error(/Descriere invalid/.test(j.error || '') ? WL('Randarea AI se activează în curând pe server.', 'AI render is being enabled on the server.') : (j.error || WL('Randarea nu a reușit.', 'Render failed.')));
       const dst = await rStamp(j.image);
       rLast = {src: cap.url, dst};
       res.innerHTML = `<img class="rimg" src="${dst}" alt="">`; $('#rDl').disabled = false;
