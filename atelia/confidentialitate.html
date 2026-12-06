@@ -27,6 +27,7 @@
 <tr><td>Abonament: planul ales, starea, data reînnoirii, identificatori Stripe (fără date de card)</td><td>Supabase (UE); plata e procesată de Stripe</td><td>Activarea și administrarea abonamentului, evidența contabilă</td><td>Executarea contractului (art. 6 alin. 1 lit. b) și obligații legale (art. 6 alin. 1 lit. c)</td></tr>
 <tr><td>Cont online: e-mail, parolă (stocată criptat de furnizor), proiectele salvate online</td><td>Supabase (UE), numai dacă îți creezi cont</td><td>Autentificare, salvarea proiectelor online</td><td>Executarea contractului (art. 6 alin. 1 lit. b)</td></tr>
 <tr><td>Textul scris în „Generează” (descrierea proiectului)</td><td>Trimis la serverul nostru AI (Cloudflare Workers AI) doar când funcția AI e activă; nu îl stocăm</td><td>Transformarea descrierii în proiect</td><td>Executarea serviciului cerut de tine</td></tr>
+<tr><td>Imaginea trimisă la „Randare” sau poza camerei încărcată la „Poza camerei → alt stil”</td><td>Trimisă la serverul nostru AI (Cloudflare Workers AI) doar când apeși „Randează”/„Generează”; nu o stocăm, iar modelul de imagine folosit nu păstrează datele</td><td>Generarea imaginii cerute</td><td>Executarea serviciului cerut de tine</td></tr>
 <tr><td>Proiecte trimise prin link („Trimite proiectul”), inclusiv notele și aprobările</td><td>În linkul pe care îl trimiți tu (după „#”, nu ajunge la niciun server); la destinatar, în browserul lui</td><td>Colaborarea cu alte persoane implicate în proiect</td><td>Executarea serviciului cerut de tine</td></tr>
 <tr><td>Adresa IP și date tehnice ale browserului</td><td>Furnizorii tehnici de mai jos, la încărcarea paginii</td><td>Livrarea paginii și a bibliotecilor necesare</td><td>Interes legitim: funcționarea și securitatea serviciului</td></tr>
 </table>
@@ -38,7 +39,7 @@
 <li><b>Supabase</b> (proiect găzduit în UE): conturi și proiecte online — doar dacă îți creezi cont.</li>
 <li><b>Stripe</b> (Stripe Payments Europe, Ltd., Irlanda): plata abonamentelor — datele cardului le introduci direct pe pagina Stripe și nu ajung la noi; noi primim doar e-mailul, planul, starea abonamentului și identificatorii de client/abonament, ca să-ți activăm planul.</li>
 <li><b>Cloudflare Workers</b>: primește de la Stripe confirmarea plății și activează planul în contul tău.</li>
-<li><b>Cloudflare Workers AI</b>: interpretarea descrierilor în funcția „Generează” — doar când funcția AI e activă. Fără AI activ, descrierea e interpretată local, în browserul tău.</li>
+<li><b>Cloudflare Workers AI</b>: interpretarea descrierilor în funcția „Generează” și generarea imaginilor la „Randare” / „Poza camerei” — doar când folosești aceste funcții. Fără AI activ, descrierea e interpretată local, în browserul tău.</li>
 </ul>
 <p>Acești furnizori primesc, tehnic, adresa IP a dispozitivului tău când pagina se încarcă. Unii pot prelucra date și în afara Spațiului Economic European, pe baza mecanismelor de transfer prevăzute de GDPR. Bibliotecile aplicației (3D, PDF, coduri QR) și fonturile sunt găzduite direct pe serverul Aplicației, fără cereri către alte servere.</p>
 

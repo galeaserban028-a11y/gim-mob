@@ -27,6 +27,7 @@
 <tr><td>Subscription: chosen plan, status, renewal date, Stripe identifiers (no card data)</td><td>Supabase (EU); payment processed by Stripe</td><td>Activating and managing your subscription, accounting records</td><td>Performance of the contract (Art. 6(1)(b)) and legal obligations (Art. 6(1)(c))</td></tr>
 <tr><td>Online account: email, password (stored hashed by the provider), projects saved online</td><td>Supabase (EU), only if you create an account</td><td>Sign-in, saving projects online</td><td>Performance of the contract (Art. 6(1)(b))</td></tr>
 <tr><td>Text typed into "Generate" (project description)</td><td>Sent to our AI server (Cloudflare Workers AI) only when the AI feature is active; we do not store it</td><td>Turning the description into a project</td><td>Performance of the service you requested</td></tr>
+<tr><td>The image sent to "Render" or the room photo uploaded to "Room photo → new style"</td><td>Sent to our AI server (Cloudflare Workers AI) only when you press "Render"/"Generate"; we do not store it, and the image model used keeps no data</td><td>Generating the requested image</td><td>Performance of the service you requested</td></tr>
 <tr><td>Projects sent by link ("Send the project"), including notes and approvals</td><td>Inside the link you send (after "#", never sent to any server); at the recipient, in their browser</td><td>Working with other people involved in the project</td><td>Performance of the service you requested</td></tr>
 <tr><td>IP address and technical browser data</td><td>The technical providers below, when the page loads</td><td>Delivering the page and the required libraries</td><td>Legitimate interest: operation and security of the service</td></tr>
 </table>
@@ -38,7 +39,7 @@
 <li><b>Supabase</b> (project hosted in the EU): online accounts and projects — only if you create an account.</li>
 <li><b>Stripe</b> (Stripe Payments Europe, Ltd., Ireland): subscription payments — you enter card details directly on the Stripe page and they never reach us; we only receive your email, plan, subscription status and customer/subscription identifiers to activate your plan.</li>
 <li><b>Cloudflare Workers</b>: receives the payment confirmation from Stripe and activates the plan on your account.</li>
-<li><b>Cloudflare Workers AI</b>: interpreting descriptions in "Generate" — only when the AI feature is active. Without it, descriptions are interpreted locally in your browser.</li>
+<li><b>Cloudflare Workers AI</b>: interpreting descriptions in "Generate" and generating images in "Render" / "Room photo" — only when you use these features. Without it, descriptions are interpreted locally in your browser.</li>
 </ul>
 <p>These providers technically receive your device's IP address when the page loads. Some may process data outside the European Economic Area under the transfer mechanisms provided by the GDPR. The App's libraries (3D, PDF, QR codes) and fonts are hosted on the App's own server, with no requests to other servers.</p>
 
