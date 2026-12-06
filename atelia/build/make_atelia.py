@@ -203,7 +203,7 @@ must("setTimeout(()=>{$('#splash').classList.add('off');startFlow();},700);",
 
 # ---------- module Atelia (src/*.js) ----------
 SRC_DIR = os.path.join(os.path.dirname(os.path.abspath(dst)), 'src')
-MODS = ['i18n.js', 'profile.js', 'cloud.js', 'checks.js', 'ai.js', 'exports.js', 'underlay.js', 'prices.js', 'hardening.js', 'currency.js', 'windows.js', 'windows2.js', 'studio-kit.js', 'interior.js', 'interior2.js', 'arch.js', 'arch2.js', 'renov.js', 'renov2.js', 'outdoor.js', 'outdoor2.js', 'metal.js', 'metal2.js', 'commercial.js', 'plans.js', 'render.js', 'mob2.js', 'start.js', 'budget.js', 'admin.js', 'retention.js', 'assembly.js', 'cutting.js', 'share.js', 'obstacles.js', 'quality.js']
+MODS = ['i18n.js', 'profile.js', 'cloud.js', 'checks.js', 'ai.js', 'exports.js', 'underlay.js', 'prices.js', 'hardening.js', 'currency.js', 'windows.js', 'windows2.js', 'studio-kit.js', 'interior.js', 'interior2.js', 'arch.js', 'arch2.js', 'renov.js', 'renov2.js', 'outdoor.js', 'outdoor2.js', 'metal.js', 'metal2.js', 'commercial.js', 'plans.js', 'render.js', 'mob2.js', 'start.js', 'budget.js', 'contract.js', 'admin.js', 'retention.js', 'assembly.js', 'cutting.js', 'share.js', 'obstacles.js', 'quality.js']
 mods_code = '\n'.join(f'/* ---- src/{m} ---- */\n' + open(os.path.join(SRC_DIR, m), encoding='utf-8').read() for m in MODS)
 if '</script>' in mods_code: raise SystemExit('src contains </script>')
 must("\nsetTimeout(()=>{$('#splash').classList.add('off');startFlow();},700);",
