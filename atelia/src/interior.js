@@ -146,7 +146,7 @@ function i3Build() {
  const sides = {N: {len: R.W, at: (s, e) => [M(s), M(e), -T / 2, 'x']}, S: {len: R.W, at: (s, e) => [M(s), M(e), L + T / 2, 'x']},
   W: {len: R.L, at: (s, e) => [M(s), M(e), -T / 2, 'z']}, E: {len: R.L, at: (s, e) => [M(s), M(e), W + T / 2, 'z']}};
  for (const [k, sd] of Object.entries(sides)) {
-  const wg = new THREE.Group(); g.add(wg); walls[k] = wg;
+  const wg = new THREE.Group(); wg.userData.side = k; g.add(wg); walls[k] = wg;
   const ops = R.open.filter(o => o.side === k).sort((a, b) => a.off - b.off); let pos = k === 'N' || k === 'S' ? -120 : -120; const end = sd.len + 120;
   const seg = (s, e, y0, y1, mat = wm) => { if (e - s < 1 || y1 - y0 < 1) return; const [a, b, c, ax] = sd.at(s, e), len = b - a, mid = (a + b) / 2, hh = M(y1 - y0), yy = M(y0) + hh / 2;
    if (ax === 'x') stBox(wg, len, hh, T, mid, yy, c, mat); else stBox(wg, T, hh, len, c, yy, mid, mat); };
@@ -195,7 +195,7 @@ function iMesh(g, it, R) {
    for (let i = 0; i < n; i++) B(.12, .015, .02, 0, .08 + (h - .08) / n * (i + .5), d / 2 + .01, metal); break; }
   case 'wardrobe': { B(w, h, d, 0, h / 2, 0); const n = Math.max(2, Math.round(w / .5)); for (let i = 1; i < n; i++) B(.004, h - .1, .002, -w / 2 + w / n * i, h / 2, d / 2 + .001, dark);
    for (let i = 0; i < n; i++) B(.015, .3, .02, -w / 2 + w / n * (i + .5) + (i % 2 ? -1 : 1) * (w / n / 2 - .06), h * .5, d / 2 + .012, metal); break; }
-  case 'mirror': B(w, h, .025, 0, h / 2, 0, metal); B(w - .04, h - .04, .006, 0, h / 2, .014, stMat('#cfd8dd', {metalness: .95, roughness: .04})); break;
+  case 'mirror': B(w, h, .025, 0, h / 2, 0, metal); B(w - .04, h - .04, .006, 0, h / 2, .014, stMat('#b8c7ce', {metalness: .35, roughness: .08})); break;
   case 'dtable': case 'desk': B(w, .04, d, 0, h - .02, 0); legs(w, d, h - .04, it.t === 'desk' ? .018 : .03, it.t === 'desk' ? metal : m); if (it.t === 'desk') B(.4, .14, d - .1, w / 2 - .25, h - .11, 0, lite); break;
   case 'chair': B(w, .05, d - .04, 0, .45, .02); legs(w, d - .04, .43, .015, it.col === '#222' ? metal : dark); B(w, .38, .04, 0, .45 + .22, -d / 2 + .04); break;
   case 'ochair': stCyl(g, .3, .3, .03, 0, .05, 0, metal, 5); stCyl(g, .025, .025, .4, 0, .25, 0, metal); B(w * .75, .08, d * .72, 0, .48, 0); B(w * .7, .55, .06, 0, .85, -d * .32); break;
