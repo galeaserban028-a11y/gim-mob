@@ -5928,7 +5928,7 @@ function openShare() {
  $('#shGo').onclick = async () => {
   const to = $('#shTo').value, text = $('#shMsg').value.replace(/<[^>]*>/g, '').replace(/[<>]/g, '').trim().slice(0, 600);
   if (text) mutate(() => { S.notes = (S.notes || []).concat({by: pf.company || pf.name || '', role: pf.role || '', to, text, at: new Date().toISOString()}).slice(-30); });
-  const payload = JSON.stringify({v: 1, s: JSON.parse(ser()), from: {name: pf.name || '', company: pf.company || '', role: pf.role || ''}, to, at: new Date().toISOString()});
+  const payload = JSON.stringify({v: 1, s: JSON.parse(ser()), from: {name: pf.name || '', company: pf.company || '', role: pf.role || ''}, to, tiers: to === 'client' && typeof tiersGet === 'function' && LS.get('atelia.tiers.share') !== '0' ? tiersGet().map(t => ({n: t.n, f: t.f, d: t.d})) : undefined, at: new Date().toISOString()});
   const z = await zip(payload), url = location.origin + location.pathname + '#p=' + z;
   if (url.length > 60000) { $('#shOut').innerHTML = `<div class="note" style="margin-top:10px">${WL('Proiectul e prea mare pentru un link. Trimite fișierul proiectului (Proiecte → Descarcă fișier proiect).', 'The project is too large for a link. Send the project file instead (Projects → Download project file).')}</div>`; return; }
   const msg = WL(`Proiect „${S.name}” trimis din Atelia Build${text ? ': ' + text : ''}\n`, `Project “${S.name}” sent from Atelia Build${text ? ': ' + text : ''}\n`) + url;
@@ -5950,20 +5950,24 @@ function openVerifyApproval() {
   if (ok) mutate(() => { S.approvals = (S.approvals || []).concat({text: $('#vaTxt').value.replace(/[<>]/g, '').slice(0, 500), hash: h, at: new Date().toISOString()}).slice(-10); });
  };
 }
-async function openApprove(from) {
- const h = await projHash(), P = production(), V = vatInfo(P.total), pf = getProfile() || {};
+async function openApprove(from, tiers) {
+ const h = await projHash(), P = production(), pf = getProfile() || {};
+ const T = Array.isArray(tiers) && tiers.length === 3 ? tiers.map(t => ({n: String(t.n || '').slice(0, 30), f: Math.max(1, Math.min(5, +t.f || 1)), d: String(t.d || '').slice(0, 240)})) : null; let pick = T ? 1 : -1;
+ const V0 = vatInfo(P.total); let V = T ? vatInfo(P.total * T[1].f) : V0;
  modalState = {approve: 1};
  openModal(`${mhead(WL('Aprobă proiectul', 'Approve the project'), esc(S.name))}
  <div class="legalbox">${WL('Verifică proiectul în 3D (rotește, deschide fronturile). Dacă totul e în regulă, aprobă-l — trimiți înapoi un cod care arată exact ce versiune ai aprobat.', 'Check the project in 3D (rotate, open the fronts). If everything is right, approve it — you send back a code proving exactly which version you approved.')}
- <div style="margin-top:8px"><b>${WL('Preț estimat', 'Estimated price')}: ${money(V.gross)}</b>${V.payer ? ` ${WL('cu TVA', 'incl. VAT')}` : ''}</div></div>
+ ${T ? '' : `<div style="margin-top:8px"><b>${WL('Preț estimat', 'Estimated price')}: ${money(V.gross)}</b>${V.payer ? ` ${WL('cu TVA', 'incl. VAT')}` : ''}</div>`}</div>
+ ${T ? `<div class="lab" style="margin-top:10px">${WL('Alege varianta de finisaj', 'Choose the finish option')}</div><div class="aptiers">${T.map((t, i) => `<label class="aptier${i === 1 ? ' on' : ''}"><input type="radio" name="apT" value="${i}"${i === 1 ? ' checked' : ''}><b>${esc(t.n)}</b><span class="tp">${money(vatInfo(P.total * t.f).gross)}</span><small>${esc(t.d)}</small></label>`).join('')}</div>` : ''}
  <label class="pf" style="margin-top:10px"><span>${WL('Numele tău', 'Your name')}</span><input class="inp" id="apN" value="${esc(pf.name || '')}"></label>
  <label class="chk"><input type="checkbox" id="apOk"><span>${WL('Am verificat proiectul (dimensiuni, culori, preț estimat) și îl aprob. Înțeleg că prețul final se confirmă după măsurători.', 'I have checked the project (dimensions, colours, estimated price) and approve it. I understand the final price is confirmed after measurement.')}</span></label>
  <button class="btn gold wide" id="apGo" disabled style="margin-top:10px">${WL('Aprob și trimit codul', 'Approve and send the code')}</button><div id="apOut"></div>`, true);
  $('#apOk').onchange = () => { $('#apGo').disabled = !$('#apOk').checked; };
+ $$('#modal [name="apT"]').forEach(r => r.onchange = () => { pick = +r.value; V = vatInfo(P.total * T[pick].f); $$('#modal .aptier').forEach((l, i) => l.classList.toggle('on', i === pick)); });
  $('#apGo').onclick = () => {
   const name = $('#apN').value.replace(/[<>]/g, '').trim().slice(0, 80); if (!name) { toast(WL('Scrie-ți numele', 'Enter your name')); return; }
   const when = new Date().toLocaleString(LANG === 'en' ? 'en-GB' : 'ro-RO');
-  const txt = WL(`APROBARE PROIECT — Atelia Build\nProiect: ${S.name}\nAprob versiunea cu codul: ${h.slice(0, 24)}\nPreț estimat: ${money(V.gross)}\nNume: ${name}\nData: ${when}`, `PROJECT APPROVAL — Atelia Build\nProject: ${S.name}\nI approve the version with code: ${h.slice(0, 24)}\nEstimated price: ${money(V.gross)}\nName: ${name}\nDate: ${when}`);
+  const txt = WL(`APROBARE PROIECT — Atelia Build\nProiect: ${S.name}\nAprob versiunea cu codul: ${h.slice(0, 24)}${pick >= 0 ? '\nVarianta aleasă: ' + T[pick].n : ''}\nPreț estimat: ${money(V.gross)}\nNume: ${name}\nData: ${when}`, `PROJECT APPROVAL — Atelia Build\nProject: ${S.name}\nI approve the version with code: ${h.slice(0, 24)}${pick >= 0 ? '\nChosen option: ' + T[pick].n : ''}\nEstimated price: ${money(V.gross)}\nName: ${name}\nDate: ${when}`);
   mutate(() => { S.approvals = (S.approvals || []).concat({text: txt, hash: h, at: new Date().toISOString()}).slice(-10); });
   $('#apOut').innerHTML = `<div class="legalbox" style="margin-top:10px;white-space:pre-wrap">${esc(txt)}<div class="ckbtns" style="margin-top:8px"><a class="ckb" target="_blank" rel="noopener" style="text-align:center;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp</a><a class="ckb" style="text-align:center;text-decoration:none" href="mailto:?subject=${encodeURIComponent(WL('Aprobare proiect', 'Project approval') + ' — ' + S.name)}&body=${encodeURIComponent(txt)}">E-mail</a></div></div>`;
  };
@@ -5982,7 +5986,7 @@ async function handleIncoming() {
   <div class="ckbtns" style="margin-top:10px"><button class="ckb" id="inNo">${WL('Renunță', 'Cancel')}</button><button class="btn gold" id="inYes">${WL('Deschide proiectul', 'Open the project')}</button>${data.to === 'client' ? `<button class="btn gold" id="inApr">${WL('Deschide și aprobă', 'Open and approve')}</button>` : ''}</div>`, true);
   const open = () => { undoS.push(ser()); data.s.pid = data.s.pid || nid(); load(JSON.stringify(data.s)); setCam('3d'); closeModal(true); history.replaceState(null, '', location.pathname); toast(WL('Proiect deschis: ', 'Project opened: ') + S.name); };
   $('#inYes').onclick = open; $('#inNo').onclick = () => { closeModal(true); history.replaceState(null, '', location.pathname); };
-  $('#inApr') && ($('#inApr').onclick = () => { open(); setTimeout(() => openApprove(f), 400); });
+  $('#inApr') && ($('#inApr').onclick = () => { open(); setTimeout(() => openApprove(f, data.tiers), 400); });
  };
  wait();
 }
@@ -5995,6 +5999,10 @@ window.addEventListener('hashchange', handleIncoming);
  b.onclick = openShare; tb.insertBefore(b, ref);
 })();
 EXPORTS.push({id: 'share', ic: '🔗', n: WL('Trimite proiectul / aprobare client', 'Send project / client approval'), d: WL('Link cu proiectul pentru arhitect, atelier, instalator sau client, cu note. Clientul aprobă cu un cod care dovedește versiunea aprobată.', 'Link with the project for architect, workshop, installer or client, with notes. The client approves with a code proving the approved version.'), roles: ['mobila', 'arhitect', 'designer', 'constructor', 'client'], fn: openShare});
+{ const st = document.createElement('style'); st.textContent = `
+.aptiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}@media(max-width:620px){.aptiers{grid-template-columns:1fr}}
+.aptier{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#151515;cursor:pointer}
+.aptier.on{border-color:#c9a55a;background:#1c1810}.aptier input{display:none}.aptier .tp{color:var(--gold);font:800 17px Inter,Arial}.aptier small{color:var(--mut);font:400 11px/1.35 Inter,Arial}`; document.head.appendChild(st); }
 
 /* ---- src/obstacles.js ---- */
 /* ================== UNIC 4: OBSTACOLE PE PERETE + VERIFICARE CONFLICTE ==================
