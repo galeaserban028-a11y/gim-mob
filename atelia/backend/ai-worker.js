@@ -76,6 +76,46 @@ async function stripeWebhook(req, env) {
   return new Response('ok', {status: 200});
 }
 
+/* ---------- Randare fotorealistă: imaginea 3D din aplicație → fotografie realistă (FLUX.2) ----------
+   Primește {image: "data:image/jpeg;base64,…", prompt}. Întoarce {image: "<base64 jpeg/png>", model}. */
+const RENDER_MODELS = ['@cf/black-forest-labs/flux-2-klein-4b', '@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-dev'];
+async function aiRender(req, env, cors) {
+  let body = {};
+  try { body = await req.json(); } catch (e) {}
+  const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ''));
+  if (!m || m[2].length > 2_800_000) return json({error: 'Imagine invalidă'}, 400, cors);
+  let prompt = String(body.prompt || '').slice(0, 900);
+  const extra = String(body.extra || '').replace(/[<>]/g, '').slice(0, 160).trim();
+  if (extra) {  /* detaliile clientului sunt în română → le traducem scurt în engleză pentru modelul de imagine */
+    let en = extra;
+    try {
+      const t = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', {messages: [{role: 'system', content: 'Translate the user text to short English for an image prompt. Reply with the translation only.'}, {role: 'user', content: extra}], max_tokens: 80, temperature: 0});
+      const o = t && (t.response !== undefined ? t.response : (t.choices && t.choices[0] && t.choices[0].message && t.choices[0].message.content));
+      if (o && String(o).trim().length > 1) en = String(o).trim().slice(0, 200);
+    } catch (e) {}
+    prompt += ' Also: ' + en + '.';
+  }
+  if (prompt.length < 20) return json({error: 'Descriere lipsă'}, 400, cors);
+  const w = Math.max(512, Math.min(1024, (body.w | 0) || 1024)), h = Math.max(512, Math.min(1024, (body.h | 0) || 768));
+  const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  for (const model of (env.RENDER_MODELS ? env.RENDER_MODELS.split(',') : RENDER_MODELS)) {
+    try {
+      const form = new FormData();
+      form.append('prompt', prompt);
+      form.append('input_image_0', new Blob([bin], {type: 'image/' + m[1]}), 'in.' + (m[1] === 'jpeg' ? 'jpg' : m[1]));
+      form.append('width', String(w - w % 16)); form.append('height', String(h - h % 16));
+      if (model.endsWith('flux-2-dev')) form.append('steps', '20');
+      const fr = new Response(form);
+      const out = await env.AI.run(model.trim(), {multipart: {body: fr.body, contentType: fr.headers.get('content-type')}});
+      const img = out && (out.image || (out.result && out.result.image));
+      if (img) return json({image: img, model: model.trim()}, 200, cors);
+    } catch (e) {
+      if (/neuron|quota|limit|429|exceeded/i.test(String(e && e.message))) return json({error: 'Limita zilnică de randări a fost atinsă. Încearcă mâine.'}, 429, cors);
+    }
+  }
+  return json({error: 'Randarea AI nu e disponibilă momentan'}, 503, cors);
+}
+
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname === '/stripe-webhook' && req.method === 'POST') {
@@ -91,6 +131,10 @@ export default {
     };
     if (req.method === 'OPTIONS') return new Response(null, {headers: cors});
     if (req.method !== 'POST' || !allowed.includes(origin)) return json({error: 'Acces interzis'}, 403, cors);
+
+    if (new URL(req.url).pathname === '/render') {
+      try { return await aiRender(req, env, cors); } catch (e) { return json({error: 'Randare eșuată'}, 500, cors); }
+    }
 
     let text = '';
     try { text = String((await req.json()).text || '').trim(); } catch (e) {}
