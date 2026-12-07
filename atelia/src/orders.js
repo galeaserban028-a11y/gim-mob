@@ -28,7 +28,7 @@ function oCard(o) {
  const i = OST.findIndex(s => s.k === o.st), late = oLate(o), sh = (o.sheets || []).reduce((s, g) => s + g.s, 0);
  return `<div class="ocard${late ? ' late' : ''}" data-o="${o.id}"><div class="oc1"><b>${esc(o.cli || WL('Client fără nume', 'Unnamed client'))}</b><span class="ov">${money(o.val || 0)}</span></div>
   <div class="oc2">${esc(o.name || '')}</div><div class="oc3">📅 ${oFmt(o.due)}${late ? ` <i>${WL('întârziată', 'late')}</i>` : ''}${o.adv ? ' · 💰 ' + WL('avans', 'deposit') : ''}${sh ? ` · 🪵 ${sh} ${WL('plăci', 'sheets')}` : ''}</div>
-  ${o.note ? `<div class="oc4">${esc(o.note)}</div>` : ''}
+  ${o.by && typeof tmOn === 'function' && tmOn() ? `<div class="oc3" style="color:#777">✎ ${esc(o.by)}</div>` : ''}${o.note ? `<div class="oc4">${esc(o.note)}</div>` : ''}
   <div class="oc5"><button data-mv="-1"${i <= 0 ? ' disabled' : ''}>←</button><button data-ed>✏️</button><button data-op title="${WL('Deschide proiectul', 'Open project')}">📂</button><button data-mv="1"${i >= OST.length - 1 ? ' disabled' : ''}>→</button></div></div>`;
 }
 function oWeeks(a) {
