@@ -634,6 +634,12 @@ window.__robot.lung=async function({key:k,mode='zi',stories=null,min=492,prefix=
     return{mode,...meta,capitole:caps,durata:total}}
   finally{setLayout('vert');chapterInfo=null;openerLabel='ȘTIREA ZILEI'}};
 
+window.__robot.custom=async function({key:k,file='intro.json',name='intro.webm'}={}){
+  if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
+  const scr=await (await fetch(file,{cache:'no-store'})).json();openerLabel="MOȘU' LA ȘTIRI";
+  try{const dur=await renderSegment(scr,"MOȘU' LA ȘTIRI",null,name);return{durata:dur,titluri:scr.titles,descriere:scr.description,hashtags:scr.hashtags}}
+  finally{openerLabel='ȘTIREA ZILEI'}};
+
 async function loadToday(){
   try{const r=await fetch('zile/index.json',{cache:'no-store'});if(!r.ok)throw 0;const idx=await r.json();const z=idx[0];
     if(!z||!z.clipuri||!z.clipuri.length)throw 0;todayStories=z.clipuri.map(c=>c.stire);

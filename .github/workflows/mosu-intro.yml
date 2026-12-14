@@ -1,0 +1,19 @@
+name: Moșu' - clip de prezentare
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  intro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright-core@1
+      - run: node robot/mosu-intro.mjs
+        env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}" }
+      - name: Publică
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          T=mosu-prezentare-$(date +%H%M)
+          gh release create "$T" out-intro/mosu-prezentare.mp4 --title "Moșu' - clip de prezentare" --notes "$(node -e "const i=require('./out-intro/info.json');console.log(i.titluri.join('\n')+'\n\n'+i.descriere+'\n\n'+i.hashtags)")" --latest=false

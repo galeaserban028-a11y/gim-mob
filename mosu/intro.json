@@ -1,0 +1,23 @@
+{"hook":"Ați văzut paginile alea cu știri făcute de AI?","hook_vizual":"AI SLOP","source_tag":"Moșu' la Știri · clip de prezentare",
+"titles":["Moșu' vs paginile de AI slop","Am obosit de știrile făcute de roboți. Așa că am venit eu.","Știrile, pe înțelesul tuturor"],
+"description":"Moșu' la Știri: știrile politice ale zilei, explicate simplu, în 60 de secunde. Fără panică, fără titluri mincinoase. Moșu' este un personaj creat cu AI, dar fiecare știre are sursa pe ecran.",
+"hashtags":"#mosulastiri #stiri #politica #romania #pevinteles",
+"lines":[
+{"text":"Măi, ați văzut paginile alea cu știri făcute de AI?","imagine":"smartphone screen","card":{"type":"keyword","big":"AI SLOP","small":"peste tot"}},
+{"text":"Aceeași voce de robot. Aceleași poze cu dezastre.","imagine":"robot","card":{"type":"none","big":"","small":""}},
+{"text":"Titlu: ȘOC! Nu o să-ți vină să crezi!","imagine":"newspaper headline","card":{"type":"quote","big":"ȘOC! Nu o să-ți vină să crezi!","small":"orice pagină de AI, zilnic"}},
+{"text":"Și deschizi. Și nu era nimic. Te-au păcălit.","imagine":"empty room","card":{"type":"number","big":"0","small":"informație reală"}},
+{"text":"Copiază unii de la alții, cuvânt cu cuvânt.","imagine":"photocopier","card":{"type":"keyword","big":"COPY-PASTE","small":""}},
+{"text":"Și tu, la final, tot nu știi ce s-a întâmplat.","imagine":"question mark","rehook":true,"card":{"type":"none","big":"","small":""}},
+{"text":"Ei, de-asta am venit eu. Moșu'.","imagine":"Romanian village house","card":{"type":"keyword","big":"MOȘU' LA ȘTIRI","small":"pe înțelesul tuturor"}},
+{"text":"Da, și eu sunt făcut cu AI. Nu ascund asta.","imagine":"computer","card":{"type":"none","big":"","small":""}},
+{"text":"Dar eu nu țip și nu inventez.","imagine":"quiet library","card":{"type":"list","big":"Nu țip|Nu inventez|Nu bag panică","small":""}},
+{"text":"Iau știrea zilei și ți-o explic ca la bunicul acasă.","imagine":"kitchen table","card":{"type":"none","big":"","small":""}},
+{"text":"Ce s-a întâmplat. De ce contează. Ce înseamnă pentru buzunarul tău.","imagine":"wallet money lei","card":{"type":"list","big":"Ce s-a întâmplat|De ce contează|Ce-ți iese din buzunar","small":""}},
+{"text":"Și sursa e mereu pe ecran. Verifici singur.","imagine":"magnifying glass","rehook":true,"card":{"type":"keyword","big":"SURSA PE ECRAN","small":"mereu"}},
+{"text":"Un minut pe zi. Atât îți cer.","imagine":"clock","card":{"type":"number","big":"60 sec","small":"pe zi"}},
+{"text":"Și duminica, toată săptămâna pe YouTube, pe larg.","imagine":"Sunday morning coffee","card":{"type":"none","big":"","small":""}},
+{"text":"Politica nu e grea. Doar ți-o explică prost.","imagine":"Parliament Palace Bucharest","card":{"type":"quote","big":"Politica nu e grea. Doar ți-o explică prost.","small":"Moșu'"}},
+{"text":"Dă-mi un follow și de mâine stăm la povești.","imagine":"handshake","card":{"type":"keyword","big":"FOLLOW","small":"știrea zilei, pe înțeles"}},
+{"text":"Eu v-am zis. Voi ce ziceți? Ce știre vreți explicată prima?","imagine":"village bench","card":{"type":"none","big":"","small":""}}
+]}
