@@ -5,8 +5,11 @@ os.makedirs('/tmp/sfx', exist_ok=True)
 UA = {'User-Agent': 'Mozilla/5.0'}
 for p in PACKS:
     html = urllib.request.urlopen(urllib.request.Request('https://kenney.nl/assets/' + p, headers=UA), timeout=60).read().decode('utf-8', 'ignore')
-    m = re.findall(r'href="([^"]+\.zip)"', html)
-    if not m: print('Fără zip pentru', p); continue
+    m = re.findall(r'([^"\'\s<>()]+\.zip)', html)
+    if not m:
+        print('Fără zip pentru', p, len(html))
+        for x in re.findall(r'.{0,120}(?:download|Download|\.zip).{0,160}', html)[:8]: print('   ~', x)
+        continue
     url = m[0] if m[0].startswith('http') else 'https://kenney.nl' + m[0]
     z = '/tmp/sfx/' + p + '.zip'
     open(z, 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read())

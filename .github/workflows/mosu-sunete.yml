@@ -1,5 +1,8 @@
 name: Moșu' - sunete și mostre de voce
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      voci: { description: 'Fă și mostre de voce: da / nu', default: 'da' }
 permissions: { contents: write }
 jobs:
   sunete:
@@ -18,9 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: Mostre de voce
+        if: ${{ github.event.inputs.voci != 'nu' }}
         env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}" }
         run: node robot/mosu-voci.mjs
       - name: Public mostrele
+        if: ${{ github.event.inputs.voci != 'nu' }}
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           ls out-voci/*.mp3 >/dev/null 2>&1 || exit 0
