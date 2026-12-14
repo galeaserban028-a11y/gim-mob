@@ -4,6 +4,38 @@
   "clipuri": [
    {
     "nr": 1,
+    "stire": "Taxe mai mari în 2027: Ordinul pentru case, terenuri și mașini a fost publicat",
+    "scor": 98,
+    "hook": "Impozitul pe casa ta ar putea crește cu șapte la sută anul viitor.",
+    "cover": "Taxe locale case masini",
+    "titluri": [
+     "Taxe mai mari în 2027",
+     "Impozite pe case și mașini",
+     "Ce se întâmplă cu taxele"
+    ],
+    "descriere": "Ordonanța privind taxele locale pentru 2027 a fost publicată, permițând o majorare de 7,3%. Sursă: Digi24, 14.12.2026.",
+    "hashtags": "#taxe #impozite #romania #buget #stiri",
+    "comentariu": "Voi credeți că primăria voastră va mări aceste impozite?",
+    "intrebare": "Crezi că primăria ta va crește impozitul pe casă cu șapte la sută anul viitor?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/economie/ordonanta-de-urgenta-care-permite-majorarea-cu-73-a-taxelor-pe-case-terenuri-si-masini-in-2027-a-fost-publicata-in-monitorul-oficial-4078213"
+     }
+    ],
+    "durata": 61,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-2328/mosu-1.mp4"
+   }
+  ],
+  "lung": null,
+  "saptamana": null
+ },
+ {
+  "data": "2026-12-15",
+  "clipuri": [
+   {
+    "nr": 1,
     "stire": "Salarii înghețate și taxe majorate pe case și mașini în 2027: Draftul Ordonanței „Trenuleț”",
     "scor": 98,
     "hook": "De la 1 ianuarie, taxele pe casă și mașină pot crește cu 7,3%.",
