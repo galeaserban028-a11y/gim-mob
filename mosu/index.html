@@ -252,7 +252,7 @@ const STYLE=`Formatul „Moșu' Explică”: un prezentator AI fictiv, bunic rom
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
 - Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă „Eu v-am zis. Voi ce ziceți?”.
-- Total 200–230 de cuvinte (minim 60 de secunde vorbite rapid). Fraze scurte, ritm alert, fără umplutură, fiecare replică aduce o informație nouă.
+- Total 240–270 de cuvinte (minim 65 de secunde vorbite rapid). Fraze scurte, ritm alert, fără umplutură, fiecare replică aduce o informație nouă.
 - CÂRLIGUL (hook) trebuie să fie foarte puternic: adresare directă („tu”, „banii tăi”), o cifră sau o consecință concretă, curiozitate. Max 12 cuvinte.
 - WATCH TIME: în primele 2 replici pune o „buclă deschisă” (ex. „Și stați să vedeți ce înseamnă pentru buzunarul vostru, vă zic la final.”) și plătește-o spre final.
 - RE-HOOK: la fiecare 4–5 replici pune o replică scurtă care reaprinde atenția („Dar stați, că asta nu e tot.”, „Și acum vine partea cea mai tare.”, „Aici e chichița.”) și marchează-o cu "rehook": true.
@@ -274,7 +274,7 @@ Răspunde DOAR cu JSON:
   let d;try{d=await gemList('text',body({tools:[{google_search:{}}]}))}catch(e){if(hasTexts||!/Limita/.test(e.message))throw e;d=await gemList('text',body({}))}
   let j=parseJSON(textOf(d));
   const nw=x=>[x.hook,...(x.lines||[]).map(l=>l.text)].join(' ').split(/\s+/).filter(Boolean).length;
-  if(nw(j)>270){const d2=await gemList('text',{contents:[{role:'user',parts:[{text:'Scenariul de mai jos are '+nw(j)+' de cuvinte. Scurtează-l la 220–230 de cuvinte (cârlig + replici), păstrând cârligul, bucla deschisă, cele mai tari fapte, cardurile, imaginile și întrebarea finală. Nu adăuga fapte noi. Răspunde DOAR cu același JSON:\n'+JSON.stringify(j)}]}]});
+  if(nw(j)>310){const d2=await gemList('text',{contents:[{role:'user',parts:[{text:'Scenariul de mai jos are '+nw(j)+' de cuvinte. Scurtează-l la 260–270 de cuvinte (cârlig + replici), păstrând cârligul, bucla deschisă, cele mai tari fapte, cardurile, imaginile și întrebarea finală. Nu adăuga fapte noi. Răspunde DOAR cu același JSON:\n'+JSON.stringify(j)}]}]});
     try{const j2=parseJSON(textOf(d2));if(j2.hook&&Array.isArray(j2.lines)&&j2.lines.length&&nw(j2)<nw(j))j=j2}catch(e){}}
   if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Scenariul a ieșit incomplet. Mai apasă o dată.');
   const g=grounded(d);if((!j.sources||!j.sources.length)&&g.length)j.sources=g.slice(0,3).map(w=>({name:w.title,url:w.uri}));
@@ -325,6 +325,19 @@ async function loadImages(){if(!script)return;imgs=[];
     try{imgs[i]=await commons(t)}catch(e){}if(!imgs[i]){const t2=t.split(/\s+/).slice(0,2).join(' ');if(t2!==t)try{imgs[i]=await commons(t2)}catch(e){}}}
   const n=imgs.filter(Boolean).length;console.log('Imagini găsite: '+n+'/'+script.lines.length);showThumbs();return n}
 function showThumbs(){document.querySelectorAll('[data-thumb]').forEach(el=>{const x=imgs[+el.dataset.thumb];el.innerHTML=x?'':'<span class="hint">fără poză</span>';if(x){const c=document.createElement('img');c.src=x.img.src;c.style.cssText='width:64px;height:64px;object-fit:cover;border-radius:10px';el.appendChild(c)}})}
+
+/* ---------- Minim 60 de secunde ---------- */
+async function ensureMin(material,onStep){
+  for(let k=0;k<2&&voice&&voice.buf.duration<60;k++){const need=Math.ceil((64-voice.buf.duration)*3.4)+10;onStep&&onStep('Lungesc clipul la peste 60 s…');
+    const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${STYLE}
+Scenariul de mai jos durează ${Math.round(voice.buf.duration)} de secunde, dar trebuie MINIM 62 de secunde. Adaugă cam ${need} de cuvinte: 3–6 replici noi (context, cifre, consecințe pentru oameni, reacții ale părților) DOAR din faptele din material, înainte de întrebarea finală. Păstrează tot restul neschimbat. Fiecare replică nouă are "imagine", "rehook" și "card". Răspunde DOAR cu același JSON.
+Material:
+${material}
+Scenariul:
+${JSON.stringify(script)}`}]}]});
+    let j;try{j=parseJSON(textOf(d))}catch(e){break}
+    if(!j.hook||!Array.isArray(j.lines)||j.lines.length<=script.lines.length)break;
+    script=j;LS.set('mo_script',JSON.stringify(j));showScript();await loadImages();await makeVoice()}}
 
 /* ---------- Voice (Gemini TTS) ---------- */
 function pcmToBuffer(b64,rate){const bin=atob(b64),n=bin.length>>1,ac=getCtx(),buf=ac.createBuffer(1,n,rate),ch=buf.getChannelData(0);
@@ -536,7 +549,7 @@ window.__robot={async ruleaza({key:k,n=3,avoid=[],feed=null}={}){
   const done=[];
   for(const x of list){if(done.length>=n)break;
     try{picked=x;await retry(()=>writeScript(JSON.stringify(x),!!(x.texte&&x.texte.length)),'scenariu');await sleep(3000);
-      await retry(makeVoice,'voce');const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');
+      await retry(makeVoice,'voce');try{await ensureMin(JSON.stringify(x))}catch(e){console.log('lungire: '+e.message)}console.log('Durata: '+Math.round(voice.buf.duration)+' s');const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');
       const k2=done.length+1,ext=blob.type.includes('mp4')?'mp4':'webm';saveFile(blob,'mosu-'+k2+'.'+ext);await sleep(1500);
       done.push({nr:k2,stire:x.titlu,scor:x.scor,hook:script.hook,cover:script.cover,titluri:script.titles||[],descriere:script.description||'',hashtags:script.hashtags||'',
         comentariu:script.pinned||'',intrebare:script.question||'',sursa:script.source_tag||'',surse:(script.sources||[]).filter(s=>s&&s.name),durata:Math.round(voice.tl.dur)});
@@ -578,7 +591,7 @@ $('#oneBtn').addEventListener('click',async()=>{if(busy)return;
     cur='scenariu';step('scenariu','on','Moșu\' scrie scenariul…');step('imagini','on','Caut poze…');
     await writeScript(JSON.stringify(x),!!(x.texte&&x.texte.length));step('scenariu','ok',script.hook);
     cur='imagini';step('imagini','ok',imgs.filter(Boolean).length+' poze cu licență liberă');
-    cur='voce';step('voce','on','Moșu\' citește…');await makeVoice();step('voce','ok',Math.round(voice.buf.duration)+' secunde');
+    cur='voce';step('voce','on','Moșu\' citește…');await makeVoice();await ensureMin(JSON.stringify(x),m=>step('voce','on',m));step('voce','ok',Math.round(voice.buf.duration)+' secunde');
     cur='video';step('video','on','Montez… ține ecranul aprins');progressCb=(t,d)=>step('video','on','Montez… '+Math.round(t)+' / '+Math.round(d)+' s');
     const blob=await play(true);progressCb=null;if(!blob)throw new Error('Oprit.');
     step('video','ok','Gata de postat');showResult(blob);const dl=doneList();dl.push(x.titlu);LS.set('mo_done',JSON.stringify(dl.slice(-40)))}
