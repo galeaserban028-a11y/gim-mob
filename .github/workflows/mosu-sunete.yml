@@ -1,0 +1,27 @@
+name: Moșu' - sunete și mostre de voce
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  sunete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Efecte sonore reale (CC0)
+        run: python3 robot/mosu-sfx.py
+      - name: Salvez sunetele în aplicație
+        run: |
+          git config user.name "Robotul Moșu'"; git config user.email "actions@users.noreply.github.com"
+          git add mosu/sfx && git commit -m "Moșu': efecte sonore reale (Kenney, CC0)" || echo "nimic nou"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && break; sleep 5; done
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Mostre de voce
+        env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}" }
+        run: node robot/mosu-voci.mjs
+      - name: Public mostrele
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ls out-voci/*.mp3 >/dev/null 2>&1 || exit 0
+          gh release create "mosu-voci-$(date +%H%M)" out-voci/*.mp3 --title "Moșu' - mostre de voce" --notes "Ascultă și alege vocea." --latest=false

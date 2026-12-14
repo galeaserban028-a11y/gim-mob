@@ -1,0 +1,41 @@
+# Descarcă efecte sonore reale CC0 (Kenney.nl) și alege câte unul pentru fiecare moment din clip
+import re, os, sys, glob, zipfile, subprocess, urllib.request
+PACKS = ['casino-audio', 'interface-sounds', 'impact-sounds', 'rpg-audio']
+os.makedirs('/tmp/sfx', exist_ok=True)
+UA = {'User-Agent': 'Mozilla/5.0'}
+for p in PACKS:
+    html = urllib.request.urlopen(urllib.request.Request('https://kenney.nl/assets/' + p, headers=UA), timeout=60).read().decode('utf-8', 'ignore')
+    m = re.findall(r'href="([^"]+\.zip)"', html)
+    if not m: print('Fără zip pentru', p); continue
+    url = m[0] if m[0].startswith('http') else 'https://kenney.nl' + m[0]
+    z = '/tmp/sfx/' + p + '.zip'
+    open(z, 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read())
+    zipfile.ZipFile(z).extractall('/tmp/sfx/' + p)
+    print(p, 'OK', url)
+files = [f for f in glob.glob('/tmp/sfx/**/*', recursive=True) if f.lower().endswith(('.ogg', '.wav', '.mp3'))]
+print(len(files), 'fișiere audio')
+for f in sorted(files): print('  ', f.replace('/tmp/sfx/', ''))
+def pick(pats, n=0):
+    for pat in pats:
+        c = sorted(f for f in files if re.search(pat, f.replace('\\', '/'), re.I))
+        if c: return c[min(n, len(c) - 1)]
+    return None
+# (nume, tipare, al câtelea, filtre ffmpeg)
+WANT = [
+    ('poza1', [r'card-?place', r'card-?slide', r'cardPlace', r'cardSlide'], 0, ''),
+    ('poza2', [r'card-?place', r'card-?slide', r'cardPlace', r'cardSlide'], 1, ''),
+    ('poza3', [r'card-?slide', r'card-?place', r'cardSlide', r'cardPlace'], 2, ''),
+    ('lovitura', [r'impactSoft_heavy', r'impactPunch_heavy', r'impact'], 1, ',asetrate=44100*0.8,aresample=44100'),
+    ('deschidere', [r'impactSoft_heavy', r'impactPunch_heavy', r'impact'], 3, ',asetrate=44100*0.62,aresample=44100,aecho=0.8:0.6:180:0.35'),
+    ('clic', [r'interface.*select_00', r'interface.*click_00', r'click', r'switch'], 1, ''),
+    ('hartie', [r'bookFlip', r'bookPlace', r'card-?fan', r'cardFan', r'paper'], 0, ''),
+]
+os.makedirs('mosu/sfx', exist_ok=True)
+for name, pats, n, extra in WANT:
+    f = pick(pats, n)
+    if not f: print('LIPSĂ', name); continue
+    out = 'mosu/sfx/' + name + '.mp3'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, '-ac', '1', '-af',
+                    'aresample=44100' + extra + ',silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-3', '-ar', '44100', '-b:a', '128k', out], check=True)
+    print(name, '<-', f.replace('/tmp/sfx/', ''))
+open('mosu/sfx/LICENTA.txt', 'w').write('Efecte sonore: Kenney (www.kenney.nl), licență Creative Commons CC0 (domeniu public).\n')
