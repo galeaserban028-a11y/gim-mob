@@ -1,0 +1,98 @@
+[
+ {
+  "data": "2026-12-14",
+  "clipuri": [
+   {
+    "nr": 1,
+    "stire": "Măsurile pregătite în ordonanța „Trenuleț” pentru 2027",
+    "scor": 98,
+    "hook": "De la unu ianuarie, salariile de la stat s-ar putea să rămână la fel.",
+    "cover": "Ordonanța Trenuleț Buget",
+    "titluri": [
+     "Ce aduce Ordonanța Trenuleț în douăzeci și șapte",
+     "Salariile la stat și noile măsuri fiscale",
+     "Ce se întâmplă cu bugetul României"
+    ],
+    "descriere": "Ministerul Finanțelor a propus primul draft al Ordonanței Trenuleț pentru anul viitor, incluzând înghețarea salariilor și creșterea accizelor. Sindicaliștii anunță acțiuni în instanță.",
+    "hashtags": "#romania #buget2027 #stiri #finante #economie",
+    "comentariu": "Voi ce părere aveți despre măsurile propuse în noul proiect de buget?",
+    "intrebare": "De la unu ianuarie, salariile de la stat s-ar putea să rămână la fel. Voi ce ziceți?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/sindicalistii-din-finante-anunta-ca-vor-ataca-in-instanta-un-eventual-act-normativ-care-ar-mentine-inghetarile-salariilor-bugetarilor-4079101"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/economie/ce-masuri-pregateste-guvernul-pentru-bugetul-de-anul-viitor-cum-arata-primul-draft-al-ordonantei-trenulet-4078007"
+     }
+    ],
+    "durata": 52,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14/mosu-1.mp4"
+   },
+   {
+    "nr": 2,
+    "stire": "Proiectul de OUG pentru creșterea pensiilor și taxelor locale",
+    "scor": 95,
+    "hook": "De la unu ianuarie, pensiile cresc, dar și taxele locale pot urca.",
+    "cover": "Creștere pensii și taxe locale",
+    "titluri": [
+     "Pensiile și taxele cresc în 2027",
+     "Ce se întâmplă cu taxele locale",
+     "Majorare de 7,3 la sută de la 1 ianuarie"
+    ],
+    "descriere": "Ministerul Muncii a publicat proiectul pentru majorarea pensiilor cu 7,3% de la 1 ianuarie 2027, în timp ce consiliile locale pot majora taxele pe case, terenuri și mașini cu același procent. Sursă: Digi24, 14.12.2026.",
+    "hashtags": "#stiri #romania #taxe #pensii #economie",
+    "comentariu": "Voi ce știți, primăria voastră va crește taxele locale anul viitor?",
+    "intrebare": "Oare la voi în comună sau oraș se vor scumpi casele și mașinile de la unu ianuarie?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/sorin-grindeanu-despre-indexarea-pensiilor-cu-73-directia-romaniei-trebuie-sa-se-schimbe-4079347"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/social/document-ministerul-muncii-a-publicat-proiectul-de-oug-pentru-cresterea-pensiilor-4079267"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/economie/ordonanta-de-urgenta-care-permite-majorarea-cu-73-a-taxelor-pe-case-terenuri-si-masini-in-2027-a-fost-publicata-in-monitorul-oficial-4078213"
+     }
+    ],
+    "durata": 78,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14/mosu-2.mp4"
+   },
+   {
+    "nr": 3,
+    "stire": "Risc de scumpire majoră a motorinei în 2027",
+    "scor": 92,
+    "hook": "De la anul, un plin de motorină te-ar putea costa cu zeci de lei în plus.",
+    "cover": "pompă benzină preț",
+    "titluri": [
+     "Cât va costa motorina în 2027",
+     "Se scumpește motorina de la anul?",
+     "Ce se întâmplă cu prețul motorinei"
+    ],
+    "descriere": "Motorina s-ar putea scumpi semnificativ din 2027 dacă Guvernul nu prelungește reducerea accizei. Estimările arată o creștere de 85 de bani pe litru, ducând prețul din nou peste 10 lei. Sursă: Digi24, 14.12.2026.",
+    "hashtags": "#romania #motorina #preturi #guvern #economie",
+    "comentariu": "Voi ați calculat cât doriți să cheltuiți pe carburant anul viitor?",
+    "intrebare": "De la ce preț crezi că alimentarea devine un lux?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/economie/ce-masuri-pregateste-guvernul-pentru-bugetul-de-anul-viitor-cum-arata-primul-draft-al-ordonantei-trenulet-4078007"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/economie/motorina-ar-putea-depasi-din-nou-10-lei-pe-litru-cat-ar-costa-un-plin-daca-dispare-reducerea-accizei-4078823"
+     }
+    ],
+    "durata": 57,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14/mosu-3.mp4"
+   }
+  ]
+ }
+]
