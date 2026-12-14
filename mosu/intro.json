@@ -103,6 +103,24 @@
 }
 },
 {
+"text": "Și știi ce-i mai trist? Merge. Oamenii dau share fără să citească.",
+"imagine": "phone in hand",
+"card": {
+"type": "keyword",
+"big": "SHARE",
+"small": "fără să citească"
+}
+},
+{
+"text": "Ei fac bani, iar tu rămâi cu frica și cu nervii.",
+"imagine": "worried man",
+"card": {
+"type": "none",
+"big": "",
+"small": ""
+}
+},
+{
 "text": "Ei, de-asta am venit eu. Moșu'.",
 "imagine": "Romanian village house",
 "card": {
@@ -184,6 +202,34 @@
 "big": "SURSA PE ECRAN",
 "small": "mereu"
 }
+},
+{
+"text": "Știrea zilei, în fiecare seară. Cea mai importantă, nu cea mai urlată.",
+"imagine": "evening city lights",
+"card": {
+"type": "keyword",
+"big": "ȘTIREA ZILEI",
+"small": "în fiecare seară"
+}
+},
+{
+"text": "Fără să-ți bag frica în oase. Doar ce trebuie să știi.",
+"imagine": "calm lake",
+"card": {
+"type": "none",
+"big": "",
+"small": ""
+}
+},
+{
+"text": "Și dacă greșesc, vă spun. Ca omul.",
+"imagine": "old man smiling",
+"card": {
+"type": "none",
+"big": "",
+"small": ""
+},
+"rehook": true
 },
 {
 "text": "Un minut pe zi. Atât îți cer.",
