@@ -4,6 +4,102 @@
   "clipuri": [
    {
     "nr": 1,
+    "stire": "AUR pregătește moțiune de cenzură împotriva Guvernului Niculescu",
+    "scor": 88,
+    "hook": "Facturile tale cresc cu 52% în timp ce Guvernul se clatină.",
+    "cover": "Moțiune de cenzură",
+    "titluri": [
+     "Moțiune de cenzură împotriva Guvernului",
+     "De ce vrea AUR să dărâme Guvernul",
+     "Scandal politic după numirea la Energie"
+    ],
+    "descriere": "AUR a finalizat textul moțiunii de cenzură împotriva Guvernului Niculescu după numirea lui Cristian Bușoi. Miniștrii și opoziția vin cu argumente diferite despre criza energetică.",
+    "hashtags": "#romania #stiri #politica #guvern #energie",
+    "comentariu": "Voi ce credeți, pică Guvernul sau scapă?",
+    "intrebare": "Credeți că această moțiune va cădea sau va trece de Parlament?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/aur-pregateste-de-urgenta-motiunea-impotriva-guvernului-niculescu-dupa-numirea-lui-busoi-la-energie-4079139"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/cristian-busoi-raspunde-acuzatiilor-pnl-ce-spune-despre-discutiile-cu-psd-inainte-de-numirea-la-ministerul-energeticei-4078043"
+     }
+    ],
+    "durata": 72,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14-2107/mosu-1.mp4"
+   },
+   {
+    "nr": 2,
+    "stire": "Șeful Senatului refuză să demisioneze și avertizează asupra unei alianțe PSD-AUR",
+    "scor": 84,
+    "hook": "Șeful Senatului riscă să piardă funcția în fața unei noi majorități.",
+    "cover": "Șeful Senatului refuză demisia",
+    "titluri": [
+     "Șeful Senatului refuză să plece!",
+     "Alianță PSD-AUR la Senat?",
+     "Avertismentul dur al lui Abrudean"
+    ],
+    "descriere": "Președintele Senatului, Mircea Abrudean, refuză să demisioneze și avertizează că o schimbare a sa ar aduce AUR la guvernare. Kelemen Hunor critică și el această apropiere politică.",
+    "hashtags": "#romania #senat #politica #stiri #psdaur",
+    "comentariu": "Voi credeți că se va schimba conducerea Senatului? Hai să discutăm civilizat în comentarii.",
+    "intrebare": "Crezi că șeful Senatului va fi demis în noua sesiune parlamentară?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/mircea-abrudean-crede-ca-debarcarea-sa-de-la-presedintia-senatului-ar-fi-urmata-de-intrarea-aur-la-guvernare-nu-mi-dau-demisia-4078849"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/abrudean-intrebat-cand-ar-putea-pierde-sefia-senatului-o-sa-ne-dam-seama-foarte-repede-daca-psd-si-aur-vor-trece-la-actiune-4079471"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/kelemen-hunor-despre-pericolul-colaborarii-psd-aur-incet-incet-lumea-se-va-obisnui-cu-raul-4079599"
+     }
+    ],
+    "durata": 77,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14-2107/mosu-2.mp4"
+   },
+   {
+    "nr": 3,
+    "stire": "De ce plătim scump electricitatea: explicațiile ministrului Energiei",
+    "scor": 82,
+    "hook": "Factura ta la curent e mare pentru că două reactoare s-au oprit.",
+    "cover": "De ce plătim curent scump",
+    "titluri": [
+     "De ce plătim atât de mult pe curent?",
+     "Avertismentul ministrului despre prețul energiei",
+     "Ce se întâmplă cu factura ta la curent"
+    ],
+    "descriere": "Ministrul Energiei explică de ce plătim tarife mari la curent și avertizează asupra riscurilor reducerii TVA. Sursă: Digi24.",
+    "hashtags": "#energie #curent #romania #stiri #preturi",
+    "comentariu": "Voi credeți că o reducere de TVA ar scădea facturile la curent?",
+    "intrebare": "Factura ta la curent a crescut după oprirea reactoarelor de la Cernavodă?",
+    "sursa": "Sursă: Digi24",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/economie/energie/reducerea-tva-la-energie-intre-sperante-si-riscuri-ce-urmeaza-pentru-consumatori-avertismentul-ministrului-energiei-4078055"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/de-ce-platim-atat-de-mult-pentru-electricitate-cristian-busoi-mecanismul-european-ridica-in-mod-artificial-preturile-4077975"
+     }
+    ],
+    "durata": 63,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14-2107/mosu-3.mp4"
+   }
+  ]
+ },
+ {
+  "data": "2026-12-14",
+  "clipuri": [
+   {
+    "nr": 1,
     "stire": "Guvernul a aprobat fonduri de urgență pentru justiție, spitale și transport feroviar",
     "scor": 88,
     "hook": "Banii de salarii pentru spitale și trenuri au fost aprobați în urgență.",
