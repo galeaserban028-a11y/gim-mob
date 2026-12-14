@@ -8,6 +8,14 @@ on:
         description: 'Câte clipuri (1-5)'
         required: false
         default: '3'
+      lung:
+        description: 'Fă și videoul lung pentru YouTube: da / nu'
+        required: false
+        default: 'da'
+      saptamana:
+        description: 'Fă și rezumatul săptămânii acum: da / nu (duminica îl face oricum)'
+        required: false
+        default: 'nu'
       test:
         description: 'Probă (nu publică nimic): da / nu'
         required: false
@@ -20,7 +28,7 @@ concurrency:
 jobs:
   mosu:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +40,8 @@ jobs:
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           CLIPURI: ${{ github.event.inputs.clipuri || '3' }}
+          LUNG: ${{ github.event.inputs.lung || 'da' }}
+          SAPTAMANA: ${{ github.event.inputs.saptamana || 'nu' }}
         run: node robot/mosu-zilnic.mjs
       - name: Public clipurile în aplicație
         env:
