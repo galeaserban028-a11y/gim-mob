@@ -565,7 +565,7 @@ function scene(i,lt,ld,t,amp){const S=safe(),line=script.lines[i],c=cardOf(line)
   if(ty==='number'){metal(countText(c.big,lt),S.cx,S.cy-30,LAY.land?210:190,mw-40,false,lt);if(c.small){const r=serifLines(c.small,LAY.land?44:46,mw-60,2,600);ctx.globalAlpha=ease((lt-0.4)/0.4);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';
     r.lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+r.sp*(L.length-1);let x=S.cx-tw/2;for(const q of L){ctx.fillText(q.w,x,S.cy+(LAY.land?120:130)+j*r.fs*1.25);x+=q.m+r.sp}});ctx.globalAlpha=1}return{sfx:'lovitura'}}
   if(ty==='quote'){clipping(c.big,c.small,srcName(),S.cx,S.cy,LAY.land?1100:mw-20,lt);return{sfx:'hartie'}}
-  if(ty==='list'){if(!/[|;\n]/.test(c.big)&&/[|;\n]/.test(c.small||''))c={...c,big:c.small,small:c.big};const items=String(c.big).split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,4);menu(items,c.small,S.cx,S.cy,LAY.land?900:mw-20,lt,ld);return{sfx:'clic',n:items.length}}
+  if(ty==='list'){const sw=!/[|;\n]/.test(c.big)&&/[|;\n]/.test(c.small||''),lb=sw?c.small:c.big,lt2=sw?c.big:c.small;const items=String(lb).split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,4);menu(items,lt2,S.cx,S.cy,LAY.land?900:mw-20,lt,ld);return{sfx:'clic',n:items.length}}
   let r;const showMosu=!pic||line.rehook;
   if(showMosu)r=mosuPhoto(S.cx,S.cy,S.pw*0.8,S.ph+(LAY.land?0:60),lt,t,amp);
   else{const two=pic.alt&&ld>3.4,half=ld*0.48;
