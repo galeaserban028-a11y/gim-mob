@@ -580,7 +580,7 @@ async function longIntro(stories,mode){
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${STYLE}
 ${LONG_RULES}
 Scrie INTRODUCEREA unui video YouTube de ${mode==='saptamana'?'10–12 minute: „Săptămâna pe înțeles” (cele mai tari știri politice ale săptămânii)':'8–10 minute: știrile politice ale zilei de '+today()}, cu Moșu' la Știri.
-Introducerea: 70–100 de cuvinte, 5–8 replici: cârlig puternic, ce afli în video (fără să dai totul), o buclă deschisă („la final vă zic care m-a lăsat fără cuvinte”), îndemn scurt să rămână. Fără „abonați-vă” aici.
+Introducerea: 100–130 de cuvinte, 8–11 replici: cârlig puternic, ce afli în video (fără să dai totul), o buclă deschisă („la final vă zic care m-a lăsat fără cuvinte”), îndemn scurt să rămână. Fără „abonați-vă” aici.
 Știrile din video, în ordine:
 ${list}
 Răspunde DOAR cu JSON:
@@ -591,7 +591,7 @@ async function longChapter(story,k,total,mode){
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${STYLE}
 ${LONG_RULES}
 Acesta e CAPITOLUL ${k} din ${total} al unui video YouTube lung${mode==='saptamana'?' (rezumatul săptămânii)':''}. Un capitol = o singură știre, explicată pe larg.
-- 320–380 de cuvinte, 20–28 de replici scurte, cel puțin 14 cu card, toate cu "imagine".
+- 420–480 de cuvinte (OBLIGATORIU, numără-le), 28–36 de replici scurte, cel puțin 18 cu card, toate cu "imagine". Intră în detalii: istoria pe scurt, cine ce a zis, cifre, un exemplu concret cu o familie obișnuită.
 - Prima replică intră direct în subiect, ca un cârlig („Și acum, banii voștri: …”). NU repeta „Măi, să vă zic ce s-a întâmplat” decât în capitolul 1.
 - Context, cifre, ambele tabere, ce înseamnă pentru oameni. 2–3 replici "rehook".
 - ${k<total?'Ultima replică face trecerea spre următoarea știre, fără s-o numească („Dar stați, că următoarea e și mai tare.”).':'Ultima parte: plătește bucla din introducere, apoi „Dacă v-a fost de folos, abonați-vă, că mâine vin cu altele. Eu v-am zis. Voi ce ziceți?”'}
@@ -600,7 +600,10 @@ Material:
 ${JSON.stringify(story)}
 Răspunde DOAR cu JSON:
 {"chapter_title":"max 6 cuvinte","hook":"","hook_vizual":"2-3 cuvinte","lines":[{"text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
-  const j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Capitolul a ieșit incomplet.');return j}
+  let j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Capitolul a ieșit incomplet.');
+  const nw=o=>o.lines.map(l=>l.text||'').join(' ').split(/\s+/).filter(Boolean).length;
+  if(nw(j)<380){try{const d2=await gemList('text',{contents:[{role:'user',parts:[{text:`Capitolul de mai jos are doar ${nw(j)} cuvinte. Trebuie 420–480. Păstrează tot și ADAUGĂ replici noi în mijloc (context, cifre din material, un exemplu concret, ce urmează), în același stil și același format JSON. Doar fapte din material.\nMaterial:\n${JSON.stringify(story)}\nCapitol:\n${JSON.stringify(j)}\nRăspunde DOAR cu JSON-ul complet.`}]}]});const j2=parseJSON(textOf(d2));if(j2&&Array.isArray(j2.lines)&&nw(j2)>nw(j))j={...j,...j2}}catch(e){console.log('Lung: nu am putut lungi capitolul: '+e.message)}}
+  return j}
 async function pickWeek(items){
   const list=items.slice(0,60).map((x,i)=>`[${i}] ${x.data||''} — ${x.titlu} (scor ${x.scor||0})`).join('\n');
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`Ești redactor-șef. Din știrile politice ale săptămânii de mai jos alege cele mai importante și mai tari 6–8 pentru „Săptămâna pe înțeles” pe YouTube, fără dubluri (aceeași poveste în zile diferite = una singură, alege versiunea cea mai nouă), ordonate pentru vizionare (cea mai tare prima). Răspunde DOAR cu JSON: {"idx":[0]}\n${list}`}]}]});
@@ -616,7 +619,7 @@ function drawThumb(text,label){const c2=document.createElement('canvas');c2.widt
     return new Promise(r=>c2.toBlob(r,'image/png'))}finally{[ctx,W,H,LAY]=old}}
 async function renderSegment(scr,label,info,name){script=scr;voice=null;openerLabel=label;chapterInfo=info;await loadImages();await retry(makeVoice,'voce');
   const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(voice.tl.dur)}
-window.__robot.lung=async function({key:k,mode='zi',stories=null,min=492,prefix='zi'}={}){
+window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix='zi'}={}){
   if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
   let pool=stories||window.__lastNews||[];if(mode==='saptamana')pool=await retry(()=>pickWeek(pool),'săptămâna');
   pool=pool.filter(x=>x&&x.titlu);if(pool.length<3)throw new Error('Prea puține știri pentru video lung');
