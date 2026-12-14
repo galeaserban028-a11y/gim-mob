@@ -8,7 +8,7 @@ for p in PACKS:
     m = re.findall(r'([^"\'\s<>()]+\.zip)', html)
     if not m:
         print('Fără zip pentru', p, len(html))
-        for x in re.findall(r'.{0,120}(?:download|Download|\.zip).{0,160}', html)[:8]: print('   ~', x)
+        i = html.find('function initiateDownload'); print('   JS:', html[i:i+900].replace('\n',' '))
         continue
     url = m[0] if m[0].startswith('http') else 'https://kenney.nl' + m[0]
     z = '/tmp/sfx/' + p + '.zip'
