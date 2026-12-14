@@ -3,18 +3,22 @@ import re, os, sys, glob, zipfile, subprocess, urllib.request
 PACKS = ['casino-audio', 'interface-sounds', 'impact-sounds', 'rpg-audio']
 os.makedirs('/tmp/sfx', exist_ok=True)
 UA = {'User-Agent': 'Mozilla/5.0'}
+import http.cookiejar, json
+op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+op.addheaders = [('User-Agent', 'Mozilla/5.0')]
 for p in PACKS:
-    html = urllib.request.urlopen(urllib.request.Request('https://kenney.nl/assets/' + p, headers=UA), timeout=60).read().decode('utf-8', 'ignore')
-    m = re.findall(r'([^"\'\s<>()]+\.zip)', html)
-    if not m:
-        print('Fără zip pentru', p, len(html))
-        i = html.find('function initiateDownload'); print('   JS:', html[i:i+900].replace('\n',' '))
-        continue
-    url = m[0] if m[0].startswith('http') else 'https://kenney.nl' + m[0]
-    z = '/tmp/sfx/' + p + '.zip'
-    open(z, 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read())
-    zipfile.ZipFile(z).extractall('/tmp/sfx/' + p)
-    print(p, 'OK', url)
+    try:
+        page = 'https://kenney.nl/assets/' + p
+        html = op.open(page, timeout=60).read().decode('utf-8', 'ignore')
+        did = re.search(r"data-download-id='([0-9a-f]+)'", html).group(1)
+        req = urllib.request.Request('https://kenney.nl/download-link/' + did, headers={'Referer': page, 'Accept': 'application/json'})
+        url = json.loads(op.open(req, timeout=60).read().decode())['url']
+        z = '/tmp/sfx/' + p + '.zip'
+        open(z, 'wb').write(op.open(url, timeout=180).read())
+        zipfile.ZipFile(z).extractall('/tmp/sfx/' + p)
+        print(p, 'OK')
+    except Exception as e:
+        print('Nu am putut lua', p, e)
 files = [f for f in glob.glob('/tmp/sfx/**/*', recursive=True) if f.lower().endswith(('.ogg', '.wav', '.mp3'))]
 print(len(files), 'fișiere audio')
 for f in sorted(files): print('  ', f.replace('/tmp/sfx/', ''))
