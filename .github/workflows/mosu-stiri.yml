@@ -1,0 +1,26 @@
+name: Moșu' — știri proaspete
+on:
+  schedule:
+    - cron: '7 4-20/2 * * *'   # la 2 ore, cam 06:00–22:00 ora României
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mosu-stiri
+  cancel-in-progress: true
+jobs:
+  stiri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node robot/mosu-stiri.mjs
+      - run: |
+          git config user.name "Robotul Moșu'"; git config user.email "robot@users.noreply.github.com"
+          git add mosu/zile/stiri.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Știri proaspete pentru Moșu'"
+          for k in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
