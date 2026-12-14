@@ -630,7 +630,7 @@ window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix=
     total+=await renderSegment(intro,lab,null,prefix+'-0.webm');caps.push({nr:0,titlu:'Intro',file:prefix+'-0.webm'});console.log('Lung: intro gata');
     let n=plan.length;for(let i=0;i<pool.length&&i<8;i++){if(i>=n&&total>=min)break;if(i>=n)n=i+1;
       try{const ch=await retry(()=>longChapter(pool[i],i+1,Math.max(n,i+1),mode),'capitol');ch.sources=ch.sources||[];
-        const dur=await renderSegment(ch,'CAPITOLUL '+(i+1),{label:(i+1)+'. '+String(ch.chapter_title||pool[i].titlu).toLocaleUpperCase('ro').slice(0,40)},prefix+'-'+(i+1)+'.webm');
+        const dur=await renderSegment(ch,'CAPITOLUL '+(i+1),{label:(i+1)+'. '+String(ch.chapter_title||pool[i].titlu).toLocaleUpperCase('ro').replace(/^(.{30}).+$/,(m,p1)=>p1.replace(/\s+\S*$/,'')+'…')},prefix+'-'+(i+1)+'.webm');
         total+=dur;caps.push({nr:i+1,titlu:ch.chapter_title||pool[i].titlu,stire:pool[i].titlu,file:prefix+'-'+(i+1)+'.webm',surse:(ch.sources||[]).filter(s2=>s2&&s2.name)});console.log('Lung: capitolul '+(i+1)+' gata ('+dur+' s, total '+total+' s)')}
       catch(e){console.log('Lung: sar capitolul '+(i+1)+': '+e.message)}}
     const tb=await drawThumb(meta.thumb,lab);if(tb)saveFile(tb,prefix+'-thumb.png');
