@@ -33,9 +33,10 @@ WANT = [
     ('poza2', [r'card-?place', r'card-?slide', r'cardPlace', r'cardSlide'], 1, ''),
     ('poza3', [r'card-?slide', r'card-?place', r'cardSlide', r'cardPlace'], 2, ''),
     ('lovitura', [r'impactSoft_heavy', r'impactPunch_heavy', r'impact'], 1, ',asetrate=44100*0.8,aresample=44100'),
-    ('deschidere', [r'impactSoft_heavy', r'impactPunch_heavy', r'impact'], 3, ',asetrate=44100*0.62,aresample=44100,aecho=0.8:0.6:180:0.35'),
+    ('deschidere', [r'impactSoft_heavy', r'impactPunch_heavy', r'impact'], 3, ',asetrate=44100*0.55,aresample=44100,bass=g=14:f=70,aecho=0.8:0.55:160:0.3'),
     ('clic', [r'interface.*select_00', r'interface.*click_00', r'click', r'switch'], 1, ''),
     ('hartie', [r'bookFlip', r'bookPlace', r'card-?fan', r'cardFan', r'paper'], 0, ''),
+    ('ting', [r'interface.*tick_00', r'interface.*glass_00', r'tick', r'glass'], 1, ',volume=1.2'),
 ]
 os.makedirs('mosu/sfx', exist_ok=True)
 for name, pats, n, extra in WANT:

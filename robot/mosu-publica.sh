@@ -19,13 +19,13 @@ ls -la out-mosu
 if [ "${PROBA:-nu}" = "da" ]; then echo "PROBĂ reușită (nu public nimic)"; exit 0; fi
 D=$(node -e "console.log(require('./out-mosu/info.json').data)")
 TAG="mosu-$D"; gh release view "$TAG" >/dev/null 2>&1 && TAG="mosu-$D-$(date +%H%M)"
-EXTRA=""; for x in zi.mp4 zi-thumb.png sapt.mp4 sapt-thumb.png; do [ -f "out-mosu/$x" ] && EXTRA="$EXTRA out-mosu/$x"; done
+EXTRA=""; for x in zi.mp4 zi-thumb.png zi-thumb-2.png zi-thumb-3.png sapt.mp4 sapt-thumb.png sapt-thumb-2.png sapt-thumb-3.png; do [ -f "out-mosu/$x" ] && EXTRA="$EXTRA out-mosu/$x"; done
 gh release create "$TAG" out-mosu/mosu-[0-9]*.mp4 $EXTRA --title "Moșu' Explică — $D" --latest=false \
   --notes "$(node -e "const i=require('./out-mosu/info.json'); console.log(i.clipuri.map(c=>c.nr+'. '+c.stire).join('\n')+(i.lung?'\n\nYouTube: '+(i.lung.titluri||[])[0]:''))")"
 [ -f out-mosu/mosu.jpg ] && [ ! -f mosu/mosu.jpg ] && cp out-mosu/mosu.jpg mosu/mosu.jpg
 REPO="$GITHUB_REPOSITORY" TAG="$TAG" node -e "
 const fs=require('fs'), i=require('./out-mosu/info.json'), u=f=>'https://github.com/'+process.env.REPO+'/releases/download/'+process.env.TAG+'/'+f;
-const lg=L=>L&&L.fisier&&fs.existsSync('out-mosu/'+L.fisier)?{mode:L.mode,titluri:L.titluri,descriere:L.descriere,taguri:L.taguri,durata:L.durata,capitole:(L.capitole||[]).map(c=>c.titlu),video:u(L.fisier),thumb:L.thumbFisier?u(L.thumbFisier):null}:null;
+const lg=L=>L&&L.fisier&&fs.existsSync('out-mosu/'+L.fisier)?{mode:L.mode,titluri:L.titluri,descriere:L.descriere,taguri:L.taguri,durata:L.durata,capitole:(L.capitole||[]).map(c=>c.titlu),video:u(L.fisier),thumb:L.thumbFisier?u(L.thumbFisier):null,thumbs:(L.thumbs||[]).map(u)}:null;
 const z={data:i.data, clipuri:i.clipuri.filter(c=>fs.existsSync('out-mosu/mosu-'+c.nr+'.mp4')).map(c=>({...c, video:u('mosu-'+c.nr+'.mp4')})), lung:lg(i.lung), saptamana:lg(i.saptamana)};
 const f='mosu/zile/index.json', idx=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):[];
 idx.unshift(z); fs.writeFileSync(f, JSON.stringify(idx.slice(0,60),null,1));"

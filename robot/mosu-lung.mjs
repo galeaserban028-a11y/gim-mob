@@ -16,7 +16,7 @@ for(const [key,pref] of [['lung','zi'],['saptamana','sapt']]){
   const surse=[...new Map(L.capitole.flatMap(c=>c.surse||[]).filter(s=>s&&s.name).map(s=>[s.name+(s.url||''),s])).values()].slice(0,12);
   L.durata=Math.round(t);
   L.descriere=(L.descriere||'')+'\n\nCapitole:\n'+marks.join('\n')+(surse.length?'\n\nSurse:\n'+surse.map(s=>'• '+s.name+(s.url&&/^https:\/\//.test(s.url)?' — '+s.url:'')).join('\n'):'')+'\n\nMoșu\' este un personaj creat cu AI. Videoul explică știri publicate de presa română.\n\n'+String(L.taguri||'').split(',').slice(0,5).map(x=>'#'+x.trim().replace(/\s+/g,'')).filter(x=>x.length>1).join(' ');
-  L.fisier=pref+'.mp4'; L.thumbFisier=fs.existsSync(O+'/'+pref+'-thumb.png')?pref+'-thumb.png':null;
+  L.fisier=pref+'.mp4'; L.thumbFisier=fs.existsSync(O+'/'+pref+'-thumb.png')?pref+'-thumb.png':null; L.thumbs=[pref+'-thumb.png',pref+'-thumb-2.png',pref+'-thumb-3.png'].filter(x=>fs.existsSync(O+'/'+x));
   console.log(key,':',parts.length,'părți,',mmss(t));
 }
 fs.writeFileSync(f,JSON.stringify(info,null,1));
