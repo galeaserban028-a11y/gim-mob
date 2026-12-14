@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Moșu'</title>
+<meta name="theme-color" content="#1f3b2d">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1ec;--card:#fff;--ink:#16201b;--mut:#5d655f;--line:#e1ded6;--green:#1f3b2d;--red:#fe2c55;--yel:#ffe600}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,sans-serif;margin:0;line-height:1.1}
+h1{font-size:clamp(30px,7vw,46px);font-weight:900;color:#fff}
+h2{font-size:19px;font-weight:800;display:flex;gap:10px;align-items:center}
+header{background:var(--green);color:#e9efe9;padding:26px max(5vw,16px) 22px}
+header p{margin:8px 0 0;max-width:60ch;color:#c9d6cc}
+.wrap{max-width:760px;margin:auto;padding:16px max(5vw,16px) 70px;display:grid;gap:18px}
+
+.col{display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px}
+.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-size:15px;flex:none}
+label{font-size:14px;font-weight:600;color:var(--mut);display:grid;gap:5px}
+input,select,textarea{font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #8fd3a8;outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:700 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:0;cursor:pointer;background:var(--ink);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.big{background:var(--red);font:800 17px Montserrat,sans-serif;min-height:54px;width:100%}
+button.ghost,.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.hint{font-size:14px;color:var(--mut);margin:0}
+.hint a{color:var(--ink);font-weight:700}
+.st{font-size:14px;margin:0;color:var(--ink)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.bar.ind i{width:35%;animation:sl 1.2s infinite linear}
+@keyframes sl{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.news{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px}
+.news b{font-size:16px;line-height:1.3}
+.news.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.news small{color:var(--mut)}
+.ln{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.ln .row{grid-template-columns:120px minmax(0,1fr)}
+@media(max-width:520px){.ln .row{grid-template-columns:1fr}}
+#face{width:84px;height:84px;border-radius:16px;object-fit:cover;background:#ddd}
+#cv{width:100%;max-width:300px;aspect-ratio:9/16;background:#000;border-radius:16px;display:block;margin:auto}
+.out{white-space:pre-wrap;font-size:14px;background:var(--bg);border-radius:10px;padding:10px;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Studio Moșu'</h1>
+  <p>Știrea zilei → scenariu cu cârlig → vocea lui Moșu' → video 9:16 gata de Facebook Reels.</p>
+</header>
+<main class="wrap">
+<div class="col">
+
+  <section class="card" id="setup">
+    <h2><span class="n">1</span>Setări (o singură dată)</h2>
+    <label>Cheia AI (Gemini) — o faci <a href="https://aistudio.google.com/apikey">aici</a><input id="key" type="password" autocomplete="off" placeholder="AIza…"></label>
+    <div class="acts"><img id="face" alt="Moșu'"><div style="display:grid;gap:8px;flex:1">
+      <button id="genFace" class="ghost">Generează-l pe Moșu' cu AI</button>
+      <label style="display:block"><span class="hint">sau încarcă o poză 9:16</span><input id="faceFile" type="file" accept="image/*"></label>
+    </div></div>
+    <div class="row">
+      <label>Vocea<select id="voice"><option>Charon</option><option>Algenib</option><option>Orus</option><option>Iapetus</option><option>Enceladus</option><option>Fenrir</option></select></label>
+      <label>Numele paginii<input id="brand" value="MOȘU' EXPLICĂ"></label>
+    </div>
+    <details><summary class="hint" style="cursor:pointer">Modele AI (avansat)</summary>
+      <div class="row" style="margin-top:8px">
+        <label>Text<input id="mText" value="gemini-2.5-flash"></label>
+        <label>Voce<input id="mTts" value="gemini-2.5-flash-preview-tts"></label>
+        <label>Imagine<input id="mImg" value="gemini-2.5-flash-image"></label>
+      </div>
+    </details>
+    <p class="st" id="sst"></p>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>Știrea</h2>
+    <button id="findNews" class="big">Găsește știrile politice de azi</button>
+    <div id="news" style="display:grid;gap:10px"></div>
+    <label>Sau scrie tu subiectul / lipește un link de știre<textarea id="topic" placeholder="ex. Guvernul vrea să înghețe salariile la stat în 2027"></textarea></label>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span>Scenariul</h2>
+    <button id="writeScript" class="big">Scrie scenariul lui Moșu'</button>
+    <div id="scriptBox" hidden style="display:grid;gap:10px">
+      <label>Cârligul (primele 3 secunde)<input id="hook"></label>
+      <div id="lines" style="display:grid;gap:10px"></div>
+      <label>Sursa pe ecran<input id="srcTag" placeholder="ex. Sursă: Agerpres, 14.12.2026"></label>
+      <p class="hint" id="words"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span>Videoul</h2>
+    <button id="makeAll" class="big">Fă vocea și videoul</button>
+    <div class="acts"><button id="voiceBtn" class="ghost">Doar vocea</button><button id="prevBtn" class="ghost">▶ Previzualizare</button><button id="stopBtn" class="ghost">Oprește</button></div>
+    <div class="bar" id="pb"><i></i></div>
+    <p class="st" id="st">Gata de pornire.</p>
+    <canvas id="cv" width="1080" height="1920"></canvas>
+    <p class="hint" id="pst" style="text-align:center">Previzualizare 9:16</p>
+    <div class="acts" id="dl"></div>
+    <p class="hint">Ține ecranul aprins cât randează (durează cât videoul). Pune „Etichetă AI” la postare.</p>
+  </section>
+
+  <section class="card" id="post" hidden>
+    <h2><span class="n">5</span>Textul pentru postare</h2>
+    <div id="postBox" style="display:grid;gap:10px"></div>
+  </section>
+
+</div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const API='https://generativelanguage.googleapis.com/v1beta/models/';
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const cv=$('#cv'),ctx=cv.getContext('2d'),W=1080,H=1920;
+let faceImg=null,news=[],picked=null,script=null,voice=null,run=0,actx=null,busy=false;
+const today=()=>{const d=new Date();return d.toLocaleDateString('ro-RO',{day:'numeric',month:'long',year:'numeric'})};
+const todayShort=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()};
+
+for(const[id,k]of[['key','ck_key'],['voice','mo_voice'],['brand','mo_brand'],['mText','mo_mText'],['mTts','mo_mTts'],['mImg','mo_mImg']]){const el=$('#'+id);el.value=LS.get(k,el.value);el.addEventListener('change',()=>{LS.set(k,el.value.trim());if(id==='voice')voice=null})}
+function status(m,p){$('#st').textContent=m;const b=$('#pb');b.classList.toggle('ind',p===null);b.firstElementChild.style.width=p==null?'':Math.round(p*100)+'%'}
+const key=()=>$('#key').value.trim();
+
+/* ---------- Gemini ---------- */
+async function gem(model,body){
+  if(!key())throw new Error('Pune cheia AI la pasul 1.');
+  let r;try{r=await fetch(API+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch(e){throw new Error('Nu pot contacta AI-ul. Verifică internetul.')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const m=d.error?.message||'';
+    if(r.status===429)throw new Error('Limita gratuită a AI-ului e atinsă. Mai încearcă peste un minut.');
+    if(r.status===403||/API key/i.test(m))throw new Error('Cheia AI nu e bună. Verifică pasul 1.');
+    if(r.status===404)throw new Error('Modelul „'+model+'” nu există. Schimbă-l la Modele AI.');
+    throw new Error(m||('Eroare AI '+r.status))}
+  return d}
+const textOf=d=>(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+function parseJSON(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('AI-ul a răspuns ciudat. Mai apasă o dată.');
+  try{return JSON.parse(t.slice(a,b+1))}catch(e){throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}
+const grounded=d=>(d.candidates?.[0]?.groundingMetadata?.groundingChunks||[]).map(c=>c.web).filter(Boolean);
+
+/* ---------- Moșu' image ---------- */
+const FACE_PROMPT="Portrait of a fictional elderly Romanian man, 72, warm intelligent eyes, short white beard, thin wire glasses, dark green wool vest over a white shirt, flat cap, sitting at a wooden kitchen table with a folded newspaper and a cup of tea, soft morning window light, cozy rural Transylvanian kitchen background slightly blurred, vertical 9:16 portrait, face in the upper third, cinematic, clearly illustrated 3D animated style (not photorealistic), consistent character design";
+function setFace(src,save){const im=new Image();im.onload=()=>{
+  const c=document.createElement('canvas'),s=Math.min(1,1080/im.width);c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const url=c.toDataURL('image/jpeg',.86);const im2=new Image();im2.onload=()=>{faceImg=im2;$('#face').src=url;draw(0,null)};im2.src=url;if(save)LS.set('mo_face',url)};im.src=src}
+{const f=LS.get('mo_face','');if(f)setFace(f,false)}
+$('#faceFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setFace(r.result,true);r.readAsDataURL(f)});
+$('#genFace').addEventListener('click',async()=>{const b=$('#genFace');b.disabled=true;$('#sst').textContent='Desenez… (până la un minut)';
+  try{const d=await gem($('#mImg').value.trim(),{contents:[{parts:[{text:FACE_PROMPT}]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:'9:16'}}});
+    const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&/^image\//.test(x.inlineData.mimeType||''));
+    if(!p)throw new Error('AI-ul n-a dat imagine. Poți încărca o poză făcută în altă aplicație.');
+    setFace('data:'+p.inlineData.mimeType+';base64,'+p.inlineData.data,true);$('#sst').textContent='Moșu\' e gata ✓ (folosești mereu aceeași imagine)'}
+  catch(e){$('#sst').textContent=e.message+' Poți încărca și o poză făcută în altă aplicație.'}finally{b.disabled=false}});
+
+/* ---------- Step 2: news ---------- */
+$('#findNews').addEventListener('click',async()=>{const b=$('#findNews');b.disabled=true;$('#news').innerHTML='<p class="hint">Caut știrile de azi… (20–40 s)</p>';
+  try{const d=await gem($('#mText').value.trim(),{tools:[{google_search:{}}],contents:[{role:'user',parts:[{text:
+`Ești redactor de știri politice din România. Azi e ${today()}. Caută cu Google Search știrile politice românești din ultimele 24 de ore.
+Alege cele mai importante 5 pentru publicul larg (cele care îi ating pe oameni: bani, taxe, salarii, pensii, facturi, Guvern, Parlament).
+Pentru fiecare: titlu scurt, ce s-a întâmplat (2 propoziții), faptele confirmate cu cifre exacte, ce e încă neclar, pozițiile părților (ambele tabere dacă există), sursele (numele publicației + URL-ul articolului).
+Nu inventa nimic. Fără opinii. Răspunde DOAR cu JSON:
+{"stiri":[{"titlu":"","ce":"","fapte":[""],"neclar":"","pozitii":"","surse":[{"nume":"","url":""}]}]}`}]}]});
+    const j=parseJSON(textOf(d));const g=grounded(d);
+    news=(j.stiri||[]).filter(x=>x&&x.titlu).slice(0,6);
+    news.forEach(x=>{x.surse=(Array.isArray(x.surse)?x.surse:[]).filter(s=>s&&s.nume);if(!x.surse.length&&g.length)x.surse=g.slice(0,2).map(w=>({nume:w.title,url:w.uri}))});
+    if(!news.length)throw new Error('N-am găsit știri. Mai încearcă.');
+    renderNews()}
+  catch(e){$('#news').innerHTML='<p class="hint">'+esc(e.message)+'</p>'}finally{b.disabled=false}});
+function renderNews(){$('#news').innerHTML=news.map((x,i)=>`<div class="news${picked===x?' on':''}"><b>${esc(x.titlu)}</b><span class="hint">${esc(x.ce)}</span>
+  <small>${esc(x.surse.map(s=>s.nume).join(' · '))}</small><div><button class="ghost" data-pick="${i}">Alege</button></div></div>`).join('')}
+$('#news').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;picked=news[+b.dataset.pick];$('#topic').value='';renderNews();$('#writeScript').scrollIntoView({behavior:'smooth',block:'center'})});
+$('#topic').addEventListener('input',()=>{if($('#topic').value.trim()){picked=null;renderNews()}});
+
+/* ---------- Step 3: script ---------- */
+const STYLE=`Formatul „Moșu' Explică”: un prezentator AI fictiv, bunic român înțelept, fost profesor de matematică, explică știrea pe înțeles, calm, cu umor sec, fără să ia partea nimănui.
+Reguli:
+- Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
+- Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă „Eu v-am zis. Voi ce ziceți?”.
+- Total 110–140 de cuvinte (45–55 de secunde). Fraze scurte. Limba română cu diacritice. Cifrele scrise cum se pronunță natural.
+- Nu inventa. Folosește doar fapte din surse. Nu pune vorbe în gura politicienilor; un citat real apare doar ca card „quote”, cu sursa.
+- Fără insulte, fără îndemn la vot, fără „dă share”.
+Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small) sau "none".`;
+$('#writeScript').addEventListener('click',async()=>{
+  const topic=$('#topic').value.trim();
+  if(!picked&&!topic){status('Alege o știre sau scrie un subiect la pasul 2.');$('#topic').focus();return}
+  const b=$('#writeScript');b.disabled=true;status('Moșu\' își scrie scenariul… (20–40 s)',null);
+  try{const material=picked?JSON.stringify(picked):'Subiectul dat de utilizator: '+topic;
+    const d=await gem($('#mText').value.trim(),{tools:[{google_search:{}}],contents:[{role:'user',parts:[{text:
+`${STYLE}
+Azi e ${today()}. Verifică faptele cu Google Search înainte să scrii.
+Materialul:
+${material}
+Răspunde DOAR cu JSON:
+{"hook":"","lines":[{"text":"","card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
+"lines" = 6–9 replici, fiecare 1–2 propoziții, fără cârlig (cârligul e separat).`}]}]});
+    const j=parseJSON(textOf(d));
+    if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Scenariul a ieșit incomplet. Mai apasă o dată.');
+    const g=grounded(d);if((!j.sources||!j.sources.length)&&g.length)j.sources=g.slice(0,3).map(w=>({name:w.title,url:w.uri}));
+    script=j;voice=null;LS.set('mo_script',JSON.stringify(j));showScript();status('Scenariul e gata. Îl poți modifica, apoi apasă „Fă vocea și videoul”.',1)}
+  catch(e){status('Eroare: '+e.message,0)}finally{b.disabled=false}});
+const CARD_T=[['none','Fără card'],['keyword','Cuvinte mari'],['number','Cifră mare'],['list','Listă'],['quote','Citat']];
+function showScript(){if(!script)return;$('#scriptBox').hidden=false;$('#hook').value=script.hook||'';$('#srcTag').value=script.source_tag||'';
+  $('#lines').innerHTML=script.lines.map((l,i)=>{const c=l.card||{};return `<div class="ln"><label>Replica ${i+1}<textarea data-i="${i}" data-f="text">${esc(l.text)}</textarea></label>
+  <div class="row"><label>Card<select data-i="${i}" data-f="type">${CARD_T.map(([v,t])=>`<option value="${v}"${(c.type||'none')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+  <label>Text mare<input data-i="${i}" data-f="big" value="${esc(c.big||'')}"></label></div>
+  <label>Text mic<input data-i="${i}" data-f="small" value="${esc(c.small||'')}"></label></div>`}).join('');
+  countWords();showPost()}
+function countWords(){if(!script)return;const n=fullText().split(/\s+/).filter(Boolean).length;$('#words').textContent=`${n} cuvinte · cam ${Math.round(n/2.5)} secunde`}
+$('#lines').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i,f=t.dataset.f;if(!script||!script.lines[i])return;const l=script.lines[i];
+  if(f==='text'){l.text=t.value;voice=null}else{l.card=l.card||{};l.card[f]=t.value}LS.set('mo_script',JSON.stringify(script));countWords()});
+$('#hook').addEventListener('input',()=>{if(script){script.hook=$('#hook').value;voice=null;LS.set('mo_script',JSON.stringify(script));countWords()}});
+$('#srcTag').addEventListener('input',()=>{if(script){script.source_tag=$('#srcTag').value;LS.set('mo_script',JSON.stringify(script))}});
+try{const s=JSON.parse(LS.get('mo_script','null'));if(s&&s.lines){script=s;showScript()}}catch(e){}
+const fullText=()=>[script.hook,...script.lines.map(l=>l.text)].map(s=>String(s||'').trim()).filter(Boolean).join(' ');
+
+function showPost(){if(!script)return;$('#post').hidden=false;
+  const src=(script.sources||[]).filter(s=>s&&s.name).map(s=>s.name+(s.url&&/^https:\/\//.test(s.url)?' ('+s.url+')':'')).join('\n');
+  const items=[['Titluri',(script.titles||[]).join('\n')],['Descriere',(script.description||'')+'\n\n'+(script.hashtags||'')+'\n\nPersonaj creat cu AI.'],['Comentariu fixat',script.pinned||''],['Întrebare pentru comunitate',script.question||''],['Text copertă',script.cover||''],['Surse',src]];
+  $('#postBox').innerHTML=items.filter(x=>x[1].trim()).map(([t,v],i)=>`<div><b>${esc(t)}</b><p class="out" id="po${i}">${esc(v)}</p><button class="ghost" data-copy="po${i}">Copiază</button></div>`).join('')+
+    '<button class="ghost" id="coverBtn">Fă coperta (imagine)</button><div class="acts" id="coverOut"></div>'}
+$('#postBox').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(b){try{await navigator.clipboard.writeText($('#'+b.dataset.copy).textContent);b.textContent='Copiat ✓'}catch(er){b.textContent='Selectează textul'}return}
+  if(e.target.id==='coverBtn'){drawCover();cv.toBlob(bl=>{const u=URL.createObjectURL(bl);$('#coverOut').innerHTML=`<a class="btn" href="${u}" download="coperta-mosu.jpg">⬇ Coperta</a>`},'image/jpeg',.92)}});
+
+/* ---------- Voice (Gemini TTS) ---------- */
+function pcmToBuffer(b64,rate){const bin=atob(b64),n=bin.length>>1,ac=getCtx(),buf=ac.createBuffer(1,n,rate),ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}return buf}
+function getCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A()}return actx}
+async function makeVoice(){
+  if(!script)throw new Error('Întâi scrie scenariul la pasul 3.');
+  status('Moșu\' citește scenariul… (15–40 s)',null);
+  const d=await gem($('#mTts').value.trim(),{contents:[{parts:[{text:'Citește în limba română, cu vocea unui bunic calm, înțelept și ușor amuzat, ritm natural de povestitor, cu pauze scurte între propoziții:\n'+fullText()}]}],
+    generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$('#voice').value}}}}});
+  const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);
+  if(!p)throw new Error('AI-ul n-a dat vocea. Mai apasă o dată.');
+  const m=String(p.inlineData.mimeType||'').match(/rate=(\d+)/);let buf;
+  if(/wav|mpeg|mp3|ogg/.test(p.inlineData.mimeType||'')){const raw=Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0));buf=await getCtx().decodeAudioData(raw.buffer)}
+  else buf=pcmToBuffer(p.inlineData.data,m?+m[1]:24000);
+  voice={buf,tl:align(buf)};return voice}
+
+/* ---------- Align words to audio (pauses + proportional) ---------- */
+function align(buf){
+  const ch=buf.getChannelData(0),sr=buf.sampleRate,fr=Math.round(sr*0.02),nf=Math.floor(ch.length/fr),rms=new Float32Array(nf);
+  for(let i=0;i<nf;i++){let s=0;for(let j=i*fr;j<(i+1)*fr;j++)s+=ch[j]*ch[j];rms[i]=Math.sqrt(s/fr)}
+  const sorted=[...rms].sort((a,b)=>a-b),thr=Math.max(0.004,sorted[Math.floor(nf*0.9)]*0.08);
+  let first=0,last=nf-1;while(first<nf&&rms[first]<thr)first++;while(last>0&&rms[last]<thr)last--;
+  const t0=first*0.02,t1=Math.max(t0+0.5,(last+1)*0.02),pauses=[];
+  for(let i=first,st=-1;i<=last;i++){if(rms[i]<thr){if(st<0)st=i}else if(st>=0){if(i-st>=8)pauses.push({a:st*0.02,b:i*0.02,c:(st+i)*0.01,used:false});st=-1}}
+  // sentences in order: hook, then each line split by . ! ?
+  const units=[];const push=(txt,line)=>{(String(txt||'').match(/[^.!?…]+[.!?…]*/g)||[]).map(s=>s.trim()).filter(Boolean).forEach(s=>units.push({txt:s,line}))};
+  push(script.hook,-1);script.lines.forEach((l,i)=>push(l.text,i));
+  const len=u=>u.txt.length+6,tot=units.reduce((a,u)=>a+len(u),0);let acc=0;const bounds=[t0];
+  for(let k=0;k<units.length-1;k++){acc+=len(units[k]);const exp=t0+(t1-t0)*acc/tot,prev=bounds[bounds.length-1];
+    let best=null,bd=1.6;for(const p of pauses){if(p.used||p.c<=prev+0.3)continue;const dd=Math.abs(p.c-exp);if(dd<bd){bd=dd;best=p}}
+    if(best){best.used=true;bounds.push(best.c)}else bounds.push(Math.max(prev+0.3,exp))}
+  bounds.push(t1);
+  const words=[],sents=[];
+  units.forEach((u,k)=>{let a=bounds[k],b=bounds[k+1];
+    const pin=pauses.find(p=>p.used&&Math.abs(p.c-a)<0.01);if(pin)a=pin.b;
+    const pout=pauses.find(p=>p.used&&Math.abs(p.c-b)<0.01);if(pout)b=pout.a;if(b<=a+0.2)b=a+0.2;
+    const ws=u.txt.split(/\s+/).filter(Boolean),wt=ws.map(w=>w.length+1.5),wsum=wt.reduce((x,y)=>x+y,0);let c=0;
+    const list=ws.map((w,i)=>{const s=a+(b-a)*c/wsum;c+=wt[i];return{w,s,e:a+(b-a)*c/wsum}});
+    words.push(...list);sents.push({s:a,e:b,line:u.line,words:list})});
+  // caption chunks (max 4 words / 24 chars), inside each sentence
+  const chunks=[];sents.forEach(se=>{let cur=[];const flush=()=>{if(cur.length)chunks.push({s:cur[0].s,e:cur[cur.length-1].e,words:cur});cur=[]};
+    se.words.forEach(w=>{const l=cur.reduce((a,x)=>a+x.w.length+1,0);if(cur.length>=4||(cur.length&&l+w.w.length>24))flush();cur.push(w)});flush()});
+  for(let i=0;i<chunks.length-1;i++)if(chunks[i+1].s-chunks[i].e<0.35)chunks[i].e=chunks[i+1].s;
+  const lineStart=script.lines.map((l,i)=>{const s=sents.find(x=>x.line===i);return s?s.s:null});
+  const env=[];const step=Math.round(sr/30);let mx=1e-6;for(let i=0;i*step<ch.length;i++){let s=0;const e=Math.min(ch.length,(i+1)*step);for(let j=i*step;j<e;j++)s+=ch[j]*ch[j];const v=Math.sqrt(s/Math.max(1,e-i*step));env.push(v);if(v>mx)mx=v}
+  return{chunks,lineStart,env:env.map(v=>v/mx),dur:buf.duration+0.5,hookEnd:sents.length?sents[0].e:3}}
+
+/* ---------- Drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+const F=(w,s)=>`${w} ${s}px Montserrat,"Arial Black",Arial,sans-serif`;
+function wrap(words,max){const lines=[[]];let w=0;const sp=ctx.measureText(' ').width;
+  for(const x of words){const m=ctx.measureText(x.w).width;if(w&&w+sp+m>max){lines.push([]);w=0}const L=lines[lines.length-1];x.m=m;w+=(L.length?sp:0)+m;L.push(x)}return{lines,sp}}
+function fit(text,size,max,maxLines,weight,min=34){const words=String(text).trim().split(/\s+/).filter(Boolean).map(w=>({w}));let fs=size;
+  for(;fs>min;fs-=4){ctx.font=F(weight,fs);const r=wrap(words.map(x=>({w:x.w})),max);if(r.lines.length<=maxLines&&r.lines.every(L=>L.reduce((a,x)=>a+x.m,0)+r.sp*(L.length-1)<=max+1))return{...r,fs}}
+  ctx.font=F(weight,fs);return{...wrap(words,max),fs}}
+function textBlock(text,cx,cy,size,max,maxLines,weight,color,stroke){const{lines,sp,fs}=fit(text,size,max,maxLines,weight);const lh=fs*1.15,y0=cy-(lines.length-1)*lh/2;
+  ctx.textBaseline='middle';ctx.textAlign='left';
+  lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+sp*(L.length-1);let x=cx-tw/2;for(const q of L){if(stroke){ctx.lineJoin='round';ctx.lineWidth=stroke;ctx.strokeStyle='#000';ctx.strokeText(q.w,x,y0+j*lh)}ctx.fillStyle=color;ctx.fillText(q.w,x,y0+j*lh);x+=q.m+sp}});
+  return lines.length*lh}
+function bgFace(t,dur,amp){
+  if(faceImg){const z=1.04+0.07*Math.min(1,t/Math.max(1,dur))+0.012*amp,s=Math.max(W/faceImg.width,H/faceImg.height)*z,dw=faceImg.width*s,dh=faceImg.height*s;
+    ctx.drawImage(faceImg,(W-dw)/2,(H-dh)*0.3,dw,dh)}
+  else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2d5a43');g.addColorStop(1,'#10221a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(W/2,640,230,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(W/2,1180,380,300,0,Math.PI,0);ctx.fill()}
+  let g=ctx.createLinearGradient(0,H*0.5,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.78)');ctx.fillStyle=g;ctx.fillRect(0,H*0.5,W,H*0.5);
+  g=ctx.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,260)}
+function drawCard(card,p){if(!card||!card.type||card.type==='none'||!(String(card.big||'').trim()))return;
+  const a=Math.min(1,p),y=H*0.555+(1-a)*60;ctx.save();ctx.globalAlpha=a;const big=String(card.big).trim(),small=String(card.small||'').trim();
+  if(card.type==='keyword'){ctx.font=F(900,86);rr(70,y-150,W-140,300,30);ctx.fillStyle='rgba(16,24,20,.9)';ctx.fill();
+    textBlock(big.toLocaleUpperCase('ro'),W/2,small?y-28:y,86,W-220,2,900,'#fff');if(small)textBlock(small,W/2,y+92,42,W-220,1,800,'#ffe600')}
+  else if(card.type==='number'){rr(90,y-170,W-180,340,30);ctx.fillStyle='#fff';ctx.fill();
+    textBlock(big,W/2,small?y-50:y,150,W-260,1,900,'#fe2c55');if(small)textBlock(small,W/2,y+90,44,W-260,2,800,'#111')}
+  else if(card.type==='list'){const items=big.split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,3);const h=90+items.length*104;rr(90,y-h/2,W-180,h,30);ctx.fillStyle='#fff';ctx.fill();
+    items.forEach((it,i)=>{const yy=y-h/2+45+52+i*104;ctx.fillStyle='#fe2c55';ctx.font=F(900,56);ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText('✓',140,yy);
+      ctx.save();ctx.translate(0,0);const{lines,sp}=fit(it,52,W-360,1,800);ctx.fillStyle='#111';let x=210;for(const q of lines[0]||[]){ctx.fillText(q.w,x,yy);x+=q.m+sp}ctx.restore()})}
+  else if(card.type==='quote'){rr(90,y-190,W-180,380,30);ctx.fillStyle='#fff';ctx.fill();ctx.fillStyle='#fe2c55';ctx.font=F(900,120);ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('„',120,y-205);
+    textBlock(big,W/2,y-20,54,W-300,4,700,'#111');if(small)textBlock(small,W/2,y+150,34,W-300,1,600,'#666')}
+  ctx.restore()}
+function captions(tl,t){const c=tl.chunks.find(x=>t>=x.s&&t<x.e);if(!c)return;
+  const ws=c.words.map(w=>({w:w.w.toLocaleUpperCase('ro'),s:w.s}));let act=0;ws.forEach((w,i)=>{if(t>=w.s)act=i});
+  ctx.font=F(900,84);const{lines,sp}=wrap(ws,960);const lh=100,y0=H*0.80-(lines.length-1)*lh/2;let k=0;ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=15;ctx.strokeStyle='#000';
+  lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+sp*(L.length-1);let x=(W-tw)/2;for(const q of L){ctx.strokeText(q.w,x,y0+j*lh);ctx.fillStyle=k===act?'#ffe600':'#fff';ctx.fillText(q.w,x,y0+j*lh);x+=q.m+sp;k++}})}
+function chrome(t,dur){ctx.textBaseline='middle';ctx.textAlign='left';ctx.font=F(800,34);ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=8;ctx.fillText(String($('#brand').value||'').toLocaleUpperCase('ro'),60,90);ctx.shadowBlur=0;
+  ctx.font=F(700,26);const lab='PERSONAJ AI',lw=ctx.measureText(lab).width+36;rr(W-60-lw,66,lw,48,24);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();ctx.fillStyle='#fff';ctx.fillText(lab,W-60-lw+18,91);
+  const src=script&&script.source_tag?String(script.source_tag):'';if(src){ctx.font=F(600,30);ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillText(src.slice(0,60),60,H-62)}
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(0,H-14,W,14);ctx.fillStyle='#fe2c55';ctx.fillRect(0,H-14,W*Math.min(1,Math.max(0,t/dur)),14)}
+function hookBox(text,t,hookEnd){if(!text||t>Math.max(3.2,hookEnd+0.3))return;const a=Math.min(1,t/0.2);ctx.save();ctx.globalAlpha=a;
+  const{lines,sp,fs}=fit(text,66,840,3,900);const lh=fs*1.18,bh=lines.length*lh+50,y=180;rr(90,y,W-180,bh,28);ctx.fillStyle='#fff';ctx.fill();ctx.fillStyle='#111';ctx.textBaseline='middle';ctx.textAlign='left';
+  lines.forEach((L,j)=>{const tw=L.reduce((a2,x)=>a2+x.m,0)+sp*(L.length-1);let x=(W-tw)/2;for(const q of L){ctx.fillText(q.w,x,y+25+lh*j+lh/2);x+=q.m+sp}});ctx.restore()}
+function draw(t,v){ctx.clearRect(0,0,W,H);const tl=v&&v.tl,dur=tl?tl.dur:50,amp=tl?(tl.env[Math.floor(t*30)]||0):0;bgFace(t,dur,amp);
+  if(script&&tl){let li=-1;tl.lineStart.forEach((s,i)=>{if(s!=null&&t>=s)li=i});if(li>=0){const next=tl.lineStart.slice(li+1).find(x=>x!=null)??dur;const s=tl.lineStart[li];
+      const out=Math.min(1,Math.max(0,(next-t)/0.15));drawCard(script.lines[li].card,Math.min((t-s)/0.25,out))}
+    hookBox(script.hook,t,tl.hookEnd);captions(tl,t)}
+  else if(script){hookBox(script.hook,0.5,3)}
+  chrome(t,dur)}
+function drawCover(){ctx.clearRect(0,0,W,H);bgFace(0,1,0);if(script&&script.cover){ctx.save();const txt=String(script.cover).toLocaleUpperCase('ro');
+  textBlock(txt,W/2,H*0.74,150,W-140,3,900,'#ffe600',22);ctx.restore()}chrome(0,1)}
+draw(0,null);
+
+/* ---------- Play / record ---------- */
+function pickMime(){if(!window.MediaRecorder)return'';for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(MediaRecorder.isTypeSupported(m))return m;return''}
+let fontsOk=false;async function fonts(){if(fontsOk)return;try{await Promise.race([Promise.all(['900 84px Montserrat','800 34px Montserrat','700 54px Montserrat'].map(f=>document.fonts.load(f,'AĂÂÎȘȚaăâîșț'))),sleep(5000)])}catch(e){}fontsOk=true}
+async function play(rec){
+  if(!voice)throw new Error('Întâi fă vocea.');
+  const my=++run,ac=getCtx();try{await ac.resume()}catch(e){}await fonts();
+  const src=ac.createBufferSource();src.buffer=voice.buf;const dest=ac.createMediaStreamDestination();src.connect(dest);src.connect(ac.destination);
+  let mr=null,chunks=[],mime='';
+  if(rec){if(!window.MediaRecorder||!cv.captureStream)throw new Error('Browserul nu poate înregistra video. Folosește Safari sau Chrome actualizat.');
+    mime=pickMime();const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(tr=>st.addTrack(tr));
+    mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:160e3}:{videoBitsPerSecond:8e6});mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};draw(0,voice);mr.start(500)}
+  const t0=ac.currentTime+0.15;src.start(t0);const dur=voice.tl.dur;
+  return new Promise(ok=>{const fin=done=>{try{src.stop()}catch(e){}if(mr){mr.onstop=()=>ok(done&&chunks.length?new Blob(chunks,{type:(mr.mimeType||mime||'video/webm').split(';')[0]}):null);if(mr.state!=='inactive')mr.stop();else mr.onstop()}else ok(null)};
+    const tick=()=>{if(my!==run)return fin(false);const t=Math.max(0,ac.currentTime-t0);draw(t,voice);$('#pst').textContent=(rec?'Randez… ':'Previzualizare ')+Math.round(t)+' / '+Math.round(dur)+' s';
+      if(rec)status('Randez videoul… '+Math.round(t)+' / '+Math.round(dur)+' s',t/dur);
+      if(t>=dur)return fin(true);requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+$('#stopBtn').addEventListener('click',()=>{run++;$('#pst').textContent='Oprit.'});
+$('#voiceBtn').addEventListener('click',async()=>{if(busy)return;busy=true;getCtx();try{await makeVoice();status('Vocea e gata ✓ ('+Math.round(voice.buf.duration)+' s). Apasă Previzualizare.',1)}catch(e){status('Eroare: '+e.message,0)}finally{busy=false}});
+$('#prevBtn').addEventListener('click',async()=>{getCtx();try{if(!voice){if(busy)return;busy=true;await makeVoice();busy=false}await play(false)}catch(e){busy=false;status('Eroare: '+e.message,0)}});
+$('#makeAll').addEventListener('click',async()=>{if(busy)return;busy=true;getCtx();const b=$('#makeAll');b.disabled=true;$('#dl').innerHTML='';
+  try{if(!voice)await makeVoice();const blob=await play(true);if(!blob){status('Oprit. Apasă din nou.',0);return}
+    const ext=blob.type.includes('mp4')?'mp4':'webm',url=URL.createObjectURL(blob),name='mosu-'+todayShort().replace(/\./g,'-')+'.'+ext;
+    $('#dl').innerHTML=`<a class="btn" href="${url}" download="${name}">⬇ Descarcă videoul</a>`+(navigator.canShare?'<button class="ghost" id="shareBtn">Trimite în Facebook</button>':'');
+    const sb=$('#shareBtn');if(sb)sb.onclick=async()=>{const f=new File([blob],name,{type:blob.type});try{if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:script.description||''});else sb.textContent='Folosește Descarcă'}catch(er){}};
+    status('Videoul e gata ✓ Descarcă-l și postează-l cu eticheta AI.',1);$('#post').scrollIntoView({behavior:'smooth'})}
+  catch(e){status('Eroare: '+e.message,0)}finally{busy=false;b.disabled=false}});
+}
+</script>
+</body>
+</html>
