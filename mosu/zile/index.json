@@ -4,6 +4,69 @@
   "clipuri": [
    {
     "nr": 1,
+    "stire": "Guvernul a aprobat fonduri de urgență pentru justiție, spitale și transport feroviar",
+    "scor": 88,
+    "hook": "Banii de salarii pentru spitale și trenuri au fost aprobați în urgență.",
+    "cover": "Bani de urgență pentru spitale",
+    "titluri": [
+     "Ședință de urgență la Guvern pentru buget",
+     "Bani aprobați pentru spitale și justiție",
+     "Discuții pentru bugetul din 2027"
+    ],
+    "descriere": "Guvernul a aprobat fonduri de urgență pentru justiție, spitale și transport feroviar și a început discuțiile pentru bugetul pe 2027. Sursa: Digi24, 14 decembrie 2026.",
+    "hashtags": "#romania #guvern #buget2027 #stiri #actualitate",
+    "comentariu": "Voi credeți că aceste fonduri de urgență vor acoperi toate nevoile din spitale și transporturi? Hai să discutăm civilizat.",
+    "intrebare": "Oare vor ajunge acești bani de salarii pentru toate spitalele și trenurile?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ru/stiri/actualitate/politica/sedinta-de-urgenta-la-guvern-pentru-bugetul-pe-2027-executivul-urmeaza-sa-stabileasca-plafoanele-bugetare-4079145"
+     }
+    ],
+    "durata": 55,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14-2055/mosu-1.mp4"
+   },
+   {
+    "nr": 2,
+    "stire": "Ruptură în PNL: 11 parlamentari au fost excluși din grupul de la Cameră",
+    "scor": 86,
+    "hook": "Unsprezece deputați PNL, dați afară din partid. Riscă buzunarele tale?",
+    "cover": "Excludere unsprezece deputați PNL",
+    "titluri": [
+     "Ruptură uriașă în PNL: 11 parlamentari excluși",
+     "Tensiuni maxime în politica românească",
+     "Liderii PNL, dați afară din grup"
+    ],
+    "descriere": "Conducerea PNL a exclus 11 deputați din grupul parlamentar, stârnind acuzații dure de la colegii sancționați și de la Hubert Thuma. Detalii despre criză și efectele ei.",
+    "hashtags": "#romania #stiri #pnl #politica #parlament",
+    "comentariu": "Voi credeți că aceste excluderi vor întări sau vor slăbi partidul?",
+    "intrebare": "Unsprezece deputați PNL, dați afară din partid. Riscă buzunarele tale?",
+    "sursa": "Sursă: Digi24, 14.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/hubert-thuma-il-compara-pe-ilie-bolojan-cu-liviu-dragnea-dupa-excluderea-alesilor-din-grupurile-pnl-sa-nu-i-mai-stea-nimeni-in-cale-4079243"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/prima-reactie-a-alesilor-liberali-dati-afara-din-grupurile-de-la-camera-si-senat-bolojan-vrea-un-pnl-cat-mai-mic-4079207"
+     },
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/politica/pnl-a-exclus-din-grupul-parlamentar-de-la-camera-deputatilor-11-deputati-printre-care-alina-gorghiu-lucian-bode-si-ionut-stroe-4078939"
+     }
+    ],
+    "durata": 55,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-14-2055/mosu-2.mp4"
+   }
+  ]
+ },
+ {
+  "data": "2026-12-14",
+  "clipuri": [
+   {
+    "nr": 1,
     "stire": "Măsurile pregătite în ordonanța „Trenuleț” pentru 2027",
     "scor": 98,
     "hook": "De la unu ianuarie, salariile de la stat s-ar putea să rămână la fel.",
