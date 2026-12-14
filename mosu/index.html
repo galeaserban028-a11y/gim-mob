@@ -237,7 +237,10 @@ Răspunde DOAR cu JSON:
 {"hook":"","lines":[{"text":"","imagine":"","card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
 "lines" = 7–10 replici scurte, fiecare 1 propoziție (maxim 2), fără cârlig (cârligul e separat).`}]}]});
   let d;try{d=await gemList('text',body({tools:[{google_search:{}}]}))}catch(e){if(hasTexts||!/Limita/.test(e.message))throw e;d=await gemList('text',body({}))}
-  const j=parseJSON(textOf(d));
+  let j=parseJSON(textOf(d));
+  const nw=x=>[x.hook,...(x.lines||[]).map(l=>l.text)].join(' ').split(/\s+/).filter(Boolean).length;
+  if(nw(j)>130){const d2=await gemList('text',{contents:[{role:'user',parts:[{text:'Scenariul de mai jos are '+nw(j)+' de cuvinte. Scurtează-l la maximum 115 cuvinte (cârlig + replici), păstrând cârligul, bucla deschisă, cele mai tari fapte, cardurile, imaginile și întrebarea finală. Nu adăuga fapte noi. Răspunde DOAR cu același JSON:\n'+JSON.stringify(j)}]}]});
+    try{const j2=parseJSON(textOf(d2));if(j2.hook&&Array.isArray(j2.lines)&&j2.lines.length&&nw(j2)<nw(j))j=j2}catch(e){}}
   if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Scenariul a ieșit incomplet. Mai apasă o dată.');
   const g=grounded(d);if((!j.sources||!j.sources.length)&&g.length)j.sources=g.slice(0,3).map(w=>({name:w.title,url:w.uri}));
   script=j;voice=null;LS.set('mo_script',JSON.stringify(j));showScript();await loadImages();return j}
@@ -274,7 +277,7 @@ $('#postBox').addEventListener('click',async e=>{const b=e.target.closest('[data
 /* ---------- Imagini (Wikimedia Commons, licență liberă, fără oameni) ---------- */
 let imgs=[];
 const strip=h=>String(h||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
-async function commons(term){
+async function commons(term){if(!/rom[aâ]n|bucure|cluj|ia[sș]i|timi|constan|bra[sș]ov|sibiu|lei\b/i.test(term))term+=' România';
   const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|extmetadata|mime|size&iiurlwidth=1080&gsrsearch='+encodeURIComponent(term+' filetype:bitmap');
   const r=await fetch(u);if(!r.ok)return null;const j=await r.json();const pages=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
   for(const p of pages){const ii=p.imageinfo?.[0];if(!ii||!/jpeg|png/.test(ii.mime||'')||(ii.width||0)<700)continue;
