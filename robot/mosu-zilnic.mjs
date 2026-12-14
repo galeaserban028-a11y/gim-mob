@@ -1,0 +1,27 @@
+// Robotul „Moșu' Explică”: deschide Studio Moșu' într-un Chrome fără ecran, alege cele mai tari știri și face clipurile în out-mosu/
+import { chromium } from 'playwright-core';
+import fs from 'fs'; import path from 'path'; import { spawn } from 'child_process';
+const ROOT=process.cwd(), OUT=path.join(ROOT,'out-mosu'); fs.mkdirSync(OUT,{recursive:true});
+const KEY=(process.env.GEMINI_KEY||'').trim();
+if(!KEY){ console.log('⚠️ Lipsește secretul GEMINI_KEY. Azi nu fac clipuri.'); fs.writeFileSync(path.join(OUT,'FARA_CHEIE'),'1'); process.exit(0); }
+const N=Math.max(1,Math.min(5,parseInt(process.env.CLIPURI||'3',10)||3));
+const folFile='mosu/zile/folosite.json'; fs.mkdirSync('mosu/zile',{recursive:true});
+const folosite=fs.existsSync(folFile)?JSON.parse(fs.readFileSync(folFile,'utf8')||'[]'):[];
+const srv=spawn('python3',['-m','http.server','8090'],{cwd:path.join(ROOT,'mosu'),stdio:'ignore'});
+await new Promise(r=>setTimeout(r,1500));
+const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']});
+const ctx=await b.newContext({acceptDownloads:true}); const p=await ctx.newPage();
+p.on('pageerror',e=>console.log('EROARE PAGINĂ:',String(e)));
+p.on('console',m=>console.log('pagina:',m.text().slice(0,300)));
+const asteptate=[]; p.on('download',d=>asteptate.push(d.saveAs(path.join(OUT,d.suggestedFilename())).then(()=>console.log('salvat',d.suggestedFilename()))));
+await p.goto('http://localhost:8090/index.html'); await p.waitForTimeout(2500);
+const t0=Date.now(); let clipuri;
+try{ clipuri=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:N,avoid:folosite}); }
+catch(e){ console.error('Clipurile n-au ieșit:',e.message); await b.close(); srv.kill(); process.exit(1); }
+await p.waitForTimeout(3000); await Promise.all(asteptate);
+const data=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Bucharest'});
+fs.writeFileSync(path.join(OUT,'info.json'),JSON.stringify({data,clipuri},null,1));
+for(const c of clipuri) folosite.push(c.stire);
+fs.writeFileSync(folFile,JSON.stringify(folosite.slice(-200),null,1));
+console.log('Gata în',Math.round((Date.now()-t0)/60000),'min:',clipuri.map(c=>c.stire).join(' / '));
+await b.close(); srv.kill();

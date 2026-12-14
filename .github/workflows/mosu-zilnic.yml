@@ -1,0 +1,40 @@
+name: Moșu' Explică (clipurile zilei)
+on:
+  schedule:
+    - cron: '40 14 * * *'   # 16:40 ora României iarna (17:40 vara) — gata pe la 17:15
+  workflow_dispatch:
+    inputs:
+      clipuri:
+        description: 'Câte clipuri (1-5)'
+        required: false
+        default: '3'
+      test:
+        description: 'Probă (nu publică nimic): da / nu'
+        required: false
+        default: 'nu'
+permissions:
+  contents: write
+concurrency:
+  group: mosu-zilnic
+  cancel-in-progress: false
+jobs:
+  mosu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pregătesc robotul
+        run: npm i --no-save --no-package-lock playwright-core@1 && google-chrome --version
+      - name: Moșu' alege știrile și face clipurile
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          CLIPURI: ${{ github.event.inputs.clipuri || '3' }}
+        run: node robot/mosu-zilnic.mjs
+      - name: Public clipurile în aplicație
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROBA: ${{ github.event.inputs.test || 'nu' }}
+        run: bash robot/mosu-publica.sh
