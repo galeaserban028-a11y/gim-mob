@@ -85,7 +85,7 @@ button:disabled{opacity:.45;cursor:default}
     </div>
     <details><summary class="hint" style="cursor:pointer">Modele AI (avansat)</summary>
       <div class="row" style="margin-top:8px">
-        <label>Text<input id="mText" value="gemini-2.5-flash"></label>
+        <label>Text<input id="mText" value="gemini-flash-latest"></label>
         <label>Voce<input id="mTts" value="gemini-2.5-flash-preview-tts"></label>
         <label>Imagine<input id="mImg" value="gemini-2.5-flash-image"></label>
       </div>
@@ -159,6 +159,11 @@ async function gem(model,body){
     if(r.status===404)throw new Error('Modelul „'+model+'” nu există. Schimbă-l la Modele AI.');
     throw new Error(m||('Eroare AI '+r.status))}
   return d}
+const MODELE={text:['gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-flash-lite'],tts:['gemini-2.5-flash-preview-tts','gemini-2.5-flash-tts','gemini-3.1-flash-tts-preview']};
+async function gemList(kind,body){const first=$(kind==='text'?'#mText':'#mTts').value.trim();const list=[...new Set([first,...MODELE[kind]].filter(Boolean))];let last;
+  for(const m of list){try{const d=await gem(m,body);if(kind==='text'&&!textOf(d).trim())throw new Error('AI-ul n-a răspuns.');return d}
+    catch(e){last=e;if(/nu există|Limita|n-a răspuns|overloaded|unavailable|high demand/i.test(e.message)){console.log('model '+m+': '+e.message);continue}throw e}}
+  throw last}
 const textOf=d=>(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
 function parseJSON(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('AI-ul a răspuns ciudat. Mai apasă o dată.');
   try{return JSON.parse(t.slice(a,b+1))}catch(e){throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}
@@ -185,7 +190,7 @@ $('#genFace').addEventListener('click',async()=>{const b=$('#genFace');b.disable
 
 /* ---------- Step 2: news ---------- */
 async function findNews(avoid=[]){
-  const d=await gem($('#mText').value.trim(),{tools:[{google_search:{}}],contents:[{role:'user',parts:[{text:
+  const d=await gemList('text',{tools:[{google_search:{}}],contents:[{role:'user',parts:[{text:
 `Ești redactor-șef la o pagină de Facebook cu știri politice din România. Azi e ${today()}. Caută cu Google Search știrile politice românești din ultimele 24 de ore.
 Alege cele mai TARI 5 știri pentru Facebook: cele care îi ating direct pe oameni (bani, taxe, salarii, pensii, facturi, prețuri), care surprind, care au conflict sau miză mare (Guvern, Parlament, Președinție) și pe care le înțelege oricine. Nu alege o știre doar pentru că e scandal: trebuie să fie și relevantă.
 ${avoid.length?'Subiecte făcute deja în ultimele zile (nu le repeta decât dacă azi e o noutate importantă): '+avoid.slice(-25).join(' | ')+'\n':''}Pentru fiecare: titlu scurt, ce s-a întâmplat (2 propoziții), faptele confirmate cu cifre exacte, ce e încă neclar, pozițiile părților (ambele tabere dacă există), sursele (numele publicației + URL-ul articolului) și "scor" 1–100 = cât de tare e pentru Facebook.
@@ -209,23 +214,26 @@ const STYLE=`Formatul „Moșu' Explică”: un prezentator AI fictiv, bunic rom
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
 - Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă „Eu v-am zis. Voi ce ziceți?”.
-- Total 110–140 de cuvinte (45–55 de secunde). Fraze scurte. Limba română cu diacritice. Cifrele scrise cum se pronunță natural.
+- Total 95–120 de cuvinte (35–50 de secunde): scurt = mai mulți îl văd până la capăt. Fraze foarte scurte, fără umplutură.
+- WATCH TIME: în primele 2 replici pune o „buclă deschisă” (ex. „Și stați să vedeți ce înseamnă pentru buzunarul vostru, vă zic la final.”) și plătește-o spre final. Fiecare replică aduce o informație nouă. Finalul (întrebarea) se leagă de cârlig, ca videoul să se lege dacă îl reiei. Fără outro după întrebare.
+- Limba română cu diacritice. Cifrele scrise cum se pronunță natural.
 - Nu inventa. Folosește doar fapte din surse. Nu pune vorbe în gura politicienilor; un citat real apare doar ca card „quote”, cu sursa.
 - Fără insulte, fără îndemn la vot, fără „dă share”.
+Pentru fiecare replică dă și "imagine": 2–4 cuvinte de căutat pe Wikimedia Commons pentru o FOTOGRAFIE FĂRĂ OAMENI potrivită replicii (clădiri, instituții, locuri, obiecte: „Palatul Victoria”, „Palatul Parlamentului București”, „bancnote lei”, „contor electric”, „pompă benzină”, „spital România”). Niciodată nume de persoane.
 Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small) sau "none".`;
 async function writeScript(material){
-  const d=await gem($('#mText').value.trim(),{tools:[{google_search:{}}],contents:[{role:'user',parts:[{text:
+  const d=await gemList('text',{tools:[{google_search:{}}],contents:[{role:'user',parts:[{text:
 `${STYLE}
 Azi e ${today()}. Verifică faptele cu Google Search înainte să scrii.
 Materialul:
 ${material}
 Răspunde DOAR cu JSON:
-{"hook":"","lines":[{"text":"","card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
-"lines" = 6–9 replici, fiecare 1–2 propoziții, fără cârlig (cârligul e separat).`}]}]});
+{"hook":"","lines":[{"text":"","imagine":"","card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
+"lines" = 7–10 replici scurte, fiecare 1 propoziție (maxim 2), fără cârlig (cârligul e separat).`}]}]});
   const j=parseJSON(textOf(d));
   if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Scenariul a ieșit incomplet. Mai apasă o dată.');
   const g=grounded(d);if((!j.sources||!j.sources.length)&&g.length)j.sources=g.slice(0,3).map(w=>({name:w.title,url:w.uri}));
-  script=j;voice=null;LS.set('mo_script',JSON.stringify(j));showScript();return j}
+  script=j;voice=null;LS.set('mo_script',JSON.stringify(j));showScript();await loadImages();return j}
 $('#writeScript').addEventListener('click',async()=>{
   const topic=$('#topic').value.trim();
   if(!picked&&!topic){status('Alege o știre sau scrie un subiect la pasul 2.');$('#topic').focus();return}
@@ -237,14 +245,15 @@ function showScript(){if(!script)return;$('#scriptBox').hidden=false;$('#hook').
   $('#lines').innerHTML=script.lines.map((l,i)=>{const c=l.card||{};return `<div class="ln"><label>Replica ${i+1}<textarea data-i="${i}" data-f="text">${esc(l.text)}</textarea></label>
   <div class="row"><label>Card<select data-i="${i}" data-f="type">${CARD_T.map(([v,t])=>`<option value="${v}"${(c.type||'none')===v?' selected':''}>${t}</option>`).join('')}</select></label>
   <label>Text mare<input data-i="${i}" data-f="big" value="${esc(c.big||'')}"></label></div>
-  <label>Text mic<input data-i="${i}" data-f="small" value="${esc(c.small||'')}"></label></div>`}).join('');
+  <label>Text mic<input data-i="${i}" data-f="small" value="${esc(c.small||'')}"></label>
+  <div class="acts"><label style="flex:1">Poza (ce caut)<input data-i="${i}" data-f="imagine" value="${esc(l.imagine||'')}"></label><span data-thumb="${i}"></span></div></div>`}).join('');showThumbs();
   countWords();showPost()}
 function countWords(){if(!script)return;const n=fullText().split(/\s+/).filter(Boolean).length;$('#words').textContent=`${n} cuvinte · cam ${Math.round(n/2.5)} secunde`}
 $('#lines').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i,f=t.dataset.f;if(!script||!script.lines[i])return;const l=script.lines[i];
-  if(f==='text'){l.text=t.value;voice=null}else{l.card=l.card||{};l.card[f]=t.value}LS.set('mo_script',JSON.stringify(script));countWords()});
+  if(f==='text'){l.text=t.value;voice=null}else if(f==='imagine'){l.imagine=t.value;clearTimeout(t._tm);t._tm=setTimeout(async()=>{imgs[i]=t.value.trim()?await commons(t.value.trim()).catch(()=>null):null;showThumbs()},900)}else{l.card=l.card||{};l.card[f]=t.value}LS.set('mo_script',JSON.stringify(script));countWords()});
 $('#hook').addEventListener('input',()=>{if(script){script.hook=$('#hook').value;voice=null;LS.set('mo_script',JSON.stringify(script));countWords()}});
 $('#srcTag').addEventListener('input',()=>{if(script){script.source_tag=$('#srcTag').value;LS.set('mo_script',JSON.stringify(script))}});
-try{const s=JSON.parse(LS.get('mo_script','null'));if(s&&s.lines){script=s;showScript()}}catch(e){}
+try{const s=JSON.parse(LS.get('mo_script','null'));if(s&&s.lines){script=s;showScript();loadImages()}}catch(e){}
 const fullText=()=>[script.hook,...script.lines.map(l=>l.text)].map(s=>String(s||'').trim()).filter(Boolean).join(' ');
 
 function showPost(){if(!script)return;$('#post').hidden=false;
@@ -255,6 +264,23 @@ function showPost(){if(!script)return;$('#post').hidden=false;
 $('#postBox').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(b){try{await navigator.clipboard.writeText($('#'+b.dataset.copy).textContent);b.textContent='Copiat ✓'}catch(er){b.textContent='Selectează textul'}return}
   if(e.target.id==='coverBtn'){drawCover();cv.toBlob(bl=>{const u=URL.createObjectURL(bl);$('#coverOut').innerHTML=`<a class="btn" href="${u}" download="coperta-mosu.jpg">⬇ Coperta</a>`},'image/jpeg',.92)}});
 
+/* ---------- Imagini (Wikimedia Commons, licență liberă, fără oameni) ---------- */
+let imgs=[];
+const strip=h=>String(h||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+async function commons(term){
+  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|extmetadata|mime|size&iiurlwidth=1080&gsrsearch='+encodeURIComponent(term+' filetype:bitmap');
+  const r=await fetch(u);if(!r.ok)return null;const j=await r.json();const pages=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+  for(const p of pages){const ii=p.imageinfo?.[0];if(!ii||!/jpeg|png/.test(ii.mime||'')||(ii.width||0)<700)continue;
+    const m=ii.extmetadata||{};const lic=strip(m.LicenseShortName?.value);if(!/CC|Public domain|PD/i.test(lic))continue;
+    const im=await new Promise(res=>{const x=new Image();x.crossOrigin='anonymous';x.onload=()=>res(x);x.onerror=()=>res(null);x.src=ii.thumburl||ii.url});
+    if(im)return{img:im,credit:'Foto: '+(strip(m.Artist?.value)||'Wikimedia Commons').slice(0,40)+' / Wikimedia Commons, '+lic}}
+  return null}
+async function loadImages(){if(!script)return;imgs=[];
+  for(let i=0;i<script.lines.length;i++){const t=String(script.lines[i].imagine||'').trim();imgs[i]=null;if(!t)continue;
+    try{imgs[i]=await commons(t)}catch(e){}if(!imgs[i]){const t2=t.split(/\s+/).slice(0,2).join(' ');if(t2!==t)try{imgs[i]=await commons(t2)}catch(e){}}}
+  const n=imgs.filter(Boolean).length;console.log('Imagini găsite: '+n+'/'+script.lines.length);showThumbs();return n}
+function showThumbs(){document.querySelectorAll('[data-thumb]').forEach(el=>{const x=imgs[+el.dataset.thumb];el.innerHTML=x?'':'<span class="hint">fără poză</span>';if(x){const c=document.createElement('img');c.src=x.img.src;c.style.cssText='width:64px;height:64px;object-fit:cover;border-radius:10px';el.appendChild(c)}})}
+
 /* ---------- Voice (Gemini TTS) ---------- */
 function pcmToBuffer(b64,rate){const bin=atob(b64),n=bin.length>>1,ac=getCtx(),buf=ac.createBuffer(1,n,rate),ch=buf.getChannelData(0);
   for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}return buf}
@@ -262,7 +288,7 @@ function getCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioConte
 async function makeVoice(){
   if(!script)throw new Error('Întâi scrie scenariul la pasul 3.');
   status('Moșu\' citește scenariul… (15–40 s)',null);
-  const d=await gem($('#mTts').value.trim(),{contents:[{parts:[{text:'Citește în limba română, cu vocea unui bunic calm, înțelept și ușor amuzat, ritm natural de povestitor, cu pauze scurte între propoziții:\n'+fullText()}]}],
+  const d=await gemList('tts',{contents:[{parts:[{text:'Citește în limba română, cu vocea unui bunic calm, înțelept și ușor amuzat, ritm natural de povestitor, cu pauze scurte între propoziții:\n'+fullText()}]}],
     generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$('#voice').value}}}}});
   const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);
   if(!p)throw new Error('AI-ul n-a dat vocea. Mai apasă o dată.');
@@ -300,7 +326,7 @@ function align(buf){
   for(let i=0;i<chunks.length-1;i++)if(chunks[i+1].s-chunks[i].e<0.35)chunks[i].e=chunks[i+1].s;
   const lineStart=script.lines.map((l,i)=>{const s=sents.find(x=>x.line===i);return s?s.s:null});
   const env=[];const step=Math.round(sr/30);let mx=1e-6;for(let i=0;i*step<ch.length;i++){let s=0;const e=Math.min(ch.length,(i+1)*step);for(let j=i*step;j<e;j++)s+=ch[j]*ch[j];const v=Math.sqrt(s/Math.max(1,e-i*step));env.push(v);if(v>mx)mx=v}
-  return{chunks,lineStart,env:env.map(v=>v/mx),dur:buf.duration+0.5,hookEnd:sents.length?sents[0].e:3}}
+  return{chunks,lineStart,env:env.map(v=>v/mx),dur:buf.duration+0.25,hookEnd:sents.length?sents[0].e:3}}
 
 /* ---------- Drawing ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
@@ -314,18 +340,28 @@ function textBlock(text,cx,cy,size,max,maxLines,weight,color,stroke){const{lines
   ctx.textBaseline='middle';ctx.textAlign='left';
   lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+sp*(L.length-1);let x=cx-tw/2;for(const q of L){if(stroke){ctx.lineJoin='round';ctx.lineWidth=stroke;ctx.strokeStyle='#000';ctx.strokeText(q.w,x,y0+j*lh)}ctx.fillStyle=color;ctx.fillText(q.w,x,y0+j*lh);x+=q.m+sp}});
   return lines.length*lh}
+function faceAt(dx,dy,k,t,amp){ctx.drawImage(faceImg,dx,dy,faceImg.width*k,faceImg.height*k);
+  if(builtIn){const P=(x,y)=>[dx+x*k,dy+y*k];const[mx,my]=P(540,1032);
+    if(amp>0.08){ctx.fillStyle='#5a2a22';ctx.beginPath();ctx.ellipse(mx,my,38*k,(5+26*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(mx,my-(4+10*amp)*k,40*k,9*k,0,0,7);ctx.fill()}
+    if(t%4.3<0.13){ctx.fillStyle='#efc19b';for(const ex of[455,625]){const[x,y]=P(ex,832);ctx.beginPath();ctx.ellipse(x,y,26*k,20*k,0,0,7);ctx.fill();ctx.strokeStyle='#3b2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-20*k,y+2*k);ctx.lineTo(x+20*k,y+2*k);ctx.stroke()}}}}
+function imgBg(x,lt,ld){const im=x.img,p=Math.min(1,lt/Math.max(1,ld)),z=1.06+0.1*p,s=Math.max(W/im.width,H/im.height)*z,dw=im.width*s,dh=im.height*s;
+  ctx.drawImage(im,(W-dw)/2-(dw-W)*0.25*(p-0.5),(H-dh)*0.35,dw,dh);
+  let g=ctx.createLinearGradient(0,H*0.45,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.82)');ctx.fillStyle=g;ctx.fillRect(0,H*0.45,W,H*0.55);
+  g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,300)}
+function bubble(t,amp){if(!faceImg)return;const cx=210,cy=330,r=150;ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.closePath();ctx.fillStyle='#e9c89a';ctx.fill();ctx.clip();
+  const k=(builtIn?0.5:0.42)*(1080/faceImg.width)*(1+0.02*amp),fx=builtIn?540:faceImg.width/2,fy=builtIn?900:faceImg.height*0.4;faceAt(cx-fx*k,cy-fy*k,k,t,amp);ctx.restore();
+  ctx.lineWidth=8;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke()}
 function bgFace(t,dur,amp){
   if(faceImg){const z=1.04+0.07*Math.min(1,t/Math.max(1,dur))+0.012*amp,s=Math.max(W/faceImg.width,H/faceImg.height)*z,dw=faceImg.width*s,dh=faceImg.height*s;
-    const dx=(W-dw)/2,dy=(H-dh)*0.3;ctx.drawImage(faceImg,dx,dy,dw,dh);
-    if(builtIn){const k=dw/1080,P=(x,y)=>[dx+x*k,dy+y*k];const[mx,my]=P(540,1032);
-      if(amp>0.08){ctx.fillStyle='#5a2a22';ctx.beginPath();ctx.ellipse(mx,my,38*k,(5+26*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(mx,my-(4+10*amp)*k,40*k,9*k,0,0,7);ctx.fill()}
-      if(t%4.3<0.13){ctx.fillStyle='#efc19b';for(const ex of[455,625]){const[x,y]=P(ex,832);ctx.beginPath();ctx.ellipse(x,y,26*k,20*k,0,0,7);ctx.fill();ctx.strokeStyle='#3b2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-20*k,y+2*k);ctx.lineTo(x+20*k,y+2*k);ctx.stroke()}}}}
+    const dx=(W-dw)/2,dy=(H-dh)*0.3;faceAt(dx,dy,dw/faceImg.width,t,amp);
+}
   else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2d5a43');g.addColorStop(1,'#10221a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(W/2,640,230,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(W/2,1180,380,300,0,Math.PI,0);ctx.fill()}
   let g=ctx.createLinearGradient(0,H*0.5,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.78)');ctx.fillStyle=g;ctx.fillRect(0,H*0.5,W,H*0.5);
   g=ctx.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,260)}
 function drawCard(card,p){if(!card||!card.type||card.type==='none'||!(String(card.big||'').trim()))return;
-  const a=Math.min(1,p),y=H*0.635+(1-a)*60;ctx.save();ctx.globalAlpha=a;const big=String(card.big).trim(),small=String(card.small||'').trim();
+  const a=Math.min(1,p),y=H*0.635+(1-a)*40;ctx.save();ctx.globalAlpha=a;
+  const q=Math.min(1,Math.max(0,p)),sc=q<1?0.82+0.18*(1+2.7*Math.pow(q-1,3)+1.7*Math.pow(q-1,2)):1;ctx.translate(W/2,y);ctx.scale(sc,sc);ctx.translate(-W/2,-y);const big=String(card.big).trim(),small=String(card.small||'').trim();
   if(card.type==='keyword'){ctx.font=F(900,86);rr(70,y-150,W-140,300,30);ctx.fillStyle='rgba(16,24,20,.9)';ctx.fill();
     textBlock(big.toLocaleUpperCase('ro'),W/2,small?y-28:y,86,W-220,2,900,'#fff');if(small)textBlock(small,W/2,y+92,42,W-220,1,800,'#ffe600')}
   else if(card.type==='number'){rr(90,y-170,W-180,340,30);ctx.fillStyle='#fff';ctx.fill();
@@ -347,8 +383,12 @@ function chrome(t,dur){ctx.textBaseline='middle';ctx.textAlign='left';ctx.font=F
 function hookBox(text,t,hookEnd){if(!text||t>Math.max(3.2,hookEnd+0.3))return;const a=Math.min(1,t/0.2);ctx.save();ctx.globalAlpha=a;
   const{lines,sp,fs}=fit(text,66,840,3,900);const lh=fs*1.18,bh=lines.length*lh+50,y=180;rr(90,y,W-180,bh,28);ctx.fillStyle='#fff';ctx.fill();ctx.fillStyle='#111';ctx.textBaseline='middle';ctx.textAlign='left';
   lines.forEach((L,j)=>{const tw=L.reduce((a2,x)=>a2+x.m,0)+sp*(L.length-1);let x=(W-tw)/2;for(const q of L){ctx.fillText(q.w,x,y+25+lh*j+lh/2);x+=q.m+sp}});ctx.restore()}
-function draw(t,v){ctx.clearRect(0,0,W,H);const tl=v&&v.tl,dur=tl?tl.dur:50,amp=tl?(tl.env[Math.floor(t*30)]||0):0;bgFace(t,dur,amp);
-  if(script&&tl){let li=-1;tl.lineStart.forEach((s,i)=>{if(s!=null&&t>=s)li=i});if(li>=0){const next=tl.lineStart.slice(li+1).find(x=>x!=null)??dur;const s=tl.lineStart[li];
+function draw(t,v){ctx.clearRect(0,0,W,H);const tl=v&&v.tl,dur=tl?tl.dur:50,amp=tl?(tl.env[Math.floor(t*30)]||0):0;
+  let li=-1;if(script&&tl)tl.lineStart.forEach((s,i)=>{if(s!=null&&t>=s)li=i});
+  const pic=li>=0?imgs[li]:null;
+  if(pic){const next=tl.lineStart.slice(li+1).find(x=>x!=null)??dur;imgBg(pic,t-tl.lineStart[li],next-tl.lineStart[li]);bubble(t,amp)}else bgFace(t,dur,amp);
+  if(pic){ctx.font=F(600,22);ctx.fillStyle='rgba(255,255,255,.7)';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(pic.credit.slice(0,80),60,H-100)}
+  if(script&&tl){if(li>=0){const next=tl.lineStart.slice(li+1).find(x=>x!=null)??dur;const s=tl.lineStart[li];
       const out=Math.min(1,Math.max(0,(next-t)/0.15));drawCard(script.lines[li].card,Math.min((t-s)/0.25,out))}
     hookBox(script.hook,t,tl.hookEnd);captions(tl,t)}
   else if(script){hookBox(script.hook,0.5,3)}
@@ -369,6 +409,9 @@ async function play(rec){
     mime=pickMime();const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(tr=>st.addTrack(tr));
     mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:160e3}:{videoBitsPerSecond:8e6});mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};draw(0,voice);mr.start(500)}
   const t0=ac.currentTime+0.15;src.start(t0);const dur=voice.tl.dur;
+  {const n=Math.round(ac.sampleRate*0.32),nb=ac.createBuffer(1,n,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<n;i++){const e=i/n;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*e)*(1-e*0.6)}
+   voice.tl.lineStart.forEach(ls=>{if(ls==null)return;const w=ac.createBufferSource();w.buffer=nb;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=0.9;const g=ac.createGain();g.gain.value=0.09;
+     const at=t0+Math.max(0,ls-0.12);f.frequency.setValueAtTime(500,at);f.frequency.exponentialRampToValueAtTime(3200,at+0.3);w.connect(f);f.connect(g);g.connect(dest);g.connect(ac.destination);w.start(at)})}
   return new Promise(ok=>{const fin=done=>{try{src.stop()}catch(e){}if(mr){mr.onstop=()=>ok(done&&chunks.length?new Blob(chunks,{type:(mr.mimeType||mime||'video/webm').split(';')[0]}):null);if(mr.state!=='inactive')mr.stop();else mr.onstop()}else ok(null)};
     const tick=()=>{if(my!==run)return fin(false);const t=Math.max(0,ac.currentTime-t0);draw(t,voice);$('#pst').textContent=(rec?'Randez… ':'Previzualizare ')+Math.round(t)+' / '+Math.round(dur)+' s';
       if(rec)status('Randez videoul… '+Math.round(t)+' / '+Math.round(dur)+' s',t/dur);
