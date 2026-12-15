@@ -577,11 +577,11 @@ const srcName=()=>{const m=String(script&&script.source_tag||'').match(/:\s*([^,
 function scene(i,lt,ld,t,amp){const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
   if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
   docBg(back,Math.min(1,lt/Math.max(3,ld)));const mw=S.x1-S.x0;
-  if(ty==='number'){metal(countText(c.big,lt),S.cx,S.cy-30,LAY.land?210:190,mw-40,false,lt);if(c.small){const r=serifLines(c.small,LAY.land?44:46,mw-60,2,600);ctx.globalAlpha=ease((lt-0.4)/0.4);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';
-    r.lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+r.sp*(L.length-1);let x=S.cx-tw/2;for(const q of L){ctx.fillText(q.w,x,S.cy+(LAY.land?120:130)+j*r.fs*1.25);x+=q.m+r.sp}});ctx.globalAlpha=1}return{sfx:'lovitura'}}
+  if(ty==='number'){const lng=String(c.big).length>7;metal(countText(c.big,lt),S.cx,S.cy-30,lng?(LAY.land?150:130):(LAY.land?210:190),mw-40,false,lt);if(c.small){const r=serifLines(c.small,LAY.land?44:46,mw-60,2,600);const extra=lng?(LAY.land?70:90):0;ctx.globalAlpha=ease((lt-0.4)/0.4);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';
+    r.lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+r.sp*(L.length-1);let x=S.cx-tw/2;for(const q of L){ctx.fillText(q.w,x,S.cy+(LAY.land?120:130)+extra+j*r.fs*1.25);x+=q.m+r.sp}});ctx.globalAlpha=1}return{sfx:'lovitura'}}
   if(ty==='quote'){clipping(c.big,c.small,srcName(),S.cx,S.cy,LAY.land?1100:mw-20,lt);return{sfx:'hartie'}}
   if(ty==='list'){const sw=!/[|;\n]/.test(c.big)&&/[|;\n]/.test(c.small||''),lb=sw?c.small:c.big,lt2=sw?c.big:c.small;const items=String(lb).split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,4);menu(items,lt2,S.cx,S.cy,LAY.land?900:mw-20,lt,ld);return{sfx:'clic',n:items.length}}
-  let r;const showMosu=!pic||line.rehook,inStudio=CUT.normal&&(i===0||line.rehook||(!pic&&ty==='none')||(LAY.land&&ty==='none'&&i%4===2));
+  let r;const showMosu=!pic||line.rehook,inStudio=CUT.normal&&(i===0||line.rehook||!pic||(LAY.land&&ty==='none'&&i%4===2));
   if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
   const handoff=isRep(script.lines[i+1])&&!isRep(line);
   if(handoff&&split(i,lt,t,amp))return{sfx:'poza'};
@@ -668,7 +668,7 @@ function ticker(t,L){const S=safe(),y=L?S.y1-56:1384,h=L?52:56;const items=(tick
   ctx.save();ctx.beginPath();ctx.rect(L?220:200,y,W,h);ctx.clip();ctx.font=F(800,L?27:28);ctx.fillStyle='#111';const txt=items.map(x=>String(x).toLocaleUpperCase('ro')).join('   •   ')+'   •   ';const tw=ctx.measureText(txt).width;let x=(L?240:220)-((t*120)%tw);ctx.fillText(txt,x,y+h/2+1);ctx.fillText(txt,x+tw,y+h/2+1);ctx.restore()}
 // shots: 0 = wide, 1 = medium, 2 = close-up on Moșu'
 function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land,line=i>=0?script.lines[i]:null,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
-  let shot=(i<0?0:(i*2+(ld>3.6&&lt>ld/2?1:0))%3);if(line&&line.rehook)shot=2;
+  let shot=i<0?0:[0,1,0,1][i%4];if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
   const fx=L?600:540,fyF=L?420:800,Z=[1,L?1.35:1.28,L?1.85:1.78][shot],ease2=Math.min(1,lt/5),zz=Z*(1+0.025*ease2);
   const tx=L?(shot?W*0.42:W/2):W/2,ty=L?H*0.46:(shot===2?H*0.42:shot===1?H*0.385:H*0.47);
   ctx.save();ctx.translate(tx,ty);ctx.scale(zz,zz);ctx.translate(-(shot?fx:W/2),-(shot?fyF:H*0.47));
