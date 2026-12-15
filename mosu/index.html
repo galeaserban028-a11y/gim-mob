@@ -282,7 +282,7 @@ Reguli:
 - Limba română cu diacritice. Cifrele scrise cum se pronunță natural.
 - Nu inventa. Folosește doar fapte din surse. Nu pune vorbe în gura politicienilor; un citat real apare doar ca card „quote”, cu sursa.
 - Fără insulte, fără îndemn la vot, fără „dă share”.
-Pentru fiecare replică dă și "imagine": 2–4 cuvinte de căutat pe Wikimedia Commons pentru o FOTOGRAFIE FĂRĂ OAMENI potrivită replicii (clădiri, instituții, locuri, obiecte: „Palatul Victoria”, „Palatul Parlamentului București”, „bancnote lei”, „contor electric”, „pompă benzină”, „spital România”). Niciodată nume de persoane.
+Pentru fiecare replică dă și "imagine": 2–4 cuvinte de căutat pe Wikimedia Commons pentru o FOTOGRAFIE FĂRĂ OAMENI potrivită replicii (clădiri, instituții, locuri, obiecte: „Palatul Victoria”, „Palatul Parlamentului București”, „bancnote lei”, „contor electric”, „pompă benzină”, „spital România”). Niciodată nume de persoane. Alege un OBIECT sau LOC concret legat direct de replică (ex: motorină → „pompă benzină”, pensii → „bancnote lei”, școală → „sală de clasă”); NU folosi cuvinte abstracte (lege, reformă, politică, guvernare, economie), pentru că aduc poze fără legătură.
 Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small), "compare" (2-3 CIFRE de comparat în big, separate prin |, doar numere, niciodată cuvinte, ex. „7,8%|5,3%”, și etichetele lor în small, ex. „2025|2026”), "timeline" (2-4 ani/date în big separate prin |, și ce s-a întâmplat în small, tot cu |), "map" (în big orașul din România unde s-a întâmplat, o singură dată pe clip) sau "none". Variază cardurile: folosește compare/timeline/map când chiar se potrivesc.`;
 async function writeScript(material,hasTexts){nextRep();
   const body=extra=>({...(hasTexts?{}:extra),contents:[{role:'user',parts:[{text:
@@ -340,7 +340,7 @@ async function commons(term){if(!/rom[aâ]n|bucure|cluj|ia[sș]i|timi|constan|br
   const found=[];for(const p of pages){const ii=p.imageinfo?.[0];if(!ii||!/jpeg|png/.test(ii.mime||'')||(ii.width||0)<700)continue;
     const m=ii.extmetadata||{};const lic=strip(m.LicenseShortName?.value);if(!/CC|Public domain|PD/i.test(lic))continue;
     {const yr=(strip(m.DateTimeOriginal?.value||m.DateTime?.value).match(/(1[89]\d\d|20\d\d)/)||[])[1];if(yr&&+yr<1995)continue;if(/ziar|newspaper|gazet|monitorul|1[89]\d\d/i.test(p.title||''))continue}
-    {const meta=(p.title||'')+' '+strip(m.Categories?.value)+' '+strip(m.ImageDescription?.value).slice(0,300);if(/portrait|portret|headshot|selfie|face|chip|\bfa[țt][ăa]\b|woman|\bman\b|girl|\bboy\b|people|person|persoan|oameni|actress|actor|politician|singer|model|crowd|mul[țt]ime|protest|\bmp\b|deputat|senator|ministr|pre[șs]edinte|primar/i.test(meta))continue}
+    {const meta=(p.title||'')+' '+strip(m.Categories?.value)+' '+strip(m.ImageDescription?.value).slice(0,300);if(/portrait|portret|headshot|selfie|face|chip|\bfa[țt][ăa]\b|woman|\bman\b|girl|\bboy\b|people|person|persoan|oameni|actress|actor|politician|singer|model|crowd|mul[țt]ime|protest|\bmp\b|deputat|senator|ministr|pre[șs]edinte|primar|plaque|plac[ăa]|inscrip|document|manuscri|scan|letter|scrisoare|coat of arms|stem[ăa]|emblem|logo|seal|sigiliu|stamp|timbru|signature|semn[ăa]tur|diagram|chart|graph|grafic|map|hart[ăa]|flag of|drapelul|text|screenshot|captur[ăa]/i.test(meta))continue}
     const im=await new Promise(res=>{const x=new Image();x.crossOrigin='anonymous';x.onload=()=>res(x);x.onerror=()=>res(null);x.src=ii.thumburl||ii.url});
     if(im){found.push({img:im,credit:'Foto: '+(strip(m.Artist?.value)||'Wikimedia Commons').slice(0,40)+' / Wikimedia Commons, '+lic});if(found.length>=2)break}}
   return found.length?{img:found[0].img,credit:found[0].credit,alt:found[1]||null}:null}
@@ -1015,7 +1015,7 @@ async function longChapter(story,k,total,mode){nextRep();
   const has=!!(story.texte&&story.texte.length);
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
 ${LONG_RULES}
-Acesta e CAPITOLUL ${k} din ${total} al unui video YouTube lung${mode==='saptamana'?' (rezumatul săptămânii)':''}. Un capitol = o singură știre, explicată pe larg.${k%2===0?' ÎN ACEST CAPITOL NU FOLOSI REPORTERUL: toate replicile sunt ale lui Moșu\' (vorbitor "mosu"); poți folosi un om obișnuit ca exemplu.':''}
+Acesta e CAPITOLUL ${k} din ${total} al unui video YouTube lung${mode==='saptamana'?' (rezumatul săptămânii)':''}. Un capitol = o singură știre, explicată pe larg.
 - 420–480 de cuvinte (OBLIGATORIU, numără-le), 28–36 de replici scurte, cel puțin 18 cu card, toate cu "imagine". Intră în detalii: istoria pe scurt, cine ce a zis, cifre, un exemplu concret cu o familie obișnuită.
 - Prima replică intră direct în subiect, ca un cârlig („Și acum, banii voștri: …”). NU repeta „Măi, să vă zic ce s-a întâmplat” decât în capitolul 1.
 - Context, cifre, ambele tabere, ce înseamnă pentru oameni. 2–3 replici "rehook".
