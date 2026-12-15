@@ -37,4 +37,10 @@ if os.path.exists(src_p):
     src = torch.load(src_p)
 else:
     src = conv.extract_se([inp]); torch.save(src, src_p)
-conv.convert(audio_src_path=inp, src_se=src, tgt_se=tgt, output_path=out, tau=0.3)
+raw = out + '.raw.wav'
+conv.convert(audio_src_path=inp, src_se=src, tgt_se=tgt, output_path=raw, tau=0.3)
+# clarity: less mud, more presence and air, even level (the converter output sounds a bit muffled)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af',
+  'highpass=f=85,equalizer=f=280:t=q:w=1.1:g=-4,equalizer=f=3200:t=q:w=1.3:g=5,highshelf=f=6500:g=4,acompressor=threshold=-20dB:ratio=3:attack=4:release=80:makeup=2,loudnorm=I=-16:TP=-1.5',
+  '-ar', '48000', '-ac', '1', out], check=True)
+os.remove(raw)

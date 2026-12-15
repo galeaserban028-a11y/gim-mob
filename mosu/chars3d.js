@@ -152,9 +152,9 @@ export function buildMosu() {
 // ---------- ceilalți: un constructor general, fiecare cu trăsăturile lui ----------
 function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
 export const PEOPLE = {
-  bubi: { skin: 0xeab995, height: 1.08, width: 0.92, face: [0.9, 1.2, 0.95], hair: { style: 'mop', color: 0x5b3b22 }, eye: 0x7c8466, sleepy: 0.45, myopic: true, wall: 0.35, brow: 0x4a2f1c,
+  bubi: { skin: 0xecc0a0, height: 1.08, width: 0.9, face: [0.86, 1.22, 0.94], hair: { style: 'mop', color: 0x6b4a2e }, eye: 0x7d8a6a, sleepy: 0.4, myopic: true, wall: 0.3, brow: 0x3b2516, thickBrow: true, smallNose: true, freckles: true,
     outfit: { kind: 'track', main: 0xf4f5f7, under: 0x121318, stripe: 0x111111 }, bandana: 0x22356b, chain: true, mic: true, lips: 0xc98a78 },
-  bobo: { skin: 0xf2c8a9, height: 0.92, width: 1.16, face: [1.05, 1.02, 1.0], hair: { style: 'curtain', color: 0xd8b264 }, eye: 0x6b4424, sleepy: 0.25, brow: 0x7a5430, stubble: 0xa8783e,
+  bobo: { smallNose: true, skin: 0xf2c8a9, height: 0.92, width: 1.16, face: [1.05, 1.02, 1.0], hair: { style: 'curtain', color: 0xd8b264 }, eye: 0x6b4424, sleepy: 0.25, brow: 0x7a5430, stubble: 0xa8783e,
     outfit: { kind: 'tee', main: 0x16171b, print: 'bobo' }, mic: true, cheeks: 1.3, lips: 0xd99a88 },
   olga: { skin: 0xe9bb98, height: 1.0, width: 0.95, face: [0.92, 1.1, 0.95], hair: { style: 'long', color: 0x2a1a20 }, eye: 0x3b2a20, brow: 0x2a1a20, lashes: true, lips: 0xc0506a,
     outfit: { kind: 'robe', main: 0x6f33a8, star: 1 }, headband: 0x8a4fd0, earrings: 0xe2b53e, necklace: true },
@@ -196,10 +196,12 @@ export function buildPerson(name) {
   mk(new THREE.CylinderGeometry(0.07, 0.085, 0.2, 20), M(skinD), 0.008, neck).position.y = 0.04;
 
   // head
-  const skull = mk(sph(0.2), M(C.skin), 0.008, head); skull.scale.set(...P.face);
+  const skull = mk(sph(0.2), M(C.skin), 0.008, head); skull.scale.set(...P.face); const F0 = P.face[0];
   const fz = 0.2 * P.face[2];
   for (const s of [-1, 1]) { const e = mk(sph(0.045, 16, 12), M(skinD), 0.006, head); e.position.set(s * 0.19 * P.face[0], 0.0, -0.01); e.scale.set(0.5, 1, 0.8) }
-  const nose = mk(sph(0.042, 20, 16), M(skinD), 0.006, head); nose.position.set(0, -0.02, fz); nose.scale.set(0.8, 1.15, 1);
+  const nose = mk(sph(P.smallNose ? 0.03 : 0.042, 20, 16), M(skinD), 0.006, head); nose.position.set(0, -0.02, fz - (P.smallNose ? 0.005 : 0)); nose.scale.set(P.smallNose ? 0.7 : 0.8, P.smallNose ? 1.5 : 1.15, P.smallNose ? 1.15 : 1);
+  if (P.smallNose) { const br = mk(cap(0.012, 0.06), M(skinD), 0.004, head); br.position.set(0, 0.02, fz - 0.012); br.rotation.x = 0.35 }
+  if (P.freckles) for (let k = 0; k < 14; k++) { const f = new THREE.Mesh(new THREE.CircleGeometry(0.0035, 6), new THREE.MeshBasicMaterial({ color: 0xc68a68 })); const sx = (k % 2 ? 1 : -1), a = (k >> 1) * 0.5; f.position.set(sx * (0.07 + Math.cos(a) * 0.04) * F0, -0.02 + Math.sin(a * 1.7) * 0.03, fz - 0.035); head.add(f) }
   for (const s of [-1, 1]) { const c = new THREE.Mesh(sph(0.045 * (P.cheeks || 1), 16, 12), M(0xf0a090, { transparent: true, opacity: 0.45 })); c.position.set(s * 0.11 * P.face[0], -0.05, fz - 0.04); c.scale.set(1, 0.6, 0.3); head.add(c) }
   if (P.stubble) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.203, 32, 16, Math.PI / 2 - 1.0, 2.0, Math.PI * 0.6, Math.PI * 0.32), new THREE.MeshToonMaterial({ color: P.stubble, gradientMap: grad(), transparent: true, opacity: 0.4, depthWrite: false })); st.scale.set(...P.face); head.add(st) }
   if (P.beard) { const bd = new THREE.Mesh(new THREE.SphereGeometry(0.212, 32, 16, Math.PI / 2 - 1.35, 2.7, Math.PI * 0.55, Math.PI * 0.4), M(P.beard)); bd.scale.set(...P.face); head.add(bd) }
@@ -216,7 +218,7 @@ export function buildPerson(name) {
     const lid = mk(new THREE.SphereGeometry(0.036, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(C.skin, { side: THREE.DoubleSide }), 0, g);
     const low = P.myopic ? mk(new THREE.SphereGeometry(0.036, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(C.skin, { side: THREE.DoubleSide }), 0, g) : null; if (low) low.rotation.x = Math.PI + 0.9;
     if (P.lashes) { const la = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.004, 4, 16, Math.PI), new THREE.MeshBasicMaterial({ color: 0x1a1010 })); la.position.z = 0.01; g.add(la) }
-    const brow = mk(cap(0.011, 0.06), M(P.brow), 0.003, head); brow.rotation.z = Math.PI / 2; brow.position.set(s * 0.075 * P.face[0], 0.115, fz - 0.03);
+    const brow = mk(cap(P.thickBrow ? 0.016 : 0.011, 0.065), M(P.brow), 0.003, head); brow.rotation.z = Math.PI / 2; brow.position.set(s * 0.075 * P.face[0], 0.115, fz - 0.03);
     eyes.push({ g, iris, lid, brow, s, wall: P.wall ? (s < 0 ? -P.wall : 0) : 0 });
   }
   // mouth
@@ -236,8 +238,8 @@ export function buildPerson(name) {
   const top = mk(new THREE.SphereGeometry(0.215, 32, 16, 0, Math.PI * 2, 0, Math.PI * (H.style === 'short' ? 0.27 : 0.31)), hm, 0.008, head);
   // hair goes lower at the back and sides than on the forehead
   const back = mk(new THREE.SphereGeometry(0.214, 32, 16, Math.PI * 0.55, Math.PI * 0.9 + 0.0, 0, Math.PI * 0.55), hm, 0.006, head); back.scale.set(F[0] * 1.02, F[1], F[2] * 1.03); back.rotation.y = Math.PI * 0.5 + Math.PI * 0.05; top.scale.set(F[0] * 1.02, F[1] * 1.0, F[2] * 1.04); top.position.y = 0.01;
-  if (H.style === 'mop') { for (let k = 0; k < 9; k++) { const a = -0.75 + k * 0.19, f = mk(new THREE.ConeGeometry(0.035, 0.1, 6), hm, 0.004, head); f.position.set(Math.sin(a) * 0.19 * F[0], 0.13 - Math.abs(a) * 0.04 + (k % 2) * 0.012, Math.cos(a) * 0.19 * F[2]); f.rotation.set(Math.PI + 0.3, 0, -a * 0.5) }
-    for (const s of [-1, 1]) { const t = mk(sph(0.07, 14, 10), hm, 0.005, head); t.position.set(s * 0.19 * F[0], 0.08, -0.03); t.scale.set(0.6, 1.1, 1) } }
+  if (H.style === 'mop') { for (let k = 0; k < 9; k++) { const a = -0.75 + k * 0.19, f = mk(new THREE.ConeGeometry(0.04, 0.13, 6), hm, 0.004, head); f.position.set(Math.sin(a) * 0.2 * F[0], 0.135 - Math.abs(a) * 0.04 + (k % 2) * 0.012, Math.cos(a) * 0.205 * F[2]); f.rotation.set(Math.PI + 0.35, 0, -a * 0.5 - 0.35) }
+    for (const s of [-1, 1]) { const t = mk(sph(0.05, 14, 10), hm, 0.005, head); t.position.set(s * 0.2 * F[0], 0.1, -0.05); t.scale.set(0.5, 0.9, 1) } }
   if (H.style === 'curtain') { for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) { const c = mk(cap(0.028, 0.13 - k * 0.012), hm, 0.004, head); c.position.set(s * (0.05 + k * 0.035) * F[0], 0.13 - k * 0.025, (0.19 - k * 0.02) * F[2]); c.rotation.set(0.35, 0, s * (0.45 + k * 0.12)) }
       const sd = mk(cap(0.05, 0.12), hm, 0.005, head); sd.position.set(s * 0.19 * F[0], 0.03, 0.03); sd.rotation.z = s * 0.15 }
     const part = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.002, 0.12), new THREE.MeshBasicMaterial({ color: 0x8a6a30 })); part.position.set(0, 0.214 * F[1], 0.07); part.rotation.x = 0.4; head.add(part);
@@ -245,7 +247,7 @@ export function buildPerson(name) {
   if (H.style === 'long' || H.style === 'bob') { const bk = mk(sph(0.21, 24, 16), hm, 0.008, head); bk.position.set(0, H.style === 'long' ? -0.15 : -0.04, -0.07); bk.scale.set(F[0] * 1.15, H.style === 'long' ? 1.6 : 1.05, 0.8);
     for (const s of [-1, 1]) { const sd = mk(cap(0.06, H.style === 'long' ? 0.32 : 0.12), hm, 0.006, head); sd.position.set(s * 0.19 * F[0], H.style === 'long' ? -0.12 : -0.03, 0.02) } }
   if (H.style === 'bun') { const bn = mk(sph(0.08, 20, 14), hm, 0.006, head); bn.position.set(0, 0.25 * F[1], -0.03) }
-  if (P.bandana) { const bd = mk(new THREE.SphereGeometry(0.222, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.4), M(0xffffff, { map: tex(256, 128, (g, w, h) => { g.fillStyle = '#22356b'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 60; k++) { g.beginPath(); g.arc((k * 41) % w, (k * 23) % h, 2 + (k % 3), 0, 7); g.fill() } }) }), 0.008, head); bd.scale.set(F[0] * 1.03, F[1] * 1.0, F[2] * 1.05); bd.position.y = 0.025;
+  if (P.bandana) { const bd = mk(new THREE.SphereGeometry(0.222, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.3), M(0xffffff, { map: tex(256, 128, (g, w, h) => { g.fillStyle = '#22356b'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 60; k++) { g.beginPath(); g.arc((k * 41) % w, (k * 23) % h, 2 + (k % 3), 0, 7); g.fill() } }) }), 0.008, head); bd.scale.set(F[0] * 1.03, F[1] * 1.0, F[2] * 1.05); bd.position.set(0, 0.03, -0.035); bd.rotation.x = -0.38;
     const kn = mk(sph(0.04, 14, 10), M(P.bandana), 0.005, head); kn.position.set(-0.2 * F[0], 0.14, -0.08);
     for (const a of [0.4, -0.2]) { const tl = mk(new THREE.ConeGeometry(0.03, 0.14, 4), M(P.bandana), 0.004, head); tl.position.set(-0.24 * F[0], 0.08, -0.1); tl.rotation.set(0, 0, Math.PI + a); tl.scale.z = 0.3 } }
   if (P.headband) { const hb = mk(new THREE.TorusGeometry(0.205, 0.018, 8, 40), M(P.headband), 0.004, head); hb.scale.set(F[0], 1, F[2]); hb.rotation.x = Math.PI / 2 - 0.3; hb.position.y = 0.12; const gem = mk(sph(0.02, 12, 8), M(0xffd36a), 0.003, head); gem.position.set(0, 0.17, 0.2 * F[2]) }
