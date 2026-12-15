@@ -1,5 +1,6 @@
 // Robotul „Moșu' Explică”: deschide Studio Moșu' într-un Chrome fără ecran, alege cele mai tari știri și face clipurile în out-mosu/
 import { chromium } from 'playwright-core';
+import { attachVideo } from './mosu-video.mjs';
 import { stiri } from './mosu-stiri-lib.mjs';
 import fs from 'fs'; import path from 'path'; import { spawn } from 'child_process';
 const ROOT=process.cwd(), OUT=path.join(ROOT,'out-mosu'); fs.mkdirSync(OUT,{recursive:true});
@@ -15,7 +16,7 @@ fs.writeFileSync(path.join(OUT,'stiri.json'),JSON.stringify({data:new Date().toI
 const srv=spawn('python3',['-m','http.server','8090'],{cwd:path.join(ROOT,'mosu'),stdio:'ignore'});
 await new Promise(r=>setTimeout(r,1500));
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']});
-const ctx=await b.newContext({acceptDownloads:true}); const p=await ctx.newPage();
+const ctx=await b.newContext({acceptDownloads:true}); const p=await ctx.newPage(); await attachVideo(p,OUT);
 p.on('pageerror',e=>console.log('EROARE PAGINĂ:',String(e)));
 p.on('console',m=>console.log('pagina:',m.text().slice(0,300)));
 const asteptate=[]; p.on('download',d=>asteptate.push(d.saveAs(path.join(OUT,d.suggestedFilename())).then(()=>console.log('salvat',d.suggestedFilename()))));

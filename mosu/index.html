@@ -378,13 +378,14 @@ async function makeVoice(){
   status('Moșu\' citește scenariul… (15–60 s)',null);
   // turns: consecutive lines of the same speaker; the hook belongs to Moșu'
   const turns=[];const add=(who,txt)=>{txt=String(txt||'').trim();if(!txt)return;const lt=turns[turns.length-1];if(lt&&lt.who===who)lt.txt+=' '+txt;else turns.push({who,txt})};
-  if(script.horoscop){add('olga',script.hook);script.lines.forEach(l=>add('olga',l.text))}else{add('mosu',script.hook);script.lines.forEach(l=>add(isRep(l)?repOf(l):'mosu',l.text))}
+  if(script.horoscop){add('olga',script.hook);script.lines.forEach(l=>add('olga',l.text))}else{add('mosu',script.hook);script.lines.forEach(l=>add(String(l.vorbitor).toLowerCase()==='olga'?'olga':isRep(l)?repOf(l):'mosu',l.text))}
   const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Kore':tu.who==='olga'?'Aoede':$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
   const sr=bufs[0].sampleRate,gap=Math.round(sr*0.22);let n=0;bufs.forEach(x=>n+=x.length+gap);const ac=getCtx(),buf=ac.createBuffer(1,n,sr),out=buf.getChannelData(0);let o=0;
   for(const x of bufs){let ch=x.getChannelData(0);if(x.sampleRate!==sr){const r=x.sampleRate/sr,nn=Math.floor(ch.length/r),y=new Float32Array(nn);for(let i=0;i<nn;i++)y[i]=ch[Math.floor(i*r)];ch=y}
     let mx=0;for(let i=0;i<ch.length;i++){const a2=Math.abs(ch[i]);if(a2>mx)mx=a2}const g=mx>0?0.9/mx:1;for(let i=0;i<ch.length;i++)out[o+i]=ch[i]*g;o+=ch.length+gap}
   console.log('Voce: '+turns.length+' ture ('+turns.map(x=>x.who==='mosu'?'Moșu\'':x.who).join(' → ')+')');
   const pv=processVoice(buf);voice={buf:pv.nb,tl:align(buf,pv.map,pv.nb),music:null};
+  if(window.__align){try{const ws=await window.__align(wavB64(pv.nb),[script.hook,...script.lines.map(l=>l.text)].join(' '));const tl2=alignFromWords(ws,pv.nb);if(tl2){voice.tl=tl2;console.log('Subtitrare: Whisper ('+ws.length+' cuvinte)')}}catch(e){console.log('Whisper n-a mers: '+e.message)}}
   if($('#music')?.checked!==false){try{voice.music=await makeMusic(buf.duration+0.5)}catch(e){console.log('muzica: '+e.message)}}
   return voice}
 
@@ -447,14 +448,35 @@ function align(buf,map,out){map=map||(t=>t);out=out||buf;
     const list=ws.map((w,i)=>{const s=map(a+(b-a)*c/wsum);c+=wt[i];return{w,s,e:map(a+(b-a)*c/wsum)}});
     words.push(...list);sents.push({s:map(a),e:map(b),line:u.line,words:list})});
   // caption chunks: phrases of max 6 words / 40 chars, never across a sentence
-  const chunks=[];sents.forEach(se=>{let cur=[];const flush=()=>{if(cur.length)chunks.push({s:cur[0].s,e:cur[cur.length-1].e,words:cur,line:se.line});cur=[]};
-    se.words.forEach(w=>{const l=cur.reduce((a,x)=>a+x.w.length+1,0);if(cur.length>=6||(cur.length&&l+w.w.length>40))flush();cur.push(w)});flush()});
-  for(let i=0;i<chunks.length-1;i++)if(chunks[i+1].s-chunks[i].e<0.5)chunks[i].e=chunks[i+1].s;
+  const chunks=makeChunks(sents);
   const lineStart=script.lines.map((l,i)=>{const s=sents.find(x=>x.line===i);return s?s.s:null});
   const och=out.getChannelData(0),env=[];const step=Math.round(out.sampleRate/30);let mx=1e-6;for(let i=0;i*step<och.length;i++){let s=0;const e=Math.min(och.length,(i+1)*step);for(let j=i*step;j<e;j++)s+=och[j]*och[j];const v=Math.sqrt(s/Math.max(1,e-i*step));env.push(v);if(v>mx)mx=v}
   const hs=sents.filter(x=>x.line===-1);
   return{chunks,lineStart,env:env.map(v=>v/mx),dur:out.duration+0.4,hookEnd:hs.length?hs[hs.length-1].e:3,chunkStarts:chunks.map(c=>c.s)}}
 
+
+// captions from the real word times (Whisper): match the script words to what was heard
+const normW=w=>String(w).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+function makeChunks(sents){const chunks=[];sents.forEach(se=>{let cur=[];const flush=()=>{if(cur.length)chunks.push({s:cur[0].s,e:cur[cur.length-1].e,words:cur,line:se.line});cur=[]};
+    se.words.forEach(w=>{const l=cur.reduce((a,x)=>a+x.w.length+1,0);if(cur.length>=4||(cur.length&&l+w.w.length>26))flush();cur.push(w)});flush()});
+  for(let i=0;i<chunks.length-1;i++)if(chunks[i+1].s-chunks[i].e<0.6)chunks[i].e=chunks[i+1].s;return chunks}
+function alignFromWords(heard,out){if(!Array.isArray(heard)||heard.length<3)return null;
+  const units=[];const push=(txt,line)=>{(String(txt||'').replace(/(\d)([.,])(?=\d)/g,(m,d,p)=>d+(p===','?'':'')).match(/[^.!?…,;:]+[.!?…,;:]*/g)||[]).map(x=>x.replace(//g,',').replace(//g,'.').trim()).filter(Boolean).forEach(x=>units.push({txt:x,line}))};
+  push(script.hook,-1);script.lines.forEach((l,i)=>push(l.text,i));
+  const sw=[];units.forEach((u,k)=>u.txt.split(/\s+/).filter(Boolean).forEach(w=>sw.push({w,u:k,n:normW(w)})));
+  const hw=heard.map(h=>({n:normW(h.w),s:+h.s,e:+h.e})).filter(h=>isFinite(h.s));const A=sw.length,B=hw.length;if(!A||!B)return null;
+  const sim=(a,b)=>{if(!a||!b)return 0;if(a===b)return 1;if(a.length>3&&b.length>3&&(a.startsWith(b.slice(0,4))||b.startsWith(a.slice(0,4))))return 0.7;return /\d/.test(a)&&/\d/.test(b)?0.6:0};
+  // dynamic programming alignment
+  const W=B+1,sc=new Float32Array((A+1)*W),bk=new Uint8Array((A+1)*W);for(let i=1;i<=A;i++){sc[i*W]=-0.4*i;bk[i*W]=1}for(let j=1;j<=B;j++){sc[j]=-0.4*j;bk[j]=2}
+  for(let i=1;i<=A;i++)for(let j=1;j<=B;j++){const m=sim(sw[i-1].n,hw[j-1].n),d=sc[(i-1)*W+j-1]+(m?m:-0.6),u=sc[(i-1)*W+j]-0.4,l=sc[i*W+j-1]-0.4;let best=d,bb=0;if(u>best){best=u;bb=1}if(l>best){best=l;bb=2}sc[i*W+j]=best;bk[i*W+j]=bb}
+  const T=new Array(A).fill(null);let i=A,j=B,hit=0;while(i>0&&j>0){const b2=bk[i*W+j];if(b2===0){if(sim(sw[i-1].n,hw[j-1].n)){T[i-1]={s:hw[j-1].s,e:hw[j-1].e};hit++}i--;j--}else if(b2===1)i--;else j--}
+  if(hit<A*0.45)return null;
+  // fill words that were not heard clearly by interpolation
+  for(let k=0;k<A;k++)if(!T[k]){let p=k-1;while(p>=0&&!T[p])p--;let q=k+1;while(q<A&&!T[q])q++;const ps=p>=0?T[p].e:0,qs=q<A?T[q].s:ps+0.4*(q-p),gap=(qs-ps)/(q-p);T[k]={s:ps+gap*(k-p-1),e:ps+gap*(k-p)}}
+  const sents=units.map((u,k)=>{const ws=sw.map((x,idx)=>({...x,idx})).filter(x=>x.u===k).map(x=>({w:x.w,s:T[x.idx].s,e:Math.max(T[x.idx].s+0.08,T[x.idx].e)}));return{s:ws[0].s,e:ws[ws.length-1].e,line:u.line,words:ws}});
+  const chunks=makeChunks(sents),lineStart=script.lines.map((l,k)=>{const x=sents.find(y=>y.line===k);return x?Math.max(0,x.s-0.05):null});
+  const och=out.getChannelData(0),env=[];const step=Math.round(out.sampleRate/30);let mx=1e-6;for(let q=0;q*step<och.length;q++){let s2=0;const e=Math.min(och.length,(q+1)*step);for(let r=q*step;r<e;r++)s2+=och[r]*och[r];const v=Math.sqrt(s2/Math.max(1,e-q*step));env.push(v);if(v>mx)mx=v}
+  const hs=sents.filter(x=>x.line===-1);return{chunks,lineStart,env:env.map(v=>v/mx),dur:out.duration+0.4,hookEnd:hs.length?hs[hs.length-1].e:3,chunkStarts:chunks.map(c=>c.s)}}
 /* ---------- Drawing ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
 const F=(w,s)=>`${w} ${s}px Montserrat,"Arial Black",Arial,sans-serif`;
@@ -531,7 +553,7 @@ function hookOpener(t,tl){const he=Math.max(2.6,tl.hookEnd);if(t>he+0.15)return 
 /* ---------- Stil documentar: fundal încețoșat, poze printate, subtitrare elegantă ---------- */
 const FS=(w,sz)=>`${w} ${sz}px Lora,Georgia,"Times New Roman",serif`;
 const ease=p=>1-Math.pow(1-Math.min(1,Math.max(0,p)),3);
-function safe(){return LAY.land?{x0:100,x1:1820,y0:56,y1:1024,cx:960,capY:118,cy:590,pw:1080,ph:690}:{x0:72,x1:928,y0:250,y1:1440,cx:500,capY:350,cy:905,pw:780,ph:640}}
+function safe(){return LAY.land?{x0:100,x1:1820,y0:56,y1:1024,cx:960,capY:118,cy:590,pw:1080,ph:690}:{x0:72,x1:928,y0:250,y1:1440,cx:500,capY:1222,cy:820,pw:780,ph:600}}
 function blurOf(im){if(im._bl)return im._bl;const c=document.createElement('canvas'),sc=Math.min(1,200/Math.max(im.width,im.height));c.width=Math.max(8,Math.round(im.width*sc));c.height=Math.max(8,Math.round(im.height*sc));
   const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);try{const d=document.createElement('canvas');d.width=c.width;d.height=c.height;const y=d.getContext('2d');y.filter='blur(5px)';y.drawImage(c,0,0);y.filter='none';im._bl=d}catch(e){im._bl=c}return im._bl}
 let vig=null;
@@ -557,6 +579,10 @@ function metal(text,cx,cy,size,maxW,red,p){const e=ease(p/0.5);ctx.save();ctx.gl
     if(red){g.addColorStop(0,'#ff7a7a');g.addColorStop(0.5,'#d8111f');g.addColorStop(0.53,'#a10712');g.addColorStop(1,'#e33b3b')}else{g.addColorStop(0,'#ffffff');g.addColorStop(0.48,'#c8cbd0');g.addColorStop(0.53,'#888c93');g.addColorStop(1,'#eceef0')}
     for(const q of L){ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=26;ctx.shadowOffsetY=12;ctx.fillStyle='#1b1d21';ctx.fillText(q.w,x+3,y+6);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
       ctx.fillStyle=g;ctx.fillText(q.w,x,y);ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.strokeText(q.w,x,y);x+=q.m+sp}});ctx.restore()}
+function burst(cx,cy,r,p,col1,col2){const e=easeBack(p/0.3);if(e<=0)return;ctx.save();ctx.translate(cx,cy);ctx.rotate(p*0.15);ctx.scale(e,e);const n=16;
+  const path=(rr2,k2)=>{ctx.beginPath();for(let k=0;k<n*2;k++){const a=k*Math.PI/n,rad=k%2?rr2*0.62:rr2*(0.92+0.16*rnd(k+k2));k?ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad):ctx.moveTo(Math.cos(a)*rad,Math.sin(a)*rad)}ctx.closePath()};
+  path(r,1);ctx.fillStyle=col1;ctx.fill();ctx.lineWidth=8;ctx.strokeStyle='#120a08';ctx.stroke();path(r*0.68,7);ctx.fillStyle=col2;ctx.fill();const g=ctx.createRadialGradient(0,0,0,0,0,r*0.45);g.addColorStop(0,'rgba(255,255,230,1)');g.addColorStop(1,'rgba(255,255,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*0.45,0,7);ctx.fill();ctx.restore()}
+function sfxWord(txt,x,y,p,rot){const e=easeBack(p/0.25);if(e<=0||p>2.2)return;ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(e,e);ctx.font=F(900,LAY.land?70:76);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=14;ctx.strokeStyle='#120a08';ctx.strokeText(txt,0,0);ctx.fillStyle='#FFD60A';ctx.fillText(txt,0,0);ctx.restore()}
 function countText(big,p){const m=String(big).match(/^([^0-9]*)([0-9][0-9.,]*[0-9]|[0-9])(.*)$/);if(!m)return big;const raw=m[2];let dec=0,val;
   if(/,\d+$/.test(raw)){dec=raw.split(',').pop().length;val=parseFloat(raw.replace(/\./g,'').replace(',','.'))}else val=parseFloat(raw.replace(/[.,]/g,''));if(!isFinite(val))return big;
   const v=val*ease(p/0.9);let txt=dec?v.toFixed(dec).replace('.',','):String(Math.round(v));const [ip,dp]=txt.split(',');txt=(/\./.test(raw)||val>=10000?ip.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):ip)+(dp!=null?','+dp:'');return m[1]+txt+m[3]}
@@ -583,7 +609,7 @@ function menu(items,title,cx,cy,maxW,p,ld){const{a,dy}=enter(p);ctx.save();ctx.g
     ctx.font=F(700,40);ctx.textAlign='right';ctx.fillText('›',w/2-36,y+(rh-12)/2);ctx.textAlign='left'});ctx.restore()}
 const cardOf=l=>l&&l.card&&l.card.type&&l.card.type!=='none'&&String(l.card.big||'').trim()?l.card:null;
 const srcName=()=>{const m=String(script&&script.source_tag||'').match(/:\s*([^,]+)/);return m?m[1].trim():'Presa'};
-function scene(i,lt,ld,t,amp){if(script.horoscop&&horoScene(i,lt,t,amp))return{sfx:''};const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
+function scene(i,lt,ld,t,amp){if((script.horoscop||String((script.lines[i]||{}).vorbitor).toLowerCase()==='olga')&&horoScene(i,lt,t,amp))return{sfx:''};const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
   if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
   if(line.persona&&personaScene(i,lt,t))return{sfx:'poza'};
   if(isChichita(line)&&CUT.normal){studio(i,lt,t,amp,false,0);return{sfx:'lovitura'}}
@@ -593,7 +619,7 @@ function scene(i,lt,ld,t,amp){if(script.horoscop&&horoScene(i,lt,t,amp))return{s
   if(ty==='compare'&&compare(c,S,lt))return{sfx:'clic'};
   if(ty==='timeline'&&timeline(c,S,lt))return{sfx:'ting'};
   if(ty==='number'&&/%/.test(c.big)&&i%2===0&&gauge(c.big,c.small,S.cx,S.cy-(LAY.land?40:60),LAY.land?220:260,lt))return{sfx:'lovitura'};
-  if(ty==='number'){const lng=String(c.big).length>7;metal(countText(c.big,lt),S.cx,S.cy-30,lng?(LAY.land?150:130):(LAY.land?210:190),mw-40,false,lt);if(c.small){const r=serifLines(c.small,LAY.land?44:46,mw-60,2,600);const extra=lng?(LAY.land?70:90):0;ctx.globalAlpha=ease((lt-0.4)/0.4);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';
+  if(ty==='number'){const lng=String(c.big).length>7;if(i%2===1){burst(S.cx,S.cy-30,LAY.land?300:330,lt-0.05,'#ff7a1a','#ffd23c');sfxWord(['BUM!','POC!','ZBANG!'][i%3],S.cx+(LAY.land?330:230),S.cy-(LAY.land?250:300),lt-0.15,0.12)}metal(countText(c.big,lt),S.cx,S.cy-30,lng?(LAY.land?150:130):(LAY.land?210:190),mw-40,false,lt);if(c.small){const r=serifLines(c.small,LAY.land?44:46,mw-60,2,600);const extra=lng?(LAY.land?70:90):0;ctx.globalAlpha=ease((lt-0.4)/0.4);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';
     r.lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+r.sp*(L.length-1);let x=S.cx-tw/2;for(const q of L){ctx.fillText(q.w,x,S.cy+(LAY.land?120:130)+extra+j*r.fs*1.25);x+=q.m+r.sp}});ctx.globalAlpha=1}return{sfx:'lovitura'}}
   if(ty==='quote'){clipping(c.big,c.small,srcName(),S.cx,S.cy,LAY.land?1100:mw-20,lt);return{sfx:'hartie'}}
   if(ty==='list'){const sw=!/[|;\n]/.test(c.big)&&/[|;\n]/.test(c.small||''),lb=sw?c.small:c.big,lt2=sw?c.big:c.small;const items=String(lb).split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,4);menu(items,lt2,S.cx,S.cy,LAY.land?900:mw-20,lt,ld);return{sfx:'clic',n:items.length}}
@@ -608,19 +634,20 @@ function scene(i,lt,ld,t,amp){if(script.horoscop&&horoScene(i,lt,t,amp))return{s
     if(two&&lt>half){const W1=LAY.land?S.pw*0.62:S.pw*0.78,H1=LAY.land?S.ph*0.8:S.ph*0.62;
       photo(pic.img,S.cx-(LAY.land?250:90),S.cy-(LAY.land?20:150),W1,H1,rot,lt+9,null);r=photo(pic.alt.img,S.cx+(LAY.land?260:90),S.cy+(LAY.land?50:170),W1,H1,-rot*1.4,lt-half,null)}
     else r=photo(pic.img,S.cx,S.cy,S.pw,S.ph,rot,lt,null)}
-  if(ty==='keyword'&&r){if(i%2===0)sticker(c.big,S.cx,S.cy-r.h/2-(LAY.land?10:20),mw,['#E8173A','#FFD60A','#22b45a'][Math.floor(i/2)%3],lt-0.3,-0.045,'center');else{const ly=Math.min(S.y1-70,S.cy+r.h/2+(LAY.land?20:30));label(c.big,c.small,Math.max(S.x0,S.cx-r.w/2+(LAY.land?-30:-10)),ly,LAY.land?900:mw,lt-0.35)}}
+  if(ty==='keyword'&&r){if(i%2===0)sticker(c.big,S.cx,S.cy-r.h/2-(LAY.land?10:20),mw,['#E8173A','#FFD60A','#22b45a'][Math.floor(i/2)%3],lt-0.3,-0.045,'center');else{const ly=LAY.land?Math.min(S.y1-70,S.cy+r.h/2+20):S.cy-r.h/2+130;label(c.big,c.small,Math.max(S.x0,S.cx-r.w/2+(LAY.land?-30:-10)),ly,LAY.land?900:mw,lt-0.35)}}
   if(r&&!showMosu){const ic=iconFor(line.text);if(ic==='x')drawIcon('x',S.cx,S.cy,Math.min(r.w,r.h)*0.55,lt-0.5,t);else if(ic==='q')drawIcon('q',S.cx+r.w/2-40,S.cy-r.h/2+10,LAY.land?120:130,lt-0.3,t);else if(ic==='up'||ic==='down')drawIcon(ic,S.cx+r.w/2-50,S.cy+r.h/2-70,LAY.land?110:120,lt-0.3,t);else if(ic==='coins')drawIcon('coins',S.cx,S.cy,LAY.land?110:120,lt,t)}
   return{sfx:'poza'}}
-function capDoc(tl,t){if(kineticNow){kineticNow=false;return}t+=0.18;const c=tl.chunks.find(x=>t>=x.s-0.08&&t<x.e+0.3);if(!c)return;const S=safe(),line=c.line>=0?script.lines[c.line]:null,cd=cardOf(line);
+function capDoc(tl,t){if(kineticNow){kineticNow=false;return}t+=0.06;const c=tl.chunks.find(x=>t>=x.s-0.05&&t<x.e+0.15);if(!c)return;const S=safe(),line=c.line>=0?script.lines[c.line]:null,cd=cardOf(line);
   const kw=new Set(String(cd?(cd.big+' '+(cd.small||'')):(c.line<0?script.hook_vizual||'':'')).toLowerCase().split(/[^a-zăâîșțşţ0-9]+/i).filter(w=>w.length>3));
-  const fs=LAY.land?54:64;const ws=c.words.map(w=>({w:w.w,s:w.s}));ctx.font=FS(600,fs);const{lines,sp}=wrap(ws,LAY.land?1500:S.x1-S.x0-10);const lh=fs*1.32,y0=S.capY-(lines.length-1)*lh/2;
-  ctx.textBaseline='middle';ctx.textAlign='left';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=14;ctx.shadowOffsetY=3;
-  lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+sp*(L.length-1);let x=S.cx-tw/2;for(const q of L){const a=Math.min(1,Math.max(0,(t-q.s+0.06)/0.14));if(a>0){const bare=q.w.toLowerCase().replace(/[^a-zăâîșțşţ0-9]/gi,'');
-      ctx.globalAlpha=a;ctx.fillStyle=(kw.has(bare)||/\d/.test(q.w))?'#ef3b4a':'#f1efe9';ctx.fillText(q.w,x,y0+j*lh)}x+=q.m+sp}});
-  ctx.globalAlpha=1;ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0}
+  const L=LAY.land,fs=L?58:64;ctx.font=F(900,fs);const ws=c.words.map(w=>({w:String(w.w).toLocaleUpperCase('ro'),o:w.w,s:w.s,e:w.e}));const r0=wrap(ws,L?1400:S.x1-S.x0-60),lines=r0.lines,sp=r0.sp*1.7+8;const lh=fs*1.12,y0=S.capY-(lines.length-1)*lh/2;
+  const pa=Math.min(1,(t-c.s+0.05)/0.07);ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineJoin='round';
+  lines.forEach((L2,j)=>{const tw=L2.reduce((a,x)=>a+x.m,0)+sp*(L2.length-1);let x=S.cx-tw/2;for(const q of L2){const bare=String(q.o).toLowerCase().replace(/[^a-zăâîșțşţ0-9]/gi,''),now=t>=q.s-0.04&&t<(q.e||q.s+0.3)+0.06,key=kw.has(bare)||/\d/.test(q.w);
+      ctx.save();ctx.globalAlpha=pa;ctx.translate(x+q.m/2,y0+j*lh);const sc2=now?1.1:1;ctx.scale(sc2,sc2);ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=18;ctx.shadowOffsetY=4;
+      ctx.lineWidth=fs*0.16;ctx.strokeStyle='#0a0a0c';ctx.strokeText(q.w,-q.m/2,0);ctx.shadowColor='transparent';ctx.fillStyle=key?'#FFD60A':(now?'#ffffff':'#f2f2f2');ctx.fillText(q.w,-q.m/2,0);ctx.restore();x+=q.m+sp}});
+  ctx.globalAlpha=1}
 function credits(i,lt,ld){const S=safe();if(sceneKind==='studio'){sceneKind='';return}const pic=i>=0?imgs[i]:null,line=i>=0?script.lines[i]:null;let cr='';if(pic&&!line.rehook&&!(cardOf(line)&&/number|quote|list/.test(cardOf(line).type))){const two=pic.alt&&ld>3.4&&lt>ld*0.48;cr=(two?pic.alt:pic).credit}
   ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font=F(600,LAY.land?20:21);ctx.fillStyle='rgba(255,255,255,.55)';const src=String(script.source_tag||'');
-  if(cr)ctx.fillText(cr.slice(0,LAY.land?110:70),S.x0,S.y1-(LAY.land?30:32));if(src)ctx.fillText(src.slice(0,LAY.land?110:70),S.x0,S.y1);
+  const cy0=LAY.land?S.y1-30:S.y0+8,cy1=LAY.land?S.y1:S.y0+36;if(cr)ctx.fillText(cr.slice(0,LAY.land?110:70),S.x0,cy0);if(src)ctx.fillText(src.slice(0,LAY.land?110:70),S.x0,cy1);
   if(chapterInfo&&LAY.land){ctx.font=F(700,22);const ct=chapterInfo.label,cw=ctx.measureText(ct).width+30;ctx.fillStyle='rgba(14,16,20,.85)';ctx.fillRect(S.x1-cw,S.y1-28,cw,40);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(ct,S.x1-cw+15,S.y1-8)}}
 function opener(t,tl){if(script.horoscop&&CUT.olga){horoScene(-1,t,t,0);return}const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,Math.min(1,t/6));const v=String(script.hook_vizual||'').trim().toLocaleUpperCase('ro');
   {const a=ease((t-0.05)/0.4);ctx.save();ctx.globalAlpha=a;ctx.font=F(800,LAY.land?30:32);ctx.fillStyle='#d9d9d9';ctx.textAlign='center';ctx.textBaseline='middle';const d=dataZilei();
@@ -675,9 +702,9 @@ function desk(L,t){const dy=L?740:1085,dh=L?250:255,dx0=L?260:40,dx1=L?1660:1040
   // red LED edge
   ctx.save();ctx.shadowColor='#ff2a44';ctx.shadowBlur=24;ctx.strokeStyle='#ff3a52';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(dx0+20,dy+12);ctx.quadraticCurveTo(cx,dy+(L?56:62),dx1-20,dy+12);ctx.stroke();ctx.restore();
   // logo panel
-  const lw=L?640:620,lh=L?96:104,ly=dy+(L?78:86);const lg=ctx.createLinearGradient(0,ly,0,ly+lh);lg.addColorStop(0,'#f0243c');lg.addColorStop(1,'#9c0a1a');ctx.fillStyle=lg;rr(cx-lw/2,ly,lw,lh,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(cx-lw/2+10,ly+4,lw-20,3);
+  const lw=L?640:520,lh=L?96:76,ly=dy+(L?78:196);const lg=ctx.createLinearGradient(0,ly,0,ly+lh);lg.addColorStop(0,'#f0243c');lg.addColorStop(1,'#9c0a1a');ctx.fillStyle=lg;rr(cx-lw/2,ly,lw,lh,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(cx-lw/2+10,ly+4,lw-20,3);
   ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx-lw/2+56,ly+lh/2,26,0,7);ctx.stroke();ctx.beginPath();ctx.ellipse(cx-lw/2+56,ly+lh/2,11,26,0,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-lw/2+30,ly+lh/2);ctx.lineTo(cx-lw/2+82,ly+lh/2);ctx.stroke();
-  ctx.font=F(900,L?46:50);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText("MOȘU' LA ȘTIRI",cx+28,ly+lh/2+2);
+  ctx.font=F(900,L?46:40);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText("MOȘU' LA ȘTIRI",cx+28,ly+lh/2+2);
   // papers + monitor on the desk
   ctx.save();ctx.translate(cx-(L?330:300),dy-6);ctx.rotate(-0.08);ctx.fillStyle='#eef0f3';ctx.fillRect(-60,-12,120,22);ctx.restore();
   ctx.fillStyle='#0a0d14';ctx.fillRect(cx+(L?300:290),dy-70,110,66);ctx.fillStyle='#2b6cff';ctx.globalAlpha=0.5+0.2*Math.sin(t*2);ctx.fillRect(cx+(L?306:296),dy-64,98,54);ctx.globalAlpha=1;
@@ -730,14 +757,14 @@ function field(i,lt,t,amp){if(!CUT[REPS[repOf(script.lines[i])].cut])return fals
   const k=close?(L?0.7:0.82):(L?0.52:0.62),hx=close?(L?1300:S.x1-260):(L?1450:S.x1-210),hy=close?(L?500:960):(L?560:1000);
   const R=REPS[repOf(line)];cutGlow(R.cut,hx-540*k,hy-860*k,k,t,amp,'rgba(255,220,170,.55)');
   pin(String(line.loc||script.loc||'').toLocaleUpperCase('ro').slice(0,22),S.x0,L?190:470,lt);
-  lowerThird(R.nume+' · REPORTER',line.titlu_jos||script.hook_vizual,S.x0,L?830:1215,L?760:S.x1-S.x0-150,lt,L);
+  lowerThird(R.nume+' · REPORTER',line.titlu_jos||script.hook_vizual,S.x0,L?830:1318,L?760:S.x1-S.x0-150,lt,L);
   if(c&&c.type==='number')metal(countText(c.big,lt),L?620:S.x0+250,L?420:690,L?150:130,L?700:460,false,lt);
   else if(c&&(c.type==='keyword'||c.type==='list'))label(String(c.big).split(/\s*[|;\n]\s*/)[0],c.small,S.x0,L?600:820,L?800:560,lt-0.3);
   return true}
 function split(i,lt,t,amp){const R2=REPS[repOf(script.lines[i+1])];if(!CUT.normal||!CUT[R2.cut])return false;const S=safe(),L=LAY.land,pic=imgs[i+1]||imgs[i]||imgs.find(Boolean);
   docBg(pic&&pic.img,0);ctx.fillStyle='rgba(4,8,18,.55)';ctx.fillRect(0,0,W,H);
-  const e=ease(lt/0.45);const boxes=L?[[100,200,850,560],[970,200,850,560]]:[[72,505,856,400],[72,935,856,400]];
-  const hy=L?130:450;ctx.fillStyle='#E8173A';ctx.fillRect(boxes[0][0],hy,L?360:340,50);ctx.font=F(900,L?30:30);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('ÎN LEGĂTURĂ',boxes[0][0]+20,hy+26);
+  const e=ease(lt/0.45);const boxes=L?[[100,200,850,560],[970,200,850,560]]:[[72,370,856,370],[72,760,856,370]];
+  const hy=L?130:300;ctx.fillStyle='#E8173A';ctx.fillRect(boxes[0][0],hy,L?360:340,50);ctx.font=F(900,L?30:30);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('ÎN LEGĂTURĂ',boxes[0][0]+20,hy+26);
   boxes.forEach((bx,j)=>{let[x,y,w,h]=bx;const off=(1-e)*(j?1:-1)*(L?300:500);x+=L?off:0;y+=L?0:0;ctx.save();ctx.globalAlpha=e;if(!L)ctx.translate(off,0);
     ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=30;ctx.fillStyle='#fff';ctx.fillRect(x-5,y-5,w+10,h+10);ctx.restore();
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
@@ -796,7 +823,7 @@ function gauge(big,small,cx,cy,r,p){const v=parseFloat(String(big).replace(/[^\d
   metal(countText(big,p),cx,cy+r*0.62,r*0.42,r*1.8,false,p);if(small){const rr2=serifLines(small,LAY.land?40:44,r*2.4,2,600);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';rr2.lines.forEach((L2,j)=>{const tw=L2.reduce((a,x)=>a+x.m,0)+rr2.sp*(L2.length-1);let x=cx-tw/2;for(const q of L2){ctx.fillText(q.w,x,cy+r*1.08+j*rr2.fs*1.25);x+=q.m+rr2.sp}})}return true}
 // compare bars: big "7,8%|5,3%", small "2025|2026"
 function compare(c,S,p){const vals=String(c.big).split('|').map(x=>x.trim()).slice(0,3),labs=String(c.small||'').split('|').map(x=>x.trim());const nums=vals.map(x=>parseFloat(x.replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'))||0);
-  if(vals.length<2)return false;const mx=Math.max(...nums,1e-9),n=vals.length,bw=LAY.land?200:170,gap=LAY.land?120:80,tot=n*bw+(n-1)*gap,x0=S.cx-tot/2,base=S.cy+(LAY.land?250:300),hmax=LAY.land?520:560;
+  if(vals.length<2)return false;const mx=Math.max(...nums,1e-9),n=vals.length,bw=LAY.land?200:170,gap=LAY.land?120:80,tot=n*bw+(n-1)*gap,x0=S.cx-tot/2,base=S.cy+(LAY.land?250:220),hmax=LAY.land?520:520;
   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x0-40,base,tot+80,4);
   vals.forEach((v,k)=>{const e=ease((p-0.2-k*0.35)/0.7),h=hmax*(nums[k]/mx)*e,x=x0+k*(bw+gap),top=nums[k]===mx;const g=ctx.createLinearGradient(0,base-h,0,base);g.addColorStop(0,top?'#ff3550':'#d9dde3');g.addColorStop(1,top?'#9c0a1a':'#6f747c');ctx.fillStyle=g;ctx.fillRect(x,base-h,bw,h);
     if(e>0.05){ctx.font=F(900,LAY.land?54:56);ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=8;ctx.strokeStyle='#111';ctx.strokeText(v,x+bw/2,base-h-12);ctx.fillStyle='#fff';ctx.fillText(v,x+bw/2,base-h-12)}
@@ -806,7 +833,7 @@ function timeline(c,S,p){const ys=String(c.big).split('|').map(x=>x.trim()).slic
   if(L){const x0=S.x0+120,x1=S.x1-120,y=S.cy;ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();const pr=ease(p/1.2);ctx.strokeStyle='#E8173A';ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x0+(x1-x0)*pr,y);ctx.stroke();
     ys.forEach((yr,k)=>{const x=x0+(x1-x0)*k/(n-1),e=easeBack((p-0.2-k*0.4)/0.4);if(e<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(e,e);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();ctx.fillStyle='#E8173A';ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.fill();ctx.restore();
       ctx.globalAlpha=Math.min(1,e);ctx.font=F(900,54);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(yr,x,y-40);if(fs2[k]){const r=serifLines(fs2[k],34,(x1-x0)/n-20,3,600);ctx.fillStyle='#e6e4df';ctx.textBaseline='top';r.lines.forEach((L2,j)=>{ctx.fillText(L2.map(q=>q.w).join(' '),x,y+40+j*r.fs*1.2)})}ctx.globalAlpha=1})}
-  else{const x=S.x0+120,y0=S.y0+260,y1=S.y1-120;ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();const pr=ease(p/1.2);ctx.strokeStyle='#E8173A';ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0+(y1-y0)*pr);ctx.stroke();
+  else{const x=S.x0+120,y0=S.y0+250,y1=S.y0+820;ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();const pr=ease(p/1.2);ctx.strokeStyle='#E8173A';ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0+(y1-y0)*pr);ctx.stroke();
     ys.forEach((yr,k)=>{const y=y0+(y1-y0)*k/(n-1),e=easeBack((p-0.2-k*0.4)/0.4);if(e<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(e,e);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();ctx.fillStyle='#E8173A';ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.fill();ctx.restore();
       ctx.globalAlpha=Math.min(1,e);ctx.font=F(900,58);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(yr,x+50,y-24);if(fs2[k]){const r=serifLines(fs2[k],36,S.x1-x-80,2,600);ctx.fillStyle='#e6e4df';r.lines.forEach((L2,j)=>{ctx.fillText(L2.map(q=>q.w).join(' '),x+50,y+26+j*r.fs*1.2)})}ctx.globalAlpha=1})}
   return true}
@@ -827,7 +854,7 @@ function roMap(city,S,p,t){const L=LAY.land,bw=L?1100:S.x1-S.x0,bh=bw*0.72,x0=S.
 let kineticNow=false;
 function kinetic(i,lt,ld,t){const line=script.lines[i],ws=String(line.text||'').split(/\s+/).filter(Boolean),groups=[];for(let k=0;k<ws.length;k+=2)groups.push(ws.slice(k,k+2).join(' '));if(!groups.length)return false;
   docBg((imgs.find(Boolean)||{}).img,0);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);const S=safe();const per=Math.max(0.35,ld*0.92/groups.length),k=Math.min(groups.length-1,Math.floor(lt/per)),lp=lt-k*per;
-  const sc=1.6-0.6*ease(lp/0.16),sh=lp<0.12?(1-lp/0.12)*14:0;ctx.save();ctx.translate((rnd(t*60)-0.5)*sh,(rnd(t*61)-0.5)*sh);ctx.translate(S.cx,S.cy);ctx.scale(sc,sc);metal(groups[k].toLocaleUpperCase('ro'),0,0,LAY.land?190:170,S.x1-S.x0-20,k===groups.length-1,3);ctx.restore();
+  const sc=1.6-0.6*ease(lp/0.16),sh=lp<0.12?(1-lp/0.12)*14:0;ctx.save();ctx.translate((rnd(t*60)-0.5)*sh,(rnd(t*61)-0.5)*sh);if(lp<0.6)burst(S.cx,S.cy,(LAY.land?260:300),lp*1.2,'rgba(232,23,58,.85)','rgba(255,120,60,.85)');ctx.translate(S.cx,S.cy);ctx.scale(sc,sc);metal(groups[k].toLocaleUpperCase('ro'),0,0,LAY.land?190:170,S.x1-S.x0-20,k===groups.length-1,3);ctx.restore();
   kineticNow=true;return true}
 // floating dust in the photo scenes
 function dust(t){ctx.save();ctx.globalCompositeOperation='lighter';for(let k=0;k<26;k++){const x=(rnd(k)*W+t*(10+rnd(k*2)*20))%W,y=(rnd(k*5)*H-t*(8+rnd(k*3)*14)+H*4)%H,r=1.5+rnd(k*7)*3.5;ctx.fillStyle=`rgba(255,230,190,${0.12+0.2*rnd(k*9)})`;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}ctx.restore()}
@@ -838,7 +865,7 @@ function personaScene(i,lt,t){const line=script.lines[i],key=String(line.persona
   const e=easeBack(lt/0.5),k=L?0.5:0.64,hx=L?W*0.3:S.cx,hy=(L?H*0.5:H*0.5)+(1-Math.min(1,e))*140;
   ctx.save();ctx.globalAlpha=Math.min(1,lt/0.25);cutGlow(key,hx-540*k,hy-860*k,k,t,0,'rgba(255,230,190,.6)');ctx.restore();
   sticker('EXEMPLU',L?S.x0+120:S.x0+110,L?S.y0+170:S.y0+260,300,'#FFD60A',lt-0.15,-0.06,'center');
-  lowerThird('EXEMPLU INVENTAT',line.persona_nume||PERSONE[key],S.x0,L?830:1215,L?760:S.x1-S.x0-60,lt,L);
+  lowerThird('EXEMPLU INVENTAT',line.persona_nume||PERSONE[key],S.x0,L?830:1318,L?760:S.x1-S.x0-60,lt,L);
   const c=cardOf(line);if(c&&c.type==='number')metal(countText(c.big,lt),L?W*0.7:S.cx,L?H*0.45:S.y0+430,L?170:120,L?700:S.x1-S.x0,false,lt);
   return true}
 // fine film grain: makes the picture feel less flat and less "computer"
@@ -864,9 +891,9 @@ function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
       const lk=1-Math.abs(p*2-1);if(lk>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W*0.85,H*0.2,0,W*0.85,H*0.2,W*0.9);lg.addColorStop(0,`rgba(255,190,120,${0.22*lk})`);lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore()}}}
   else paint(li,t);
   grain(t);credits(li,li>=0?t-ls:0,li>=0?nx(li)-ls:0);capDoc(tl,t);
-  if(li>=0&&/tem[ăa] pentru acas[ăa]/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('TEMĂ PENTRU ACASĂ',S.cx,S.y1-110,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
+  if(li>=0&&/tem[ăa] pentru acas[ăa]/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('TEMĂ PENTRU ACASĂ',S.cx,LAY.land?S.y1-110:S.y0+140,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
   if(!typeIntro&&t<0.5){ctx.fillStyle='rgba(0,0,0,'+(1-t/0.5)+')';ctx.fillRect(0,0,W,H)}
-  if(ctaYT){const end=playEnd||tl.dur,lt2=t-(end-3.2);if(lt2>0){const S=safe();sticker('EPISODUL ÎNTREG PE YOUTUBE',S.cx,S.y1-150,S.x1-S.x0,'#E8173A',lt2,-0.03,'center');sticker("CAUTĂ: MOȘU' LA ȘTIRI",S.cx,S.y1-60,S.x1-S.x0-120,'#FFD60A',lt2-0.25,0.02,'center')}}}
+  if(ctaYT){const end=playEnd||tl.dur,lt2=t-(end-3.2);if(lt2>0){const S=safe();sticker('EPISODUL ÎNTREG PE YOUTUBE',S.cx,LAY.land?S.y1-150:S.y0+110,S.x1-S.x0,'#E8173A',lt2,-0.03,'center');sticker("CAUTĂ: MOȘU' LA ȘTIRI",S.cx,LAY.land?S.y1-60:S.y0+200,S.x1-S.x0-120,'#FFD60A',lt2-0.25,0.02,'center')}}}
 
 function drawCover(){ctx.clearRect(0,0,W,H);bgFace(0,1,0);if(script&&script.cover){ctx.save();const txt=String(script.cover).toLocaleUpperCase('ro');
   textBlock(txt,W/2,H*0.74,150,W-140,3,900,'#FFD60A',22);ctx.restore()}chrome(0,1)}
@@ -875,15 +902,12 @@ draw(0,null);
 /* ---------- Play / record ---------- */
 function pickMime(){if(!window.MediaRecorder)return'';for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(MediaRecorder.isTypeSupported(m))return m;return''}
 let fontsOk=false;async function fonts(){if(fontsOk)return;try{await Promise.race([Promise.all(['900 84px Montserrat','800 34px Montserrat','700 54px Montserrat','600 56px Lora','700 52px Lora','italic 500 30px Lora'].map(f=>document.fonts.load(f,'AĂÂÎȘȚaăâîșț'))),sleep(5000)])}catch(e){}fontsOk=true}
-async function play(rec){
-  if(!voice)throw new Error('Întâi fă vocea.');
-  const my=++run,ac=getCtx();try{await ac.resume()}catch(e){}await fonts();
-  const src=ac.createBufferSource();src.buffer=voice.buf;const dest=ac.createMediaStreamDestination();const bus=ac.createDynamicsCompressor();bus.threshold.value=-8;bus.knee.value=6;bus.ratio.value=10;bus.attack.value=0.003;bus.release.value=0.15;bus.connect(dest);bus.connect(ac.destination);src.connect(bus);
-  let mr=null,chunks=[],mime='';
-  if(rec){if(!window.MediaRecorder||!cv.captureStream)throw new Error('Browserul nu poate înregistra video. Folosește Safari sau Chrome actualizat.');
-    mime=pickMime();const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(tr=>st.addTrack(tr));
-    mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:160e3}:{videoBitsPerSecond:8e6});mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};draw(0,voice);mr.start(500)}
-  const OFF=typeIntro?INTRO:0,t00=ac.currentTime+0.15,t0=t00+OFF;src.start(t0);const dur=playEnd?Math.min(voice.tl.dur,playEnd):voice.tl.dur;
+function wavB64(ab){const ch=ab.numberOfChannels,n=ab.length,sr=ab.sampleRate,buf=new ArrayBuffer(44+n*ch*2),v=new DataView(buf),w=(o,s2)=>{for(let i=0;i<s2.length;i++)v.setUint8(o+i,s2.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
+  const cs=[];for(let c=0;c<ch;c++)cs.push(ab.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,cs[c][i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true);o+=2}
+  const u=new Uint8Array(buf);let str='';for(let i=0;i<u.length;i+=32768)str+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(str)}
+async function scheduleMix(ac,bus,src,start){
+  const OFF=typeIntro?INTRO:0,t00=(start!=null?start:ac.currentTime+0.15),t0=t00+OFF;src.start(t0);const dur=playEnd?Math.min(voice.tl.dur,playEnd):voice.tl.dur;
   if(voice.music){const m=ac.createBufferSource();m.buffer=voice.music;const mg=ac.createGain();m.connect(mg);mg.connect(bus);
     const env=voice.tl.env;mg.gain.setValueAtTime(0.5,t0);for(let i=0;i<env.length;i+=3){const e=Math.max(env[i]||0,env[i+1]||0,env[i+2]||0);mg.gain.linearRampToValueAtTime(e>0.15?0.3:0.5,t0+i/30)}
     mg.gain.linearRampToValueAtTime(0,t0+dur);m.start(t00)}
@@ -902,6 +926,26 @@ async function play(rec){
      else if(l.rehook&&i%2===1){const n=Math.ceil(String(l.text||'').split(/\s+/).length/2),per=Math.max(0.35,ld*0.92/Math.max(1,n));for(let k=0;k<n;k++)fire('lovitura',at+k*per,0.28)}
      else if(ty==='list'){const n=String(c.big).split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,4).length,per=Math.max(0.6,(ld-0.6)/Math.max(1,n));for(let k=0;k<n;k++)fire('clic',at+0.5+k*per,0.4)}
      else{fire('poza'+(1+i%3),at,0.42);if(imgs[i]&&imgs[i].alt&&!l.rehook&&ld>3.4)fire('poza'+(1+(i+1)%3),at+ld*0.48,0.38);if(ty==='keyword')fire('clic',at+0.35,0.3)}})}
+  return{OFF,t00,t0,dur}}
+async function playOffline(){if(!voice)throw new Error('Întâi fă vocea.');await fonts();await loadSfx();
+  const OFF0=typeIntro?INTRO:0,durV=playEnd?Math.min(voice.tl.dur,playEnd):voice.tl.dur,total=0.15+OFF0+durV+0.3,sr=48000;
+  const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new O(2,Math.ceil(total*sr),sr);
+  const bus=oc.createDynamicsCompressor();bus.threshold.value=-8;bus.knee.value=6;bus.ratio.value=10;bus.attack.value=0.003;bus.release.value=0.15;bus.connect(oc.destination);
+  const src=oc.createBufferSource();src.buffer=voice.buf;src.connect(bus);const{OFF,t00,t0,dur}=await scheduleMix(oc,bus,src,0.15);
+  const audio=await oc.startRendering();await window.__vStart(wavB64(audio));
+  const FPS=30,N=Math.ceil((t0+dur)*FPS);for(let f=0;f<N;f++){const t=Math.max(-OFF,f/FPS-t0);try{draw(t,voice)}catch(e){if(!window.__drawErr){window.__drawErr=1;console.log('EROARE DESEN: '+e.message)}}
+    await window.__vFrame(cv.toDataURL('image/jpeg',0.9));if(f%300===0)console.log('Cadre: '+f+'/'+N)}
+  await window.__vEnd();return{offline:true,type:'video/mp4'}}
+async function play(rec){
+  if(rec&&window.__vStart)return await playOffline();
+  if(!voice)throw new Error('Întâi fă vocea.');
+  const my=++run,ac=getCtx();try{await ac.resume()}catch(e){}await fonts();
+  const src=ac.createBufferSource();src.buffer=voice.buf;const dest=ac.createMediaStreamDestination();const MIXCTX=ac;const bus=ac.createDynamicsCompressor();bus.threshold.value=-8;bus.knee.value=6;bus.ratio.value=10;bus.attack.value=0.003;bus.release.value=0.15;bus.connect(dest);bus.connect(ac.destination);src.connect(bus);
+  let mr=null,chunks=[],mime='';
+  if(rec){if(!window.MediaRecorder||!cv.captureStream)throw new Error('Browserul nu poate înregistra video. Folosește Safari sau Chrome actualizat.');
+    mime=pickMime();const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(tr=>st.addTrack(tr));
+    mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:160e3}:{videoBitsPerSecond:8e6});mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};draw(0,voice);mr.start(500)}
+  const{OFF,t00,t0,dur}=await scheduleMix(ac,bus,src);
   if(0){const sr=ac.sampleRate,mk=(len,fn)=>{const n=Math.round(sr*len),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=fn(i/sr,i/n);return b};
    const swish=mk(0.28,(tt,e)=>(Math.random()*2-1)*Math.pow(Math.sin(Math.PI*e),2)*0.9),pop=mk(0.09,(tt,e)=>Math.sin(2*Math.PI*(900-600*e)*tt)*Math.exp(-e*6)),boom=mk(0.9,(tt,e)=>Math.sin(2*Math.PI*(70-35*e)*tt)*Math.exp(-e*4)+(Math.random()*2-1)*0.25*Math.exp(-e*12));
    const fire=(b,at,vol,filt)=>{const s2=ac.createBufferSource();s2.buffer=b;const g=ac.createGain();g.gain.value=vol;let n=s2;if(filt){const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=0.8;f.frequency.setValueAtTime(700,at);f.frequency.exponentialRampToValueAtTime(4000,at+0.26);s2.connect(f);n=f}n.connect(g);g.connect(bus);s2.start(at)};
@@ -923,7 +967,7 @@ $('#makeAll').addEventListener('click',async()=>{if(busy)return;busy=true;getCtx
 
 const SFX={};let sfxTried=false;async function loadSfx(){if(sfxTried)return;sfxTried=true;await Promise.all(['poza1','poza2','poza3','lovitura','clic','hartie','deschidere','ting','tranzitie'].map(async n=>{try{const r=await fetch('sfx/'+n+'.mp3',{cache:'force-cache'});if(r.ok)SFX[n]=await getCtx().decodeAudioData(await r.arrayBuffer())}catch(e){}}));console.log('Sunete: '+Object.keys(SFX).length+'/9')}
 /* ---------- Robotul zilnic (rulează pe GitHub) ---------- */
-function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function saveFile(blob,name){if(blob&&blob.offline){window.__vSave(name);return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 async function retry(fn,label){try{return await fn()}catch(e){if(/Limita|ocupat|incomplet|ciudat|n-a dat/i.test(e.message)){console.log('reîncerc '+label+': '+e.message);await sleep(65000);return await fn()}throw e}}
 window.__robot={async ruleaza({key:k,n=3,avoid=[],feed=null,start=0}={}){
   if(k)$('#key').value=k;await fonts();getCtx();
@@ -949,7 +993,7 @@ async function longIntro(stories,mode){
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
 ${LONG_RULES}
 Scrie INTRODUCEREA unui video YouTube de ${mode==='saptamana'?'10–12 minute: „Săptămâna pe înțeles” (cele mai tari știri ale săptămânii)':'8–10 minute: știrile zilei de '+today()}, cu Moșu' la Știri.
-Introducerea: 100–130 de cuvinte, 8–11 replici: cârlig puternic, ce afli în video (fără să dai totul), o buclă deschisă („la final vă zic care m-a lăsat fără cuvinte”), îndemn scurt să rămână. Fără „abonați-vă” aici.
+Introducerea: 100–130 de cuvinte, 8–11 replici; spune și că la final vine Olga cu horoscopul zilei: cârlig puternic, ce afli în video (fără să dai totul), o buclă deschisă („la final vă zic care m-a lăsat fără cuvinte”), îndemn scurt să rămână. Fără „abonați-vă” aici.
 Știrile din video, în ordine:
 ${list}
 Răspunde DOAR cu JSON:
@@ -1003,13 +1047,13 @@ function drawThumbs(meta,label,pics){const out=[];const old=[ctx,W,H,LAY];
     ctx.font=FS(700,hl.fs);ctx.fillStyle='#111';hl.lines.forEach((L,j)=>{let x=-w/2+36;for(const q of L){ctx.fillText(q.w,x,y0+j*lh);x+=q.m+hl.sp}});ctx.restore();
     mosu('surprins',W-500,90,0.5,'rgba(255,255,255,.9)');ctx.save();ctx.translate(W-250,120);ctx.rotate(0.12);ctx.strokeStyle='#E8173A';ctx.lineWidth=10;ctx.strokeRect(-150,-44,300,88);ctx.font=F(900,40);ctx.fillStyle='#E8173A';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('PE ÎNȚELES',0,2);ctx.restore();brand()}));
   [ctx,W,H,LAY]=old;return Promise.all(out)}
-async function renderSegment(scr,label,info,name,typing){typeIntro=typing!==false&&!info;script=scr;voice=null;openerLabel=label;chapterInfo=info;await loadImages();await retry(makeVoice,'voce');
+async function renderSegment(scr,label,info,name,typing){typeIntro=typing!==false&&!info;script=scr;if(scr.horoscop)imgs=[];voice=null;openerLabel=label;chapterInfo=info;if(!scr.horoscop)await loadImages();await retry(makeVoice,'voce');
   const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(voice.tl.dur)}
 async function renderVertical(scr,name,cutTeaser){const keepInfo=chapterInfo,keepLab=openerLabel;setLayout('vert');chapterInfo=null;openerLabel='ȘTIREA ZILEI';typeIntro=true;ctaYT=true;
   const tl=voice.tl,ls=tl.lineStart.filter(x=>x!=null);playEnd=cutTeaser&&ls.length>3?ls[ls.length-1]-0.05:0;
   try{const blob=await play(true);if(!blob)throw new Error('randarea verticală n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(playEnd||tl.dur)}
   finally{playEnd=0;ctaYT=false;setLayout('land');chapterInfo=keepInfo;openerLabel=keepLab}}
-window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4);return cv.toDataURL('image/jpeg',0.85)};
+window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;if(voice&&voice.tl&&voice.tl.lineStart[i]!=null)draw(voice.tl.lineStart[i]+lt,voice);else{ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4)}return cv.toDataURL('image/jpeg',0.85)};
 window.__robot.prezentare=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
   const feed=await loadFeed(true);const list=await retry(()=>findNews([],feed),'știri');tickerItems=list.slice(0,6).map(x=>x.titlu);
   const st=list.find(x=>!/mort|deced|accident|crim|tragedi|victim|ucis|atac|foc|agres|bătu|viol|elev|copil|minor|răni|incend|poliți|arest|cuțit|armă/i.test(x.titlu+' '+(x.ce||'')))||list[0];curRep='viorica';
@@ -1020,7 +1064,7 @@ Ordinea:
 2) „Bună ziua, clasă! Eu sunt Moșu', fost profesor de matematică.” Recunoaște că e un personaj făcut cu AI, dar spune că nu e „AI slop”.
 3) Ia la mișto, cu umor, paginile cu „AI slop” (FĂRĂ nume de pagini sau persoane): voci de robot, titluri „ȘOC!”, poze cu oameni cu șase degete, copy-paste, panică pentru click-uri.
 4) Explică CONCEPTUL: știrile zilei, ca o lecție scurtă, pe înțelesul tuturor; sursa mereu pe ecran; fără panică și fără să țină cu cineva; cifrele explicate pe exemple cu oameni obișnuiți; dimineața, horoscopul zilei cu OLGA; zilnic clipuri scurte aici și un episod întreg pe YouTube; duminica, rezumatul săptămânii.
-5) Prezintă echipa: reporterii PACUGAN și VIORICA. Fiecare spune O replică scurtă de salut, ca reporter (vorbitor "reporter", câmpul "reporter": "andrei" sau "viorica").
+5) Prezintă echipa: reporterii PACUGAN și VIORICA (fiecare spune O replică scurtă de salut, vorbitor "reporter", câmpul "reporter": "andrei" pentru Pacugan sau "viorica") și pe OLGA, astrologa care face în fiecare dimineață horoscopul zilei (spune O-DOUĂ replici de salut, vorbitor "olga", ca o astrologă caldă și zâmbitoare).
 6) „Hai să vă arăt cum lucrăm. Lecția de azi:” apoi explică știrea de mai jos în stilul canalului: VIORICA spune faptele în 3–4 replici (vorbitor "reporter", "reporter":"viorica", cu "loc" dacă știi orașul), Moșu' explică, o replică „Atenție, asta intră la examen!” (rehook), un exemplu cu un om obișnuit dacă se potrivește.
 7) Final: cere follow („Dați follow și intrați în clasă”) și „Temă pentru acasă: ce știre vreți să vă explic mâine?”
 Folosește DOAR faptele din textul articolelor pentru partea de știre.
@@ -1043,14 +1087,14 @@ function cerulZilei(date){const jd=date.getTime()/86400000+2440587.5,d=jd-245154
   const age=(((jd-2451550.09766)%29.530588853)+29.530588853)%29.530588853;
   const faza=age<1.85?'Lună nouă':age<5.54?'Lună nouă în creștere':age<9.23?'Primul pătrar':age<12.92?'Lună în creștere':age<16.61?'Lună plină':age<20.30?'Lună în descreștere':age<23.99?'Ultimul pătrar':age<27.68?'Lună în descreștere':'Lună nouă';
   return{soare:Math.floor(sun/30),luna:Math.floor(moon/30),faza,varsta:Math.round(age*10)/10}}
-function horoScene(i,lt,t,amp){if(!CUT.olga)return false;const S=safe(),line=script.lines[i]||{},z=Number.isInteger(+line.zodie)&&+line.zodie>=0&&+line.zodie<12?+line.zodie:-1;
+function horoScene(i,lt,t,amp){if(!CUT.olga)return false;const S=safe(),L=LAY.land,line=script.lines[i]||{},z=Number.isInteger(+line.zodie)&&+line.zodie>=0&&+line.zodie<12?+line.zodie:-1;
   let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#120a2a');g.addColorStop(0.6,'#24124a');g.addColorStop(1,'#07040f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   for(let k=0;k<90;k++){const x=rnd(k+3)*W,y=rnd(k*2.7)*H*0.75,a=0.25+0.6*Math.abs(Math.sin(t*1.1+k));ctx.fillStyle=`rgba(255,240,210,${a*0.6})`;ctx.fillRect(x,y,2.2,2.2)}
   // studio floor + light
-  const fy=1150;let fg=ctx.createLinearGradient(0,fy,0,H);fg.addColorStop(0,'#1a0f36');fg.addColorStop(1,'#050208');ctx.fillStyle=fg;ctx.fillRect(0,fy,W,H-fy);
-  ctx.save();ctx.globalCompositeOperation='lighter';const sp=ctx.createRadialGradient(330,1100,20,330,1100,520);sp.addColorStop(0,'rgba(190,140,255,.25)');sp.addColorStop(1,'rgba(190,140,255,0)');ctx.fillStyle=sp;ctx.fillRect(0,500,W,1000);ctx.restore();
+  const fy=L?800:1150;let fg=ctx.createLinearGradient(0,fy,0,H);fg.addColorStop(0,'#1a0f36');fg.addColorStop(1,'#050208');ctx.fillStyle=fg;ctx.fillRect(0,fy,W,H-fy);
+  ctx.save();ctx.globalCompositeOperation='lighter';const sp=L?ctx.createRadialGradient(560,760,20,560,760,520):ctx.createRadialGradient(330,1100,20,330,1100,520);sp.addColorStop(0,'rgba(190,140,255,.25)');sp.addColorStop(1,'rgba(190,140,255,0)');ctx.fillStyle=sp;ctx.fillRect(0,500,W,1000);ctx.restore();
   // zodiac wheel panel
-  const cx=640,cy=720,R=245,rot=z>=0?-(z*Math.PI/6)*Math.min(1,ease(lt/0.8))-(z>=0?0:0):t*0.05;
+  const cx=L?1330:640,cy=L?500:720,R=L?300:245,rot=z>=0?-(z*Math.PI/6)*Math.min(1,ease(lt/0.8))-(z>=0?0:0):t*0.05;
   ctx.save();ctx.shadowColor='rgba(180,120,255,.7)';ctx.shadowBlur=50;ctx.fillStyle='rgba(20,10,45,.92)';ctx.beginPath();ctx.arc(cx,cy,R+28,0,7);ctx.fill();ctx.restore();
   ctx.strokeStyle='#e6c25a';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,R+28,0,7);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R-48,0,7);ctx.stroke();
   for(let k=0;k<12;k++){const a=-Math.PI/2+k*Math.PI/6+rot,a2=a+Math.PI/12;ctx.strokeStyle='rgba(230,194,90,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx+Math.cos(a2)*(R-48),cy+Math.sin(a2)*(R-48));ctx.lineTo(cx+Math.cos(a2)*(R+28),cy+Math.sin(a2)*(R+28));ctx.stroke();
@@ -1062,10 +1106,10 @@ function horoScene(i,lt,t,amp){if(!CUT.olga)return false;const S=safe(),line=scr
   else{ctx.font=F(900,46);ctx.fillStyle='#f2c94c';ctx.fillText('HOROSCOP',cx,cy-30);ctx.font=F(700,26);ctx.fillStyle='#e9dcff';ctx.fillText(new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'}).toLocaleUpperCase('ro'),cx,cy+18);
     const c2=script.cer;if(c2){ctx.font=F(700,22);ctx.fillStyle='#cdbcf2';ctx.fillText('LUNA ÎN '+ZODII[c2.luna][0].toLocaleUpperCase('ro')+' · '+c2.faza.toLocaleUpperCase('ro'),cx,cy+60)}}
   // Olga in front of the panel
-  const k=0.6,hx=300,hy=1010;cutGlow('olga',hx-540*k,hy-860*k,k,t,amp,'rgba(200,160,255,.6)');
-  lowerThird('OLGA · HOROSCOPUL ZILEI',z>=0?ZODII[z][0]+' · '+ZODII[z][2]:'Pentru distracție · '+todayShort(),S.x0,1215,S.x1-S.x0-60,lt,false);
+  const k=L?0.5:0.6,hx=L?600:300,hy=L?520:1010;cutGlow('olga',hx-540*k,hy-860*k,k,t,amp,'rgba(200,160,255,.6)');
+  lowerThird('OLGA · HOROSCOPUL ZILEI',z>=0?ZODII[z][0]+' · '+ZODII[z][2]:'Pentru distracție · '+todayShort(),S.x0,L?830:1318,L?760:S.x1-S.x0-60,lt,L);
   return true}
-window.__robot.horoscop=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();setLayout('vert');const cer=cerulZilei(new Date());
+async function horoscopScript(){const cer=cerulZilei(new Date());
   const azi=new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`Ești OLGA, astrologa canalului „Moșu' la Știri” (personaj fictiv, ton cald, cu umor fin). Scrie HOROSCOPUL ZILEI pentru ${azi}, pornind de la cerul REAL de azi:
 - Soarele în ${ZODII[cer.soare][0]}; Luna în ${ZODII[cer.luna][0]}; faza Lunii: ${cer.faza}.
@@ -1077,6 +1121,9 @@ Reguli:
 Răspunde DOAR cu JSON: {"hook":"Horoscopul zilei, ${new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}: ce aduce Luna în ${ZODII[cer.luna][0]}","hook_vizual":"HOROSCOP","lines":[{"zodie":-1,"text":""}],"titles":["","",""],"description":"","hashtags":""}`}]}]});
   const j=parseJSON(textOf(d));if(!Array.isArray(j.lines)||j.lines.length<13)throw new Error('Horoscopul a ieșit incomplet');
   j.lines=j.lines.map(l=>({...l,vorbitor:'olga',card:{type:'none',big:'',small:''},imagine:''}));j.cer=cer;j.source_tag='Horoscop pentru distracție · '+todayShort();j.horoscop=true;
+  return j}
+window.__robot.horoscop=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();setLayout('vert');const j=await retry(horoscopScript,'horoscop');const cer=j.cer;
+ 
   script=j;voice=null;typeIntro=true;openerLabel='HOROSCOPUL ZILEI';imgs=[];await retry(makeVoice,'voce');
   const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,'horoscop.webm');await sleep(1500);
   return{data:new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Bucharest'}),durata:Math.round(voice.tl.dur),titluri:j.titles||[],descriere:j.description||'',hashtags:j.hashtags||'#horoscop #horoscopulzilei',cer}};
@@ -1100,6 +1147,7 @@ window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix=
           shorts.push({nr:k2,stire:pool[i].titlu,scor:pool[i].scor||0,hook:ch.hook,cover:ch.hook_vizual,titluri:[ch.post_titlu||ch.chapter_title||pool[i].titlu],descriere:ch.post_descriere||'',hashtags:ch.hashtags||'#mosulastiri #stiri',comentariu:ch.comentariu||'',intrebare:'',sursa:ch.source_tag||'',surse:(ch.sources||[]).filter(s2=>s2&&s2.name),durata:d2,dinLung:true});console.log('Scurt '+k2+' tăiat din capitolul '+(i+1)+' ('+d2+' s)')}
           catch(e){console.log('Scurtul din capitolul '+(i+1)+' n-a ieșit: '+e.message)}}}
       catch(e){console.log('Lung: sar capitolul '+(i+1)+': '+e.message)}}
+    if(mode==='zi'){try{const hj=await retry(horoscopScript,'horoscop');const kk=caps.length;const keepImgs=imgs;const dH=await renderSegment(hj,'HOROSCOPUL ZILEI',{label:'HOROSCOPUL ZILEI CU OLGA'},prefix+'-'+kk+'.webm');total+=dH;caps.push({nr:kk,titlu:'Horoscopul zilei cu Olga',stire:'Horoscop',file:prefix+'-'+kk+'.webm',surse:[]});console.log('Lung: horoscopul gata ('+dH+' s)');imgs=keepImgs}catch(e){console.log('Horoscopul n-a intrat în episod: '+e.message)}}
     if(!tPics.length)tPics=imgs.filter(Boolean).slice(0,3);const tbs=await drawThumbs(meta,lab,tPics);tbs.forEach((tb,j)=>{if(tb)saveFile(tb,prefix+'-thumb'+(j?'-'+(j+1):'')+'.png')});await sleep(800);
     return{mode,...meta,capitole:caps,durata:total,scurte:shorts}}
   finally{setLayout('vert');chapterInfo=null;openerLabel='ȘTIREA ZILEI'}};

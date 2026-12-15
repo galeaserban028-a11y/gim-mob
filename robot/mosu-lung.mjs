@@ -6,9 +6,9 @@ const mmss=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60
 for(const [key,pref] of [['lung','zi'],['saptamana','sapt']]){
   const L=info[key]; if(!L||!L.capitole||!L.capitole.length) continue;
   const parts=[], marks=[]; let t=0;
-  for(const c of L.capitole){ const src=O+'/'+c.file; if(!fs.existsSync(src)) continue; const mp=src.replace(/\.webm$/,'.mp4');
-    execFileSync('ffmpeg',['-y','-loglevel','error','-i',src,'-vf','scale=1920:1080,fps=30','-c:v','libx264','-preset','veryfast','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-ar','48000','-ac','2',mp]);
-    fs.rmSync(src); marks.push(mmss(t)+' '+(c.nr===0?'Intro':c.titlu)); t+=dur(mp); parts.push(mp.split('/').pop()); }
+  for(const c of L.capitole){ let src=O+'/'+c.file; const mp=src.replace(/\.webm$/,'.mp4'); if(!fs.existsSync(src)&&fs.existsSync(mp)) src=mp; if(!fs.existsSync(src)) continue;
+    if(src!==mp) execFileSync('ffmpeg',['-y','-loglevel','error','-i',src,'-vf','scale=1920:1080,fps=30','-c:v','libx264','-preset','veryfast','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-ar','48000','-ac','2',mp]);
+    if(src!==mp) fs.rmSync(src); marks.push(mmss(t)+' '+(c.nr===0?'Intro':c.titlu)); t+=dur(mp); parts.push(mp.split('/').pop()); }
   if(parts.length<2){ info[key]=null; continue; }
   fs.writeFileSync(O+'/'+pref+'-list.txt',parts.map(p=>"file '"+p+"'").join('\n'));
   execFileSync('ffmpeg',['-y','-loglevel','error','-f','concat','-safe','0','-i',O+'/'+pref+'-list.txt','-c','copy','-movflags','+faststart',O+'/'+pref+'.mp4']);
