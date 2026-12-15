@@ -1,0 +1,19 @@
+{
+ "data": "2026-12-15",
+ "durata": 92,
+ "titluri": [
+  "Horoscop 15 decembrie 2026",
+  "Ce aduce Luna în Pești",
+  "Astrologia pe șleau cu Olga"
+ ],
+ "descriere": "Horoscopul zilei de marți, 15 decembrie 2026, prezentat de Olga pe canalul Moșu' la Știri. Află ce îți rezervă astrele!",
+ "hashtags": "#horoscop #15decembrie #mosulastiri #olga #zodii",
+ "cer": {
+  "soare": 8,
+  "luna": 11,
+  "faza": "Primul pătrar",
+  "varsta": 6.2
+ },
+ "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/horoscop-2026-12-15/horoscop.mp4",
+ "raw": "https://raw.githubusercontent.com/galeaserban028-a11y/gim-mob/horoscop/horoscop-2026-12-15.mp4"
+}
