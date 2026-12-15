@@ -149,8 +149,12 @@ function camFor(L, shot, lt, t) {
 }
 
 // opts: {L, shot, lt, t, pic, ch (canvas with presenter), W, H, scale}
+let lastKey = '';
 S3D.render = o => {
   if (!S3D.ok) return null;
+  // animation "on twos": the 3D set is redrawn 15 times a second (half the work, same look)
+  const fkey = [window.NOTWOS ? Math.random() : Math.floor((o.t || 0) * 15), o.shot, o.L, o.W, o.H, o.pic && o.pic.img && (o.pic.img.src || o.pic.img.width)].join('|');
+  if (fkey === lastKey && !(o.ch && !o.overlay)) return R.domElement; lastKey = fkey;
   const sc = o.scale || 1, w = Math.round(o.W * sc), h = Math.round(o.H * sc), key = w + 'x' + h;
   if (key !== lastSize) { R.setSize(w, h, false); lastSize = key }
   if (o.pic !== lastPic || o.L !== S3D._L) { paintWall(o.pic, o.L); lastPic = o.pic; S3D._L = o.L }
@@ -187,8 +191,11 @@ function initChars() {
   cam2 = new THREE.OrthographicCamera(-0.715, 0.715, 1.27, -1.27, 0.1, 30);
 }
 S3D.charOk = false;
+const charKey = {};
 S3D.renderChar = (name, S) => {
   try {
+    const ck = name + '|' + Math.floor((S.t || 0) * 15);
+    if (!S._nocache && charKey.k === ck && R2) return R2.domElement; charKey.k = S._nocache ? '' : ck;
     if (!R2) initChars();
     if (!MODELS[name]) { MODELS[name] = buildChar(name); scene2.add(MODELS[name]) }
     for (const k in MODELS) MODELS[k].visible = k === name;

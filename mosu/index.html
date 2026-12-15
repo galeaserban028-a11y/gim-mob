@@ -1101,7 +1101,7 @@ function drawThumbs(meta,label,pics){const out=[];const old=[ctx,W,H,LAY];
   const tag=(txt,x,y)=>{ctx.font=F(900,30);const w=ctx.measureText(txt).width+40;ctx.fillStyle='#E8173A';ctx.fillRect(x,y,w,52);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(txt,x+20,y+27)};
   const mosu=(n,x,y,k,glow)=>{if(window.S3D&&S3D.charOk&&window.MosuRig&&!window.NO3DCHAR){const S=MosuRig.direct({t:1.2,lt:1.0,ld:3,i:0,line:{text:n==='deget'?'Atenție, intră la examen':'Așa'},env:()=>0});
     if(n==='surprins')Object.assign(S,{open:0.85,vis:'O',brL:1,brR:1,smile:0,blink:0});else if(n==='serios')Object.assign(S,{frown:0.7,smile:-0.15,open:0,vis:'X',blink:0});else Object.assign(S,{smile:0.5,blink:0});
-    const g3=S3D.renderChar('mosu',S);if(g3){ctx.save();if(glow){ctx.shadowColor=glow;ctx.shadowBlur=30}ctx.drawImage(g3,x,y,1080*k,1920*k);ctx.restore();return}}
+    S._nocache=1;const g3=S3D.renderChar('mosu',S);if(g3){ctx.save();if(glow){ctx.shadowColor=glow;ctx.shadowBlur=30}ctx.drawImage(g3,x,y,1080*k,1920*k);ctx.restore();return}}
     const im=CUT[n]||CUT.normal;if(!im)return;ctx.save();if(glow){ctx.shadowColor=glow;ctx.shadowBlur=30}ctx.drawImage(im,x,y,1080*k,1920*k);ctx.restore()};
   const day=new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'short'}).toLocaleUpperCase('ro').replace('.','');
   // 1) Reacția: poza știrii + Moșu' surprins + 2-3 cuvinte
