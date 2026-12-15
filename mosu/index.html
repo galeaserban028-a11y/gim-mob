@@ -763,7 +763,7 @@ function studio3D(line,shot,lt,t,amp,pic,L,i,ld){try{const ch=isChichita(line)&&
   const vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.32,W/2,H*0.5,Math.hypot(W,H)*0.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   ticker(t,L);if(isChichita(line)){const S=safe();sticker('INTRĂ LA EXAMEN!',S.cx,L?S.y0+230:S.y0+115,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}catch(e){console.warn('3D',e);return false}}
 
-let typeIntro=true,playEnd=0,ctaYT=false;const INTRO=1.5;
+let layerP=null,typeIntro=true,playEnd=0,ctaYT=false;const INTRO=1.5;
 function withGap(v){const tl=v.tl;if(!tl||tl.gapAt!=null)return v;const at=Math.min(7,Math.max(0.3,(tl.hookEnd||0)+0.12)),len=INTRO,sr=v.buf.sampleRate,ia=Math.round(at*sr),il=Math.round(len*sr),src=v.buf.getChannelData(0);
   const nb=getCtx().createBuffer(1,src.length+il,sr),d=nb.getChannelData(0);d.set(src.subarray(0,ia),0);d.set(src.subarray(ia),ia+il);
   const sh=x=>x==null?x:(x>=at-0.001?x+len:x);const chunks=tl.chunks.map(c=>({...c,s:sh(c.s),e:sh(c.e),words:c.words.map(w=>({...w,s:sh(w.s),e:sh(w.e)}))}));
@@ -935,7 +935,7 @@ function draw(t,v){const tl=v&&v.tl;RIG_TL=tl||null;ctx.clearRect(0,0,W,H);
   const paint=(i,tt)=>{if(i<0)opener(tt,tl);else scene(i,tt-st(i),nx(i)-st(i),tt,amp)};
   const ls=li>=0?st(li):0;let pi=-1;if(li>=0)for(let k=li-1;k>=0;k--)if(st(k)!=null){pi=k;break}
   const EC=editCam(t,tl,li,ls);ctx.save();ctx.translate(W/2+EC.dx,H*0.45+EC.dy);ctx.scale(EC.z,EC.z);ctx.translate(-W/2,-H*0.45);
-  const wipe=li>=0&&isRep(script.lines[li])!==(pi>=0&&isRep(script.lines[pi])),tr=wipe?0.55:0.3;
+  const wipe=li>=0&&isRep(script.lines[li])!==(pi>=0&&isRep(script.lines[pi])),whip=!wipe&&li>0&&li%2===1&&!window.NOEDIT,tr=wipe?0.55:whip?0.32:0.3;
   if(li>=0&&t-ls<tr){paint(pi,t);
     if(!layerC||layerC.width!==W||layerC.height!==H){layerC=document.createElement('canvas');layerC.width=W;layerC.height=H}const main=ctx;ctx=layerC.getContext('2d');ctx.clearRect(0,0,W,H);try{paint(li,t)}finally{ctx=main}
     const p=ease((t-ls)/tr);
@@ -943,6 +943,9 @@ function draw(t,v){const tl=v&&v.tl;RIG_TL=tl||null;ctx.clearRect(0,0,W,H);
       ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=30;ctx.fillStyle='#E8173A';ctx.beginPath();ctx.moveTo(bx+sl,0);ctx.lineTo(bx+sl+150,0);ctx.lineTo(bx-sl+150,H);ctx.lineTo(bx-sl,H);ctx.closePath();ctx.fill();ctx.restore();
       ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(bx+sl+150,0);ctx.lineTo(bx+sl+166,0);ctx.lineTo(bx-sl+166,H);ctx.lineTo(bx-sl+150,H);ctx.closePath();ctx.fill();
       ctx.fillStyle='#0E1116';ctx.beginPath();ctx.moveTo(bx+sl+166,0);ctx.lineTo(bx+sl+226,0);ctx.lineTo(bx-sl+226,H);ctx.lineTo(bx-sl+166,H);ctx.closePath();ctx.fill()}
+    else if(whip){if(!layerP||layerP.width!==W||layerP.height!==H){layerP=document.createElement('canvas');layerP.width=W;layerP.height=H}const pc=layerP.getContext('2d');pc.clearRect(0,0,W,H);pc.drawImage(ctx.canvas,0,0);
+      const q=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,off=q*W,str=Math.sin(p*Math.PI);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#05070c';ctx.fillRect(0,0,W,H);
+      for(let k=3;k>=0;k--){const d=str*W*0.05*k;ctx.globalAlpha=k?0.16:1;ctx.drawImage(layerP,-off-d,0);ctx.drawImage(layerC,W-off+d,0)}ctx.globalAlpha=1;ctx.restore()}
     else{const sc=1.05-0.05*p;ctx.save();ctx.globalAlpha=p;ctx.translate(W/2,H/2);ctx.scale(sc,sc);ctx.translate(-W/2,-H/2);ctx.drawImage(layerC,0,0);ctx.restore();ctx.globalAlpha=1;
       const lk=1-Math.abs(p*2-1);if(lk>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W*0.85,H*0.2,0,W*0.85,H*0.2,W*0.9);lg.addColorStop(0,`rgba(255,190,120,${0.22*lk})`);lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore()}}}
   else paint(li,t);
@@ -978,7 +981,7 @@ async function scheduleMix(ac,bus,src,start){
    {const endT=playEnd?Math.min(tl.dur,playEnd):tl.dur;sig(t0+endT-0.9)}
    if(script.horoscop)st.forEach((ls,i)=>{if(ls!=null&&+script.lines[i].zodie>=0)fire('ting',t0+ls,0.3,1.26)});
    st.forEach((ls,i)=>{if(ls==null||script.horoscop)return;if(isChichita(script.lines[i])){fire('lovitura',t0+ls,0.45);fire('ting',t0+ls+0.15,0.45,1.5)}});
-   if(!script.horoscop)st.forEach((ls,i)=>{if(ls==null)return;{let pi=-1;for(let k=i-1;k>=0;k--)if(st[k]!=null){pi=k;break}if(isRep(script.lines[i])!==(pi>=0&&isRep(script.lines[pi])))fire('tranzitie',t0+ls-0.05,0.5)}const l=script.lines[i],c=cardOf(l),ty=c?c.type:'none',ld=nx(i)-ls,at=t0+ls;
+   if(!script.horoscop)st.forEach((ls,i)=>{if(ls==null)return;{let pi=-1;for(let k=i-1;k>=0;k--)if(st[k]!=null){pi=k;break}if(isRep(script.lines[i])!==(pi>=0&&isRep(script.lines[pi])))fire('tranzitie',t0+ls-0.05,0.5);else if(i>0&&i%2===1&&!window.NOEDIT)fire('tranzitie',t0+ls-0.04,0.32,1.25)}const l=script.lines[i],c=cardOf(l),ty=c?c.type:'none',ld=nx(i)-ls,at=t0+ls;
      if(ty==='number'||ty==='map')fire('lovitura',at+(ty==='map'?0.5:0),0.5);else if(ty==='quote')fire('hartie',at,0.5);
      else if(ty==='compare'){const n=String(c.big).split('|').length;for(let k=0;k<n&&k<3;k++)fire('clic',at+0.2+k*0.35,0.4)}
      else if(ty==='timeline'){const n=String(c.big).split('|').length;for(let k=0;k<n&&k<4;k++)fire('ting',at+0.2+k*0.4,0.35)}
@@ -1091,7 +1094,10 @@ function drawThumbs(meta,label,pics){const out=[];const old=[ctx,W,H,LAY];
   const photoBg=(im,dark,filter)=>{if(im){ctx.save();ctx.filter=filter||'saturate(1.35) contrast(1.15)';coverImg(im,0,0,W,H);ctx.restore()}else{const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#7a0d18');g.addColorStop(1,'#0E1116');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}if(dark){ctx.fillStyle='rgba(8,10,14,'+dark+')';ctx.fillRect(0,0,W,H)}};
   const brand=()=>{ctx.fillStyle='#E8173A';ctx.fillRect(0,H-64,380,64);ctx.font=F(900,30);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText("MOȘU' LA ȘTIRI",26,H-31)};
   const tag=(txt,x,y)=>{ctx.font=F(900,30);const w=ctx.measureText(txt).width+40;ctx.fillStyle='#E8173A';ctx.fillRect(x,y,w,52);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(txt,x+20,y+27)};
-  const mosu=(n,x,y,k,glow)=>{const im=CUT[n]||CUT.normal;if(!im)return;ctx.save();if(glow){ctx.shadowColor=glow;ctx.shadowBlur=30}ctx.drawImage(im,x,y,1080*k,1920*k);ctx.restore()};
+  const mosu=(n,x,y,k,glow)=>{if(window.S3D&&S3D.charOk&&window.MosuRig&&!window.NO3DCHAR){const S=MosuRig.direct({t:1.2,lt:1.0,ld:3,i:0,line:{text:n==='deget'?'Atenție, intră la examen':'Așa'},env:()=>0});
+    if(n==='surprins')Object.assign(S,{open:0.85,vis:'O',brL:1,brR:1,smile:0,blink:0});else if(n==='serios')Object.assign(S,{frown:0.7,smile:-0.15,open:0,vis:'X',blink:0});else Object.assign(S,{smile:0.5,blink:0});
+    const g3=S3D.renderChar('mosu',S);if(g3){ctx.save();if(glow){ctx.shadowColor=glow;ctx.shadowBlur=30}ctx.drawImage(g3,x,y,1080*k,1920*k);ctx.restore();return}}
+    const im=CUT[n]||CUT.normal;if(!im)return;ctx.save();if(glow){ctx.shadowColor=glow;ctx.shadowBlur=30}ctx.drawImage(im,x,y,1080*k,1920*k);ctx.restore()};
   const day=new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'short'}).toLocaleUpperCase('ro').replace('.','');
   // 1) Reacția: poza știrii + Moșu' surprins + 2-3 cuvinte
   out.push(mk(()=>{photoBg(p0,0);const g=ctx.createLinearGradient(0,0,W*0.7,0);g.addColorStop(0,'rgba(5,6,10,.92)');g.addColorStop(1,'rgba(5,6,10,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
