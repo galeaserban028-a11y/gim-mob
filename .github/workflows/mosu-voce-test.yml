@@ -11,6 +11,7 @@ jobs:
     env:
       BUBI_VOCE: ${{ secrets.BUBI_VOCE }}
       BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
+      VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
       GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
     steps:
       - uses: actions/checkout@v4

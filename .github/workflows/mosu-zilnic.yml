@@ -55,8 +55,9 @@ jobs:
         env:
           BUBI_VOCE: ${{ secrets.BUBI_VOCE }}
           BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
+          VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
         run: |
-          [ -n "$BUBI_VOCE$BOBO_VOCE" ] || { echo 'Fără mostre de voce: rămân vocile AI'; exit 0; }
+          [ -n "$BUBI_VOCE$BOBO_VOCE$VOCE_CHEIE" ] || { echo 'Fără mostre de voce: rămân vocile AI'; exit 0; }
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q librosa soundfile unidecode inflect eng_to_ipa cn2an pypinyin jieba huggingface_hub
           pip install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
@@ -66,6 +67,7 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           BUBI_VOCE: ${{ secrets.BUBI_VOCE }}
           BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
+          VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
           CLIPURI: ${{ github.event.inputs.clipuri || '6' }}
           LUNG: ${{ github.event.inputs.lung || 'da' }}
           MINUTE: ${{ github.event.inputs.minute || '9' }}
