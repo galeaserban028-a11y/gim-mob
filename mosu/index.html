@@ -720,7 +720,7 @@ function ticker(t,L){const S=safe(),y=L?S.y1-56:1384,h=L?52:56;let items=(ticker
 const isChichita=l=>/intr[ăa] la examen|chichi[țţt]a/i.test(String(l&&l.text||''));
 function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land,line=i>=0?script.lines[i]:null,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
   let shot=i<0?0:[0,1,0,1][i%4];if(line&&isChichita(line))shot=2;if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
-  if(window.S3D&&S3D.ok&&!window.NO3D){const g3=studio3D(line,shot,lt,t,amp,pic,L);if(g3)return true}
+  if(window.S3D&&S3D.ok&&!window.NO3D){const g3=studio3D(line,shot,lt,t,amp,pic,L,i,ld);if(g3)return true}
   const fx=L?600:540,fyF=L?420:800,Z=[1,L?1.35:1.28,L?1.85:1.78][shot],ease2=Math.min(1,lt/5),zz=Z*(1+0.025*ease2);
   const tx=L?(shot?W*0.42:W/2):W/2,ty=L?H*0.46:(shot===2?H*0.42:shot===1?H*0.385:H*0.47);
   ctx.save();ctx.translate(tx,ty);ctx.scale(zz,zz);ctx.translate(-(shot?fx:W/2),-(shot?fyF:H*0.47));
@@ -738,7 +738,13 @@ function charTex(n,t,amp,glow){const c0=ctx;ctx=charC.getContext('2d');ctx.clear
   // studio lighting on the flat art: warm key from the left, cool shade + blue rim on the right -> reads as volume
   ctx.save();ctx.globalCompositeOperation='source-atop';let g=ctx.createLinearGradient(0,0,810,0);g.addColorStop(0,'rgba(255,214,170,.16)');g.addColorStop(0.45,'rgba(255,214,170,0)');g.addColorStop(0.62,'rgba(10,20,60,0)');g.addColorStop(1,'rgba(10,20,60,.34)');ctx.fillStyle=g;ctx.fillRect(0,0,810,1440);
   g=ctx.createLinearGradient(0,0,0,1440);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.7,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,5,25,.35)');ctx.fillStyle=g;ctx.fillRect(0,0,810,1440);ctx.restore()}finally{ctx=c0}}
-function studio3D(line,shot,lt,t,amp,pic,L){try{const ch=isChichita(line)&&CUT.deget?'deget':'normal';charTex(ch,t,amp,'rgba(140,190,255,.8)');
+// rigged Moșu' (rig.js): gestures, head, eyes, brows, mouth shapes from the real words
+let RIG_TL=null;const rigEnv=T=>{const e=RIG_TL&&RIG_TL.env;return e?(e[Math.max(0,Math.floor(T*30))]||0):0};
+const rigWords=()=>{if(!RIG_TL||!RIG_TL.chunks)return null;if(RIG_TL._ws)return RIG_TL._ws;return RIG_TL._ws=RIG_TL.chunks.flatMap(c=>c.words||[])};
+function rigTex(line,lt,t,amp,i,ld,cv2){const c2=(cv2||charC).getContext('2d');c2.clearRect(0,0,810,1440);c2.save();c2.scale(0.75,0.75);
+  const S=MosuRig.direct({t,lt,ld:ld||3,i:Math.max(0,i||0),line,amp,env:RIG_TL?rigEnv:(()=>amp),words:rigWords()});MosuRig.draw(c2,S);c2.restore();
+  c2.save();c2.globalCompositeOperation='source-atop';let gr=c2.createLinearGradient(0,0,810,0);gr.addColorStop(0,'rgba(255,214,170,.10)');gr.addColorStop(0.5,'rgba(255,214,170,0)');gr.addColorStop(1,'rgba(10,20,60,.22)');c2.fillStyle=gr;c2.fillRect(0,0,810,1440);c2.restore()}
+function studio3D(line,shot,lt,t,amp,pic,L,i,ld){try{const ch=isChichita(line)&&CUT.deget?'deget':'normal';if(window.MosuRig&&!window.NORIG)rigTex(line,lt,t,amp,i,ld);else charTex(ch,t,amp,'rgba(140,190,255,.8)');
   const g=S3D.render({L,shot,lt,t,pic,ch:charC,W,H,scale:0.5,overlay:true});if(!g)return false;ctx.drawImage(g,0,0,W,H);sceneKind='studio';
   const r=S3D.layout(),e=r.edge;ctx.save();ctx.beginPath();ctx.moveTo(-10,-10);ctx.lineTo(W+10,-10);ctx.lineTo(W+10,e[0][1]);for(const p of e)ctx.lineTo(p[0],p[1]);ctx.lineTo(-10,e[e.length-1][1]);ctx.closePath();ctx.clip();
   ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=40;ctx.shadowOffsetX=r.w*0.04;ctx.shadowOffsetY=r.h*0.01;ctx.drawImage(charC,r.x,r.y,r.w,r.h);ctx.restore();
@@ -895,7 +901,7 @@ function personaScene(i,lt,t){const line=script.lines[i],key=String(line.persona
 let grainC=null;function grain(t){if(!grainC){grainC=document.createElement('canvas');grainC.width=grainC.height=256;const g=grainC.getContext('2d'),id=g.createImageData(256,256);for(let k=0;k<id.data.length;k+=4){const v=Math.random()*255;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=255}g.putImageData(id,0,0)}
   const pat=ctx.createPattern(grainC,'repeat');ctx.save();ctx.globalAlpha=0.045;ctx.globalCompositeOperation='overlay';ctx.translate(Math.floor(rnd(Math.floor(t*24))*256),Math.floor(rnd(Math.floor(t*24)+7)*256));ctx.fillStyle=pat;ctx.fillRect(-256,-256,W+512,H+512);ctx.restore()}
 let layerC=null;
-function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
+function draw(t,v){const tl=v&&v.tl;RIG_TL=tl||null;ctx.clearRect(0,0,W,H);
   if(tl&&tl.gapAt!=null&&t>=tl.gapAt&&t<tl.gapAt+INTRO){introCard(t-tl.gapAt);return}
   if(tl&&t<0){introCard(t+INTRO);return}
   if(!script||!tl){if(script){docBg((imgs.find(Boolean)||{}).img,0);const S=safe();metal(String(script.hook_vizual||script.cover||$('#brand').value||'').toLocaleUpperCase('ro'),S.cx,S.cy,170,S.x1-S.x0-30,true,2)}else{docBg(null,0);mosuPhoto(safe().cx,safe().cy,safe().pw*0.8,safe().ph,2,0,0)}return}
@@ -1249,6 +1255,7 @@ $('#oneBtn').addEventListener('click',async()=>{if(busy)return;
 {const g=document.getElementById('gearBtn'),s=document.getElementById('setup');g.addEventListener('click',()=>{s.open=true;s.scrollIntoView({behavior:'smooth',block:'start'})});
  const pb=document.getElementById('postBox'),ph=document.getElementById('postH'),p=document.getElementById('post');new MutationObserver(()=>{ph.hidden=p.hidden}).observe(p,{attributes:true});}
 </script>
+<script src="rig.js"></script>
 <script type="module" src="studio3d.js"></script>
 </body>
 </html>

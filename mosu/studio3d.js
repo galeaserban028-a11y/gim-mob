@@ -117,7 +117,7 @@ function build() {
 
   // presenter card (2.5D) — not reflected (hidden behind the desk anyway)
   charMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
-  charPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 2.88), charMat); charPlane.position.set(0, 1.74, -0.05); charPlane.renderOrder = 3; scene.add(charPlane);
+  charPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 2.88), charMat); charPlane.position.set(0, 1.9, -0.05); charPlane.renderOrder = 3; scene.add(charPlane);
   S3D.ok = true;
 }
 
