@@ -5,9 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       clipuri:
-        description: 'Câte clipuri (1-5)'
+        description: 'Câte clipuri scurte (5-8)'
         required: false
-        default: '3'
+        default: '6'
+      minute:
+        description: 'Cât să aibă minim videoul de YouTube (minute)'
+        required: false
+        default: '9'
       lung:
         description: 'Fă și videoul lung pentru YouTube: da / nu'
         required: false
@@ -39,8 +43,9 @@ jobs:
       - name: Moșu' alege știrile și face clipurile
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
-          CLIPURI: ${{ github.event.inputs.clipuri || '3' }}
+          CLIPURI: ${{ github.event.inputs.clipuri || '6' }}
           LUNG: ${{ github.event.inputs.lung || 'da' }}
+          MINUTE: ${{ github.event.inputs.minute || '9' }}
           SAPTAMANA: ${{ github.event.inputs.saptamana || 'nu' }}
         run: node robot/mosu-zilnic.mjs
       - name: Public clipurile în aplicație

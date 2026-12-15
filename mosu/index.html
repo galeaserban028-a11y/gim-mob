@@ -260,12 +260,16 @@ $('#topic').addEventListener('input',()=>{if($('#topic').value.trim()){picked=nu
 
 /* ---------- Step 3: script ---------- */
 const STYLE=`Formatul „Moșu' Explică”: un prezentator AI fictiv, bunic român înțelept, fost profesor de matematică, explică știrea pe înțeles, calm, cu umor sec, fără să ia partea nimănui.
+IDENTITATEA LUI MOȘU' (aceleași cuvinte în FIECARE clip, ca oamenii să-l recunoască):
+- Publicul lui sunt „nepoții”. Imediat după cârlig, Moșu' zice: „Măi nepoate, …” (și continuă cu ziua).
+- Semnătura lui, O SINGURĂ DATĂ pe clip, la cea mai importantă informație: o replică scurtă „Aici e chichița!” (cu "rehook": true). La morți, accidente sau tragedii NU o folosi.
+- Finalul e mereu: „Eu v-am zis. Voi ce ziceți, nepoților?” (la tragedii: „Aveți grijă de voi, nepoților.”).
 TONUL depinde de știre: la morți, accidente, crime, boli sau dezastre ZERO umor și zero glume, ton calm și respectuos (fără „Măi” glumeț, fără „aici e chichița”); nu dai detalii grafice, nu speculezi cine e vinovat, spui doar ce au confirmat autoritățile, nu numești victimele (mai ales copiii) decât dacă autoritățile le-au făcut publice și e esențial; încheie cu ceva util (ce s-a schimbat, cum te protejezi, unde se poate ajuta).
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
 - REPORTERUL: ai un coleg, ANDREI, reporter tânăr (personaj fictiv). După cârlig și dată, Moșu' îi dă legătura într-o replică („Andrei, tu ai urmărit subiectul. Ce s-a întâmplat?”). Andrei spune faptele principale în 3–6 replici scurte, alert, ca un reporter de știri, citând sursa („Potrivit Digi24, …”); NU pretinde că e fizic la fața locului și nu inventează martori. Apoi Moșu' îi mulțumește scurt („Mulțumesc, Andrei.”) și explică pe înțeles ce înseamnă. Fiecare replică are "vorbitor": "mosu" sau "reporter"; replicile reporterului au și "loc": orașul sau locul știrii (ex: „Sibiu”), dacă e cunoscut. Cârligul și finalul le spune Moșu'.
 - Imediat după cârlig spune ziua, natural: „Azi, ${new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}, …” sau „Măi, azi, ${new Date().toLocaleDateString('ro-RO',{weekday:'long'})}, …”, ca omul să știe că știrea e proaspătă.
-- Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă „Eu v-am zis. Voi ce ziceți?”.
+- Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă de final.
 - Total 240–270 de cuvinte (minim 65 de secunde vorbite rapid). Fraze scurte, ritm alert, fără umplutură, fiecare replică aduce o informație nouă.
 - CÂRLIGUL (hook) trebuie să fie foarte puternic: adresare directă („tu”, „banii tăi”), o cifră sau o consecință concretă, curiozitate. Max 12 cuvinte.
 - WATCH TIME: în primele 2 replici pune o „buclă deschisă” (ex. „Și stați să vedeți ce înseamnă pentru buzunarul vostru, vă zic la final.”) și plătește-o spre final.
@@ -576,6 +580,7 @@ const cardOf=l=>l&&l.card&&l.card.type&&l.card.type!=='none'&&String(l.card.big|
 const srcName=()=>{const m=String(script&&script.source_tag||'').match(/:\s*([^,]+)/);return m?m[1].trim():'Presa'};
 function scene(i,lt,ld,t,amp){const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
   if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
+  if(isChichita(line)&&CUT.normal){studio(i,lt,t,amp,false,0);return{sfx:'lovitura'}}
   if(line.rehook&&i%2===1&&kinetic(i,lt,ld,t))return{sfx:'lovitura'};
   if(ty==='map'){const ct=orasDin(c.big)||orasDin(line.loc);if(ct){cityScene(t,i);ctx.fillStyle='rgba(10,8,20,.55)';ctx.fillRect(0,0,W,H);roMap(ct,S,lt,t);return{sfx:'lovitura'}}}
   docBg(back,Math.min(1,lt/Math.max(3,ld)));dust(t);const mw=S.x1-S.x0;
@@ -617,12 +622,12 @@ function opener(t,tl){const S=safe(),first=imgs.find(Boolean);docBg(first&&first
   if(v)metal(v,S.cx,S.cy,LAY.land?190:170,S.x1-S.x0-30,true,t-0.1);else if(first)photo(first.img,S.cx,S.cy,S.pw,S.ph,-0.016,t,null);else mosuPhoto(S.cx,S.cy,S.pw*0.8,S.ph,t,t,0)}
 
 /* ---------- Studioul TV al lui Moșu' ---------- */
-const CUT={};['normal','surprins','serios','reporter'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
+const CUT={};['normal','surprins','serios','reporter','deget'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
 const dataZilei=()=>new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('ro');
 function cutAt(n,dx,dy,k,t,amp){const im=CUT[n];if(!im)return false;ctx.drawImage(im,dx,dy,1080*k,1920*k);const P2=(x,y)=>[dx+x*k,dy+y*k];
   if(n==='reporter'){const[mx,my]=P2(540,1022);if(amp>0.08){ctx.fillStyle='#e9b28b';ctx.beginPath();ctx.ellipse(mx,my,52*k,20*k,0,0,7);ctx.fill();ctx.fillStyle='#5e2420';ctx.beginPath();ctx.ellipse(mx,my,36*k,(5+22*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(mx-26*k,my-(5+22*amp)*k,52*k,7*k)}
     if((t+1.7)%3.9>3.77){ctx.fillStyle='#ecbc96';for(const ex of[455,625]){const[x,y]=P2(ex,834);ctx.beginPath();ctx.ellipse(x,y,28*k,22*k,0,0,7);ctx.fill();ctx.strokeStyle='#3a2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-22*k,y+2*k);ctx.lineTo(x+22*k,y+2*k);ctx.stroke()}}return true}
-  if(n!=='normal')return true;const[mx,my]=P2(540,1032);
+  if(n!=='normal'&&n!=='deget')return true;const[mx,my]=P2(540,1032);
   if(amp>0.08){ctx.fillStyle='#5a2a22';ctx.beginPath();ctx.ellipse(mx,my,38*k,(5+26*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(mx,my-(4+10*amp)*k,40*k,9*k,0,0,7);ctx.fill()}
   if(t%4.3>4.17){ctx.fillStyle='#efc19b';for(const ex of[455,625]){const[x,y]=P2(ex,832);ctx.beginPath();ctx.ellipse(x,y,26*k,20*k,0,0,7);ctx.fill();ctx.strokeStyle='#3b2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-20*k,y+2*k);ctx.lineTo(x+20*k,y+2*k);ctx.stroke()}}return true}
 function coverImg(im,x,y,w,h){const s2=Math.max(w/im.width,h/im.height),dw=im.width*s2,dh=im.height*s2;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore()}
@@ -670,24 +675,25 @@ function desk(L,t){const dy=L?740:1085,dh=L?250:255,dx0=L?260:40,dx1=L?1660:1040
   ctx.save();ctx.translate(cx-(L?330:300),dy-6);ctx.rotate(-0.08);ctx.fillStyle='#eef0f3';ctx.fillRect(-60,-12,120,22);ctx.restore();
   ctx.fillStyle='#0a0d14';ctx.fillRect(cx+(L?300:290),dy-70,110,66);ctx.fillStyle='#2b6cff';ctx.globalAlpha=0.5+0.2*Math.sin(t*2);ctx.fillRect(cx+(L?306:296),dy-64,98,54);ctx.globalAlpha=1;
   return{dy}}
-function ticker(t,L){const S=safe(),y=L?S.y1-56:1384,h=L?52:56;const items=(tickerItems.length?tickerItems:[String(script&&script.hook_vizual||'')]).filter(Boolean);
+function ticker(t,L){const S=safe(),y=L?S.y1-56:1384,h=L?52:56;let items=(tickerItems.length?tickerItems:[String(script&&script.hook_vizual||'')]).filter(Boolean);if(!items.length)items=["MOȘU' LA ȘTIRI",'ȘTIRILE ZILEI, PE ÎNȚELES'];
   ctx.fillStyle='rgba(245,245,247,.96)';ctx.fillRect(0,y,W,h);ctx.fillStyle='#E8173A';ctx.fillRect(0,y,L?220:200,h);ctx.font=F(900,L?28:30);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('PE SCURT',L?28:22,y+h/2+1);
   ctx.save();ctx.beginPath();ctx.rect(L?220:200,y,W,h);ctx.clip();ctx.font=F(800,L?27:28);ctx.fillStyle='#111';const txt=items.map(x=>String(x).toLocaleUpperCase('ro')).join('   •   ')+'   •   ';const tw=ctx.measureText(txt).width;let x=(L?240:220)-((t*120)%tw);ctx.fillText(txt,x,y+h/2+1);ctx.fillText(txt,x+tw,y+h/2+1);ctx.restore()}
 // shots: 0 = wide, 1 = medium, 2 = close-up on Moșu'
+const isChichita=l=>/chichi[țţt]a/i.test(String(l&&l.text||''));
 function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land,line=i>=0?script.lines[i]:null,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
-  let shot=i<0?0:[0,1,0,1][i%4];if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
+  let shot=i<0?0:[0,1,0,1][i%4];if(line&&isChichita(line))shot=2;if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
   const fx=L?600:540,fyF=L?420:800,Z=[1,L?1.35:1.28,L?1.85:1.78][shot],ease2=Math.min(1,lt/5),zz=Z*(1+0.025*ease2);
   const tx=L?(shot?W*0.42:W/2):W/2,ty=L?H*0.46:(shot===2?H*0.42:shot===1?H*0.385:H*0.47);
   ctx.save();ctx.translate(tx,ty);ctx.scale(zz,zz);ctx.translate(-(shot?fx:W/2),-(shot?fyF:H*0.47));
   const st=studioSet(t,pic,L);
   const k=L?0.52:0.62,hx=L?600:540,hy=L?430:800,dsk={dy:L?740:1085};
-  ctx.save();ctx.beginPath();ctx.rect(-200,-200,W+400,dsk.dy+40+200);ctx.clip();cutGlow('normal',hx-540*k,hy-860*k,k,t,amp,'rgba(140,190,255,.75)');ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(-200,-200,W+400,dsk.dy+40+200);ctx.clip();cutGlow(isChichita(line)&&CUT.deget?'deget':'normal',hx-540*k,hy-860*k,k,t,amp,'rgba(140,190,255,.75)');ctx.restore();
   desk(L,t);ctx.restore();sceneKind='studio';
   // soft vignette for depth
   const vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.3,W/2,H*0.5,Math.hypot(W,H)*0.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
-  ticker(t,L);return true}
+  ticker(t,L);if(isChichita(line)){const S=safe();sticker('AICI E CHICHIȚA!',S.cx,L?S.y0+230:S.y0+250,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}
 
-let typeIntro=true;const INTRO=1.5;
+let typeIntro=true,playEnd=0,ctaYT=false;const INTRO=1.5;
 const introText=()=>new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('ro');
 const typeT=k=>0.32+k*Math.min(0.055,0.95/Math.max(1,introText().length));
 function introCard(tt){const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,0);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);
@@ -835,7 +841,9 @@ function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
       const lk=1-Math.abs(p*2-1);if(lk>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W*0.85,H*0.2,0,W*0.85,H*0.2,W*0.9);lg.addColorStop(0,`rgba(255,190,120,${0.22*lk})`);lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore()}}}
   else paint(li,t);
   credits(li,li>=0?t-ls:0,li>=0?nx(li)-ls:0);capDoc(tl,t);
-  if(!typeIntro&&t<0.5){ctx.fillStyle='rgba(0,0,0,'+(1-t/0.5)+')';ctx.fillRect(0,0,W,H)}}
+  if(li>=0&&/eu v-am zis/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('EU V-AM ZIS.',S.cx,S.y1-110,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
+  if(!typeIntro&&t<0.5){ctx.fillStyle='rgba(0,0,0,'+(1-t/0.5)+')';ctx.fillRect(0,0,W,H)}
+  if(ctaYT){const end=playEnd||tl.dur,lt2=t-(end-3.2);if(lt2>0){const S=safe();sticker('EPISODUL ÎNTREG PE YOUTUBE',S.cx,S.y1-150,S.x1-S.x0,'#E8173A',lt2,-0.03,'center');sticker("CAUTĂ: MOȘU' LA ȘTIRI",S.cx,S.y1-60,S.x1-S.x0-120,'#FFD60A',lt2-0.25,0.02,'center')}}}
 
 function drawCover(){ctx.clearRect(0,0,W,H);bgFace(0,1,0);if(script&&script.cover){ctx.save();const txt=String(script.cover).toLocaleUpperCase('ro');
   textBlock(txt,W/2,H*0.74,150,W-140,3,900,'#FFD60A',22);ctx.restore()}chrome(0,1)}
@@ -852,14 +860,17 @@ async function play(rec){
   if(rec){if(!window.MediaRecorder||!cv.captureStream)throw new Error('Browserul nu poate înregistra video. Folosește Safari sau Chrome actualizat.');
     mime=pickMime();const st=cv.captureStream(30);dest.stream.getAudioTracks().forEach(tr=>st.addTrack(tr));
     mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:160e3}:{videoBitsPerSecond:8e6});mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};draw(0,voice);mr.start(500)}
-  const OFF=typeIntro?INTRO:0,t00=ac.currentTime+0.15,t0=t00+OFF;src.start(t0);const dur=voice.tl.dur;
+  const OFF=typeIntro?INTRO:0,t00=ac.currentTime+0.15,t0=t00+OFF;src.start(t0);const dur=playEnd?Math.min(voice.tl.dur,playEnd):voice.tl.dur;
   if(voice.music){const m=ac.createBufferSource();m.buffer=voice.music;const mg=ac.createGain();m.connect(mg);mg.connect(bus);
     const env=voice.tl.env;mg.gain.setValueAtTime(0.5,t0);for(let i=0;i<env.length;i+=3){const e=Math.max(env[i]||0,env[i+1]||0,env[i+2]||0);mg.gain.linearRampToValueAtTime(e>0.15?0.3:0.5,t0+i/30)}
     mg.gain.linearRampToValueAtTime(0,t0+dur);m.start(t00)}
   await loadSfx();
-  {const fire=(n,at,vol)=>{const b=SFX[n];if(!b)return;const s2=ac.createBufferSource();s2.buffer=b;const g=ac.createGain();g.gain.value=vol;s2.connect(g);g.connect(bus);s2.start(at)};
+  {const fire=(n,at,vol,rate)=>{const b=SFX[n];if(!b)return;const s2=ac.createBufferSource();s2.buffer=b;if(rate)s2.playbackRate.value=rate;const g=ac.createGain();g.gain.value=vol;s2.connect(g);g.connect(bus);s2.start(at)};
    const tl=voice.tl,st=tl.lineStart,nx=i=>st.slice(i+1).find(x=>x!=null)??tl.dur;if(!OFF)fire('deschidere',t0+0.05,0.55);
-   if(OFF){fire('deschidere',t00,0.6);const d=introText();for(let k=0;k<d.length;k++)if(d[k]!==' ')fire('ting',t00+typeT(k),0.22)}
+   const sig=at=>{[1,1.26,1.5].forEach((r,k)=>fire('ting',at+k*0.16,0.5,r))};
+   if(OFF){fire('deschidere',t00,0.6);const d=introText();for(let k=0;k<d.length;k++)if(d[k]!==' ')fire('ting',t00+typeT(k),0.18);sig(t00+typeT(d.length)+0.08)}
+   {const endT=playEnd?Math.min(tl.dur,playEnd):tl.dur;sig(t0+endT-0.9)}
+   st.forEach((ls,i)=>{if(ls==null)return;if(isChichita(script.lines[i])){fire('lovitura',t0+ls,0.45);fire('ting',t0+ls+0.15,0.45,1.5)}});
    st.forEach((ls,i)=>{if(ls==null)return;{let pi=-1;for(let k=i-1;k>=0;k--)if(st[k]!=null){pi=k;break}if(isRep(script.lines[i])!==(pi>=0&&isRep(script.lines[pi])))fire('tranzitie',t0+ls-0.05,0.5)}const l=script.lines[i],c=cardOf(l),ty=c?c.type:'none',ld=nx(i)-ls,at=t0+ls;
      if(ty==='number'||ty==='map')fire('lovitura',at+(ty==='map'?0.5:0),0.5);else if(ty==='quote')fire('hartie',at,0.5);
      else if(ty==='compare'){const n=String(c.big).split('|').length;for(let k=0;k<n&&k<3;k++)fire('clic',at+0.2+k*0.35,0.4)}
@@ -890,7 +901,7 @@ const SFX={};let sfxTried=false;async function loadSfx(){if(sfxTried)return;sfxT
 /* ---------- Robotul zilnic (rulează pe GitHub) ---------- */
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 async function retry(fn,label){try{return await fn()}catch(e){if(/Limita|ocupat|incomplet|ciudat|n-a dat/i.test(e.message)){console.log('reîncerc '+label+': '+e.message);await sleep(65000);return await fn()}throw e}}
-window.__robot={async ruleaza({key:k,n=3,avoid=[],feed=null}={}){
+window.__robot={async ruleaza({key:k,n=3,avoid=[],feed=null,start=0}={}){
   if(k)$('#key').value=k;await fonts();getCtx();
   if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
   const list=await retry(()=>findNews(avoid,feed&&feed.length?feed:null),'știri');window.__lastNews=list;tickerItems=list.slice(0,6).map(x=>x.titlu);console.log('Știri: '+list.map(x=>x.scor+' '+x.titlu).join(' / '));
@@ -898,7 +909,7 @@ window.__robot={async ruleaza({key:k,n=3,avoid=[],feed=null}={}){
   for(const x of list){if(done.length>=n)break;
     try{picked=x;await retry(()=>writeScript(JSON.stringify(x),!!(x.texte&&x.texte.length)),'scenariu');await sleep(3000);
       await retry(makeVoice,'voce');try{await ensureMin(JSON.stringify(x))}catch(e){console.log('lungire: '+e.message)}console.log('Durata: '+Math.round(voice.buf.duration)+' s');const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');
-      const k2=done.length+1,ext=blob.type.includes('mp4')?'mp4':'webm';saveFile(blob,'mosu-'+k2+'.'+ext);await sleep(1500);
+      const k2=start+done.length+1,ext=blob.type.includes('mp4')?'mp4':'webm';saveFile(blob,'mosu-'+k2+'.'+ext);await sleep(1500);
       done.push({nr:k2,stire:x.titlu,scor:x.scor,hook:script.hook,cover:script.cover,titluri:script.titles||[],descriere:script.description||'',hashtags:script.hashtags||'',
         comentariu:script.pinned||'',intrebare:script.question||'',sursa:script.source_tag||'',surse:(script.sources||[]).filter(s=>s&&s.name),durata:Math.round(voice.tl.dur)});
       console.log('Gata clipul '+k2+': '+x.titlu)}
@@ -933,7 +944,7 @@ ${has?'Folosește DOAR faptele din textele articolelor din material.':'Foloseșt
 Material:
 ${JSON.stringify(story)}
 Răspunde DOAR cu JSON:
-{"chapter_title":"max 6 cuvinte","hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
+{"chapter_title":"max 6 cuvinte","post_titlu":"titlu scurt pentru TikTok/Facebook, cu cârlig, max 80 de caractere","post_descriere":"2 propoziții pentru postare + întrebare pentru comentarii","hashtags":"5 hashtaguri","comentariu":"un comentariu fixat care pornește discuția","hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
   let j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Capitolul a ieșit incomplet.');
   const nw=o=>o.lines.map(l=>l.text||'').join(' ').split(/\s+/).filter(Boolean).length;
   if(nw(j)<380){try{const d2=await gemList('text',{contents:[{role:'user',parts:[{text:`Capitolul de mai jos are doar ${nw(j)} cuvinte. Trebuie 420–480. Păstrează tot și ADAUGĂ replici noi în mijloc (context, cifre din material, un exemplu concret, ce urmează), în același stil și același format JSON. Doar fapte din material.\nMaterial:\n${JSON.stringify(story)}\nCapitol:\n${JSON.stringify(j)}\nRăspunde DOAR cu JSON-ul complet.`}]}]});const j2=parseJSON(textOf(d2));if(j2&&Array.isArray(j2.lines)&&nw(j2)>nw(j))j={...j,...j2}}catch(e){console.log('Lung: nu am putut lungi capitolul: '+e.message)}}
@@ -970,11 +981,17 @@ function drawThumbs(meta,label,pics){const out=[];const old=[ctx,W,H,LAY];
   [ctx,W,H,LAY]=old;return Promise.all(out)}
 async function renderSegment(scr,label,info,name,typing){typeIntro=typing!==false&&!info;script=scr;voice=null;openerLabel=label;chapterInfo=info;await loadImages();await retry(makeVoice,'voce');
   const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(voice.tl.dur)}
-window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix='zi'}={}){
+async function renderVertical(scr,name,cutTeaser){const keepInfo=chapterInfo,keepLab=openerLabel;setLayout('vert');chapterInfo=null;openerLabel='ȘTIREA ZILEI';typeIntro=true;ctaYT=true;
+  const tl=voice.tl,ls=tl.lineStart.filter(x=>x!=null);playEnd=cutTeaser&&ls.length>3?ls[ls.length-1]-0.05:0;
+  try{const blob=await play(true);if(!blob)throw new Error('randarea verticală n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(playEnd||tl.dur)}
+  finally{playEnd=0;ctaYT=false;setLayout('land');chapterInfo=keepInfo;openerLabel=keepLab}}
+window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4);return cv.toDataURL('image/jpeg',0.85)};
+window.__robot.stiri=async function({key:k,avoid=[],feed=null}={}){if(k)$('#key').value=k;const list=await retry(()=>findNews(avoid,feed&&feed.length?feed:null),'știri');window.__lastNews=list;tickerItems=list.slice(0,6).map(x=>x.titlu);console.log('Știri: '+list.map(x=>x.scor+' '+x.titlu).join(' / '));return list.length};
+window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix='zi',scurte=0}={}){
   if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
   let pool=stories||window.__lastNews||[];if(mode==='saptamana')pool=await retry(()=>pickWeek(pool),'săptămâna');
   pool=pool.filter(x=>x&&x.titlu);if(pool.length<3)throw new Error('Prea puține știri pentru video lung');
-  setLayout('land');const caps=[];let total=0;
+  setLayout('land');const caps=[],shorts=[];let total=0;
   try{const plan=pool.slice(0,mode==='saptamana'?8:5);
     const intro=await retry(()=>longIntro(plan,mode),'intro');const meta={titluri:intro.titles||[],descriere:intro.description||'',taguri:intro.tags||'',thumb:intro.thumb_text||intro.hook_vizual||'',cifra:intro.thumb_cifra||'',ziar:intro.thumb_ziar||'',emotie:intro.thumb_emotie||'surprins'};let tPics=[];
     const lab=mode==='saptamana'?'SĂPTĂMÂNA PE ÎNȚELES':'ȘTIRILE ZILEI';
@@ -983,10 +1000,13 @@ window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix=
       try{const ch=await retry(()=>longChapter(pool[i],i+1,Math.max(n,i+1),mode),'capitol');ch.sources=ch.sources||[];
         const dur=await renderSegment(ch,'CAPITOLUL '+(i+1),{label:(i+1)+'. '+String(ch.chapter_title||pool[i].titlu).toLocaleUpperCase('ro').replace(/^(.{30}).+$/,(m,p1)=>p1.replace(/\s+\S*$/,'')+'…')},prefix+'-'+(i+1)+'.webm');
         if(!tPics.length)tPics=imgs.filter(Boolean).slice(0,3);
-        total+=dur;caps.push({nr:i+1,titlu:ch.chapter_title||pool[i].titlu,stire:pool[i].titlu,file:prefix+'-'+(i+1)+'.webm',surse:(ch.sources||[]).filter(s2=>s2&&s2.name)});console.log('Lung: capitolul '+(i+1)+' gata ('+dur+' s, total '+total+' s)')}
+        total+=dur;caps.push({nr:i+1,titlu:ch.chapter_title||pool[i].titlu,stire:pool[i].titlu,file:prefix+'-'+(i+1)+'.webm',surse:(ch.sources||[]).filter(s2=>s2&&s2.name)});console.log('Lung: capitolul '+(i+1)+' gata ('+dur+' s, total '+total+' s)');
+        if(shorts.length<scurte){try{const k2=shorts.length+1,last=i+1>=Math.max(n,i+1);const d2=await renderVertical(ch,'mosu-'+k2+'.webm',!last);
+          shorts.push({nr:k2,stire:pool[i].titlu,scor:pool[i].scor||0,hook:ch.hook,cover:ch.hook_vizual,titluri:[ch.post_titlu||ch.chapter_title||pool[i].titlu],descriere:ch.post_descriere||'',hashtags:ch.hashtags||'#mosulastiri #stiri',comentariu:ch.comentariu||'',intrebare:'',sursa:ch.source_tag||'',surse:(ch.sources||[]).filter(s2=>s2&&s2.name),durata:d2,dinLung:true});console.log('Scurt '+k2+' tăiat din capitolul '+(i+1)+' ('+d2+' s)')}
+          catch(e){console.log('Scurtul din capitolul '+(i+1)+' n-a ieșit: '+e.message)}}}
       catch(e){console.log('Lung: sar capitolul '+(i+1)+': '+e.message)}}
     if(!tPics.length)tPics=imgs.filter(Boolean).slice(0,3);const tbs=await drawThumbs(meta,lab,tPics);tbs.forEach((tb,j)=>{if(tb)saveFile(tb,prefix+'-thumb'+(j?'-'+(j+1):'')+'.png')});await sleep(800);
-    return{mode,...meta,capitole:caps,durata:total}}
+    return{mode,...meta,capitole:caps,durata:total,scurte:shorts}}
   finally{setLayout('vert');chapterInfo=null;openerLabel='ȘTIREA ZILEI'}};
 
 window.__robot.custom=async function({key:k,file='intro.json',name='intro.webm'}={}){
@@ -1010,11 +1030,16 @@ async function loadToday(){
       const surse=(c.surse||[]).map(s=>s.name+(s.url&&/^https:\/\//.test(s.url)?' ('+s.url+')':'')).join('\n');
       return `<article class="tc"><video src="${esc(ok(c.video))}" controls playsinline preload="metadata"></video>
       <div class="tcb"><span class="badge">${esc(c.scor)}</span><b>${esc((c.titluri&&c.titluri[0])||c.stire)}</b>
-      <div class="acts"><a class="pill" href="${esc(ok(c.video))}">Salvează</a><button class="pill" data-tc="d${i}">Copiază textul</button></div>
+      <div class="acts">${c.raw?`<button class="pill" data-save="${esc(c.raw)}" data-name="mosu-${esc(z.data)}-${i+1}.mp4">Salvează în galerie</button>`:''}<a class="pill" href="${esc(ok(c.video))}" download>Descarcă</a><button class="pill" data-tc="d${i}">Copiază textul</button></div>
       <p id="d${i}" hidden>${esc(desc)}</p></div></article>`}).join('')}
   catch(e){$('#tst').textContent='Primele clipuri apar azi, după ora 17:00. Până atunci poți face unul de mână mai jos.'}}
 $('#ytList').addEventListener('click',async e=>{const b=e.target.closest('[data-tc]');if(!b)return;try{await navigator.clipboard.writeText($('#'+b.dataset.tc).textContent);b.textContent='Copiat ✓'}catch(er){b.textContent='Nu pot copia'}});
-$('#todayList').addEventListener('click',async e=>{const b=e.target.closest('[data-tc]');if(!b)return;try{await navigator.clipboard.writeText($('#'+b.dataset.tc).textContent);b.textContent='Copiat ✓'}catch(er){b.textContent='Selectează textul'}});
+async function saveToGallery(b){const url=b.dataset.save,name=b.dataset.name||'mosu.mp4';if(!/^https:\/\/raw\.githubusercontent\.com\//.test(url))return;const old=b.textContent;b.disabled=true;b.textContent='Se descarcă…';
+  try{const r=await fetch(url);if(!r.ok)throw new Error('nu găsesc clipul ('+r.status+')');const blob=await r.blob();const f=new File([blob],name,{type:'video/mp4'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){b.textContent='Alege „Salvează video”';await navigator.share({files:[f]});b.textContent='Gata ✓'}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();b.textContent='Descărcat ✓'}}
+  catch(e){b.textContent=e&&e.name==='AbortError'?old:'Încearcă „Descarcă”'}finally{b.disabled=false}}
+$('#todayList').addEventListener('click',async e=>{const sv=e.target.closest('[data-save]');if(sv){saveToGallery(sv);return}const b=e.target.closest('[data-tc]');if(!b)return;try{await navigator.clipboard.writeText($('#'+b.dataset.tc).textContent);b.textContent='Copiat ✓'}catch(er){b.textContent='Selectează textul'}});
 loadToday();
 
 /* ---------- Un singur click ---------- */
