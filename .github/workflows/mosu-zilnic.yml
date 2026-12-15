@@ -46,6 +46,10 @@ jobs:
           node-version: 20
       - name: Pregătesc robotul
         run: npm i --no-save --no-package-lock playwright-core@1 && google-chrome --version
+      - name: ffmpeg + fonturi
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core >/dev/null 2>&1 || true
       - name: Moșu' alege știrile și face clipurile
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
