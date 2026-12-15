@@ -7,11 +7,11 @@ on:
       clipuri:
         description: 'Câte clipuri scurte (5-8)'
         required: false
-        default: '6'
+        default: '5'
       minute:
         description: 'Cât să aibă minim videoul de YouTube (minute)'
         required: false
-        default: '9'
+        default: '8'
       lung:
         description: 'Fă și videoul lung pentru YouTube: da / nu'
         required: false
@@ -32,7 +32,7 @@ concurrency:
 jobs:
   mosu:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -68,9 +68,9 @@ jobs:
           BUBI_VOCE: ${{ secrets.BUBI_VOCE }}
           BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
           VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
-          CLIPURI: ${{ github.event.inputs.clipuri || '6' }}
+          CLIPURI: ${{ github.event.inputs.clipuri || '5' }}
           LUNG: ${{ github.event.inputs.lung || 'da' }}
-          MINUTE: ${{ github.event.inputs.minute || '9' }}
+          MINUTE: ${{ github.event.inputs.minute || '8' }}
           SAPTAMANA: ${{ github.event.inputs.saptamana || 'nu' }}
         run: node robot/mosu-zilnic.mjs
       - name: Public clipurile în aplicație
