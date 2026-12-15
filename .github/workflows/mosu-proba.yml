@@ -1,0 +1,41 @@
+name: Moșu' — clip de probă (1 minut, o știre de azi)
+on: workflow_dispatch
+permissions: { contents: write }
+concurrency: { group: mosu-proba, cancel-in-progress: false }
+jobs:
+  proba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: whisper-small-v1 }
+      - name: Whisper (subtitrare exactă)
+        run: pip install -q faster-whisper || true
+      - name: Voci reale reporteri (OpenVoice V2, MIT)
+        continue-on-error: true
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q librosa soundfile unidecode inflect eng_to_ipa cn2an pypinyin jieba huggingface_hub
+          pip install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
+          python -c "from huggingface_hub import snapshot_download as s; s('myshell-ai/OpenVoiceV2',allow_patterns=['converter/*'],local_dir='ckpt_v2')"
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save --no-package-lock playwright-core@1
+      - run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core >/dev/null 2>&1 || true
+      - name: Un clip de probă
+        env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}", CLIPURI: '1', LUNG: 'nu' }
+        run: node robot/mosu-zilnic.mjs
+      - name: Pun clipul ca să se vadă pe telefon
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          f=$(ls out-mosu/mosu-[0-9]*.mp4 | head -1); [ -n "$f" ] || { echo 'Niciun clip'; exit 1; }
+          T=mosu-proba-$(date +%m%d-%H%M)
+          gh release create "$T" "$f#Mosu-proba.mp4" --title "Moșu' - clip de probă" --notes "Clip de probă (personaje 3D, edit nou, voci reale)." --latest=false
+          echo "LINK: https://github.com/${{ github.repository }}/releases/download/$T/$(basename "$f")"
