@@ -339,6 +339,7 @@ async function commons(term){if(!/rom[aâ]n|bucure|cluj|ia[sș]i|timi|constan|br
   const found=[];for(const p of pages){const ii=p.imageinfo?.[0];if(!ii||!/jpeg|png/.test(ii.mime||'')||(ii.width||0)<700)continue;
     const m=ii.extmetadata||{};const lic=strip(m.LicenseShortName?.value);if(!/CC|Public domain|PD/i.test(lic))continue;
     {const yr=(strip(m.DateTimeOriginal?.value||m.DateTime?.value).match(/(1[89]\d\d|20\d\d)/)||[])[1];if(yr&&+yr<1995)continue;if(/ziar|newspaper|gazet|monitorul|1[89]\d\d/i.test(p.title||''))continue}
+    {const meta=(p.title||'')+' '+strip(m.Categories?.value)+' '+strip(m.ImageDescription?.value).slice(0,300);if(/portrait|portret|headshot|selfie|face|chip|\bfa[țt][ăa]\b|woman|\bman\b|girl|\bboy\b|people|person|persoan|oameni|actress|actor|politician|singer|model|crowd|mul[țt]ime|protest|\bmp\b|deputat|senator|ministr|pre[șs]edinte|primar/i.test(meta))continue}
     const im=await new Promise(res=>{const x=new Image();x.crossOrigin='anonymous';x.onload=()=>res(x);x.onerror=()=>res(null);x.src=ii.thumburl||ii.url});
     if(im){found.push({img:im,credit:'Foto: '+(strip(m.Artist?.value)||'Wikimedia Commons').slice(0,40)+' / Wikimedia Commons, '+lic});if(found.length>=2)break}}
   return found.length?{img:found[0].img,credit:found[0].credit,alt:found[1]||null}:null}
