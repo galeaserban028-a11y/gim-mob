@@ -1014,7 +1014,7 @@ async function longChapter(story,k,total,mode){nextRep();
   const has=!!(story.texte&&story.texte.length);
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
 ${LONG_RULES}
-Acesta e CAPITOLUL ${k} din ${total} al unui video YouTube lung${mode==='saptamana'?' (rezumatul săptămânii)':''}. Un capitol = o singură știre, explicată pe larg.
+Acesta e CAPITOLUL ${k} din ${total} al unui video YouTube lung${mode==='saptamana'?' (rezumatul săptămânii)':''}. Un capitol = o singură știre, explicată pe larg.${k%2===0?' ÎN ACEST CAPITOL NU FOLOSI REPORTERUL: toate replicile sunt ale lui Moșu\' (vorbitor "mosu"); poți folosi un om obișnuit ca exemplu.':''}
 - 420–480 de cuvinte (OBLIGATORIU, numără-le), 28–36 de replici scurte, cel puțin 18 cu card, toate cu "imagine". Intră în detalii: istoria pe scurt, cine ce a zis, cifre, un exemplu concret cu o familie obișnuită.
 - Prima replică intră direct în subiect, ca un cârlig („Și acum, banii voștri: …”). NU repeta „Măi, să vă zic ce s-a întâmplat” decât în capitolul 1.
 - Context, cifre, ambele tabere, ce înseamnă pentru oameni. 2–3 replici "rehook".
