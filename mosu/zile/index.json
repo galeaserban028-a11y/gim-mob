@@ -4,6 +4,38 @@
   "clipuri": [
    {
     "nr": 1,
+    "stire": "Înalta Curte a decis: începe judecata în dosarul lui Florian Coldea",
+    "scor": 95,
+    "hook": "Dosarul lui Florian Coldea intră oficial în judecată, după o decizie definitivă.",
+    "cover": "Dosarul Coldea Judecată",
+    "titluri": [
+     "Începe judecata în dosarul Coldea",
+     "Decizie definitivă la Înalta Curte",
+     "Ce urmează în dosarul Florian Coldea"
+    ],
+    "descriere": "Înalta Curte a decis definitiv că rechizitoriul din dosarul lui Florian Coldea este legal. Urmează începerea judecății. Sursă: Digi24, 15.12.2026.",
+    "hashtags": "#dosarulcoldea #floriancoldea #iccj #dna #stiriromania",
+    "comentariu": "Voi credeți că aceste procese mari se vor finaliza repede? Haideți să discutați civilizat în comentarii.",
+    "intrebare": "Credeți că acest proces va aduce claritate în justiție?",
+    "sursa": "Sursă: Digi24, 15.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/justitie/inalta-curte-a-dat-unda-verde-inceperii-judecatii-in-dosarul-care-il-vizeaza-pe-florian-coldea-decizia-este-definitiva-4078931"
+     }
+    ],
+    "durata": 92,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-0056/mosu-1.mp4"
+   }
+  ],
+  "lung": null,
+  "saptamana": null
+ },
+ {
+  "data": "2026-12-15",
+  "clipuri": [
+   {
+    "nr": 1,
     "stire": "Atac terifiant la Sibiu: o elevă și-ar fi stropit profesoara cu spirt și a încercat să îi dea foc",
     "scor": 98,
     "hook": "Siguranța în școlile noastre a fost pusă grav la încercare la Sibiu.",
