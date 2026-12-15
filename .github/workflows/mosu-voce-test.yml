@@ -1,0 +1,49 @@
+name: Moșu' — test voce reală reporter
+on:
+  workflow_dispatch:
+    inputs:
+      cine: { description: 'bubi sau bobo', required: false, default: 'bubi' }
+      text: { description: 'Ce să spună', required: false, default: 'Salutare, sunt Bubi, reporterul vostru preferat. Azi vă spun pe scurt ce s-a întâmplat în țară. Fiți atenți, că e interesant!' }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUBI_VOCE: ${{ secrets.BUBI_VOCE }}
+      BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
+      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: OpenVoice V2
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q librosa soundfile unidecode inflect eng_to_ipa cn2an pypinyin jieba huggingface_hub
+          pip install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
+          python -c "from huggingface_hub import snapshot_download as s; s('myshell-ai/OpenVoiceV2',allow_patterns=['converter/*'],local_dir='ckpt_v2')"
+      - name: Vocea AI (Gemini) -> vocea reală
+        env:
+          CINE: ${{ github.event.inputs.cine }}
+          TEXT: ${{ github.event.inputs.text }}
+        run: |
+          python - <<'PY'
+          import os, json, base64, urllib.request, wave
+          voce = 'Algenib' if os.environ['CINE'] == 'bubi' else 'Puck'
+          body = {"contents":[{"parts":[{"text":"Citește în limba română, natural, ca un tânăr reporter:\n"+os.environ['TEXT']}]}],
+                  "generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":voce}}}}}
+          last=None
+          for m in ('gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'):
+              try:
+                  r = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent', data=json.dumps(body).encode(), headers={'content-type':'application/json','x-goog-api-key':os.environ['GEMINI_KEY']})
+                  d = json.load(urllib.request.urlopen(r, timeout=120)); break
+              except Exception as e: last=e
+          else: raise last
+          pcm = base64.b64decode(d['candidates'][0]['content']['parts'][0]['inlineData']['data'])
+          w = wave.open('ai.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm); w.close()
+          PY
+          python3 robot/voce.py ai.wav "$CINE" real.wav Algenib
+          mkdir -p out && ffmpeg -v error -y -i ai.wav out/1-vocea-AI.mp3 && ffmpeg -v error -y -i real.wav out/2-vocea-reala.mp3
+      - uses: actions/upload-artifact@v4
+        with: { name: voce-test, path: out/ }

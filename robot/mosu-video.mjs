@@ -22,4 +22,12 @@ export async function attachVideo(page, OUT){
       return JSON.parse(out); }
     catch(e){ console.log('Whisper:',String(e.message).slice(0,300)); whisperOk=false; return null; }
     finally{ fs.rmSync(f,{force:true}); } });
+  // vocea reală a reporterilor (OpenVoice); null = rămâne vocea AI
+  let vcOk=true;
+  await page.exposeFunction('__vc', async (wav64, who, src)=>{
+    if(!vcOk||!process.env[String(who).toUpperCase()+'_VOCE']) return null;
+    const f=path.join(OUT,'_vc_'+Date.now()), fi=f+'_in.wav', fo=f+'_out.wav'; fs.writeFileSync(fi, Buffer.from(wav64,'base64'));
+    try{ execFileSync('python3',['robot/voce.py',fi,who,fo,src||'sursa'],{timeout:10*60*1000,stdio:['ignore','ignore','pipe']}); return fs.readFileSync(fo).toString('base64'); }
+    catch(e){ console.log('Voce reală ('+who+') indisponibilă:',String(e.stderr||e.message).slice(-300)); if(e.status!==3) vcOk=false; return null; }
+    finally{ fs.rmSync(fi,{force:true}); fs.rmSync(fo,{force:true}); } });
 }

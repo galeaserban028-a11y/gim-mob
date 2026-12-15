@@ -383,7 +383,9 @@ async function makeVoice(){
   // turns: consecutive lines of the same speaker; the hook belongs to Moșu'
   const turns=[];const add=(who,txt)=>{txt=String(txt||'').trim();if(!txt)return;const lt=turns[turns.length-1];if(lt&&lt.who===who)lt.txt+=' '+txt;else turns.push({who,txt})};
   if(script.horoscop){add('olga',script.hook);script.lines.forEach(l=>add('olga',l.text))}else{add('mosu',script.hook);script.lines.forEach(l=>add(String(l.vorbitor).toLowerCase()==='olga'?'olga':isRep(l)?repOf(l):'mosu',l.text))}
-  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Puck':tu.who==='olga'?'Aoede':$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
+  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Puck':tu.who==='olga'?'Aoede':$('#voice').value;let b1=await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU);
+    {const real=tu.who==='andrei'?'bubi':tu.who==='viorica'?'bobo':null;if(real&&window.__vc){try{const r=await window.__vc(wavB64(b1),real,v);if(r){const raw=Uint8Array.from(atob(r),c=>c.charCodeAt(0));b1=await getCtx().decodeAudioData(raw.buffer);console.log('voce reală: '+real)}}catch(e){console.log('voce reală: '+e.message)}}}
+    bufs.push(b1);if(turns.length>1)await sleep(1200)}
   const sr=bufs[0].sampleRate,gap=Math.round(sr*0.22);let n=0;bufs.forEach(x=>n+=x.length+gap);const ac=getCtx(),buf=ac.createBuffer(1,n,sr),out=buf.getChannelData(0);let o=0;
   for(const x of bufs){let ch=x.getChannelData(0);if(x.sampleRate!==sr){const r=x.sampleRate/sr,nn=Math.floor(ch.length/r),y=new Float32Array(nn);for(let i=0;i<nn;i++)y[i]=ch[Math.floor(i*r)];ch=y}
     let mx=0;for(let i=0;i<ch.length;i++){const a2=Math.abs(ch[i]);if(a2>mx)mx=a2}const g=mx>0?0.9/mx:1;for(let i=0;i<ch.length;i++)out[o+i]=ch[i]*g;o+=ch.length+gap}
