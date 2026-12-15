@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Noto+Sans+Symbols&family=Noto+Sans+Symbols+2&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#000;--mut:#6e6e73;--sep:rgba(60,60,67,.18);--fill:rgba(118,118,128,.12);--acc:#E8173A;--blue:#007aff;--ok:#34c759;--err:#ff3b30;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",system-ui,sans-serif}
@@ -119,6 +119,8 @@ button:disabled{opacity:.5}
   <h3 class="sec">Azi de la Moșu'</h3>
   <section id="today"><p class="tst" id="tst">Se încarcă…</p><div class="hscroll" id="todayList"></div></section>
 
+  <h3 class="sec" id="hzH" hidden>Horoscopul zilei cu Olga</h3>
+  <section id="hz" hidden><div class="hscroll" id="hzList"></div></section>
   <h3 class="sec" id="ytH" hidden>YouTube (lung)</h3>
   <section id="yt" hidden><div class="hscroll" id="ytList"></div></section>
 
@@ -267,8 +269,8 @@ IDENTITATEA LUI MOȘU' (aceleași cuvinte în FIECARE clip, ca oamenii să-l rec
 TONUL depinde de știre: la morți, accidente, crime, boli sau dezastre ZERO umor și zero glume, ton calm și respectuos (fără „Măi” glumeț, fără „aici e chichița”); nu dai detalii grafice, nu speculezi cine e vinovat, spui doar ce au confirmat autoritățile, nu numești victimele (mai ales copiii) decât dacă autoritățile le-au făcut publice și e esențial; încheie cu ceva util (ce s-a schimbat, cum te protejezi, unde se poate ajuta).
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
-- REPORTERUL: ai un coleg, ANDREI, reporter tânăr (personaj fictiv). După cârlig și dată, Moșu' îi dă legătura într-o replică („Andrei, tu ai urmărit subiectul. Ce s-a întâmplat?”). Andrei spune faptele principale în 3–6 replici scurte, alert, ca un reporter de știri, citând sursa („Potrivit Digi24, …”); NU pretinde că e fizic la fața locului și nu inventează martori. Apoi Moșu' îi mulțumește scurt („Mulțumesc, Andrei.”) și explică pe înțeles ce înseamnă. Fiecare replică are "vorbitor": "mosu" sau "reporter"; replicile reporterului au și "loc": orașul sau locul știrii (ex: „Sibiu”), dacă e cunoscut. Cârligul și finalul le spune Moșu'.
-- OAMENI OBIȘNUIȚI: când știrea atinge viața oamenilor (bani, prețuri, taxe, legi, școală, transport), adaugă 1–2 replici în care Moșu' dă un EXEMPLU cu un om obișnuit INVENTAT: câmpul "persona" = "pensionara" (doamna Maria, pensionară), "sofer" (nea Ion, șofer), "profesoara" (doamna Elena, profesoară) sau "patron" (Radu, are o brutărie), plus "persona_nume" (ex: „Doamna Maria, 68 de ani, pensionară”). Moșu' vorbește despre el („Luați-o pe doamna Maria: pensia ei…”), cu calcule corecte din faptele știrii. Nu prezenta exemplul ca pe o persoană reală. La tragedii NU folosi personaje.
+- REPORTERUL: ai un coleg, PACUGAN, reporter tânăr (personaj fictiv). După cârlig și dată, Moșu' îi dă legătura într-o replică („Pacugan, tu ai urmărit subiectul. Ce s-a întâmplat?”). Pacugan spune faptele principale în 3–6 replici scurte, alert, ca un reporter de știri, citând sursa („Potrivit Digi24, …”); NU pretinde că e fizic la fața locului și nu inventează martori. Apoi Moșu' îi mulțumește scurt („Mulțumesc, Pacugan.”) și explică pe înțeles ce înseamnă. Fiecare replică are "vorbitor": "mosu" sau "reporter"; replicile reporterului au și "loc": orașul sau locul știrii (ex: „Sibiu”), dacă e cunoscut. Cârligul și finalul le spune Moșu'.
+- OAMENI OBIȘNUIȚI: când știrea atinge viața oamenilor (bani, prețuri, taxe, legi, școală, transport), adaugă 1–2 replici în care Moșu' dă un EXEMPLU cu un om obișnuit INVENTAT: câmpul "persona" = "pensionara" (o femeie în vârstă), "sofer" (un bărbat, șofer sau muncitor), "profesoara" (o femeie cu serviciu, ex. profesoară, asistentă, funcționară) sau "patron" (un bărbat tânăr cu o mică afacere), plus "persona_nume" cu un nume românesc INVENTAT ACUM, diferit de fiecare dată, și vârsta + ocupația (ex: „Doamna Viorela, 71 de ani, pensionară din Brăila”). Evită numele Maria, Ion, Elena, Radu. Moșu' vorbește despre el pe nume, cu calcule corecte din faptele știrii. Nu prezenta exemplul ca pe o persoană reală. La tragedii NU folosi personaje.
 - Imediat după cârlig spune ziua, natural: „Azi, ${new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}, …” sau „Măi, azi, ${new Date().toLocaleDateString('ro-RO',{weekday:'long'})}, …”, ca omul să știe că știrea e proaspătă.
 - Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă de final.
 - Total 240–270 de cuvinte (minim 65 de secunde vorbite rapid). Fraze scurte, ritm alert, fără umplutură, fiecare replică aduce o informație nouă.
@@ -364,6 +366,7 @@ function pcmToBuffer(b64,rate){const bin=atob(b64),n=bin.length>>1,ac=getCtx(),b
   for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}return buf}
 function getCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A()}return actx}
 const PROMPT_MOSU='Citește în limba română ca un povestitor carismatic de documentar, NU ca un robot: voce caldă și sigură, ritm alert dar clar, intonație naturală și captivantă, mici pauze de suspans înainte de cifre și de cuvintele importante, ca și cum ai spune o poveste adevărată unui prieten:\n';
+const PROMPT_OLGA='Citește în limba română ca o astrologă carismatică la televiziune, NU ca un robot: voce caldă, misterioasă și zâmbitoare, ritm vioi, o mică pauză după numele fiecărei zodii:\n';
 const PROMPT_VIORICA='Citește în limba română ca o reporteriță tânără de televiziune, NU ca un robot: voce clară, caldă și sigură, ritm alert de știri, accente pe cifre și pe locuri:\n';
 const PROMPT_ANDREI='Citește în limba română ca un reporter tânăr de televiziune, NU ca un robot: voce clară, alertă și energică, ritm rapid de știri, sigur pe el, accente pe cifre și pe locuri:\n';
 async function ttsTurn(text,voiceName,prompt){let last;for(let k=0;k<3;k++){try{const d=await gemList('tts',{contents:[{parts:[{text:prompt+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName}}}}});
@@ -375,8 +378,8 @@ async function makeVoice(){
   status('Moșu\' citește scenariul… (15–60 s)',null);
   // turns: consecutive lines of the same speaker; the hook belongs to Moșu'
   const turns=[];const add=(who,txt)=>{txt=String(txt||'').trim();if(!txt)return;const lt=turns[turns.length-1];if(lt&&lt.who===who)lt.txt+=' '+txt;else turns.push({who,txt})};
-  add('mosu',script.hook);script.lines.forEach(l=>add(isRep(l)?repOf(l):'mosu',l.text));
-  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Kore':$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
+  if(script.horoscop){add('olga',script.hook);script.lines.forEach(l=>add('olga',l.text))}else{add('mosu',script.hook);script.lines.forEach(l=>add(isRep(l)?repOf(l):'mosu',l.text))}
+  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Kore':tu.who==='olga'?'Aoede':$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
   const sr=bufs[0].sampleRate,gap=Math.round(sr*0.22);let n=0;bufs.forEach(x=>n+=x.length+gap);const ac=getCtx(),buf=ac.createBuffer(1,n,sr),out=buf.getChannelData(0);let o=0;
   for(const x of bufs){let ch=x.getChannelData(0);if(x.sampleRate!==sr){const r=x.sampleRate/sr,nn=Math.floor(ch.length/r),y=new Float32Array(nn);for(let i=0;i<nn;i++)y[i]=ch[Math.floor(i*r)];ch=y}
     let mx=0;for(let i=0;i<ch.length;i++){const a2=Math.abs(ch[i]);if(a2>mx)mx=a2}const g=mx>0?0.9/mx:1;for(let i=0;i<ch.length;i++)out[o+i]=ch[i]*g;o+=ch.length+gap}
@@ -580,7 +583,7 @@ function menu(items,title,cx,cy,maxW,p,ld){const{a,dy}=enter(p);ctx.save();ctx.g
     ctx.font=F(700,40);ctx.textAlign='right';ctx.fillText('›',w/2-36,y+(rh-12)/2);ctx.textAlign='left'});ctx.restore()}
 const cardOf=l=>l&&l.card&&l.card.type&&l.card.type!=='none'&&String(l.card.big||'').trim()?l.card:null;
 const srcName=()=>{const m=String(script&&script.source_tag||'').match(/:\s*([^,]+)/);return m?m[1].trim():'Presa'};
-function scene(i,lt,ld,t,amp){const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
+function scene(i,lt,ld,t,amp){if(script.horoscop&&horoScene(i,lt,t,amp))return{sfx:''};const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
   if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
   if(line.persona&&personaScene(i,lt,t))return{sfx:'poza'};
   if(isChichita(line)&&CUT.normal){studio(i,lt,t,amp,false,0);return{sfx:'lovitura'}}
@@ -619,17 +622,17 @@ function credits(i,lt,ld){const S=safe();if(sceneKind==='studio'){sceneKind='';r
   ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font=F(600,LAY.land?20:21);ctx.fillStyle='rgba(255,255,255,.55)';const src=String(script.source_tag||'');
   if(cr)ctx.fillText(cr.slice(0,LAY.land?110:70),S.x0,S.y1-(LAY.land?30:32));if(src)ctx.fillText(src.slice(0,LAY.land?110:70),S.x0,S.y1);
   if(chapterInfo&&LAY.land){ctx.font=F(700,22);const ct=chapterInfo.label,cw=ctx.measureText(ct).width+30;ctx.fillStyle='rgba(14,16,20,.85)';ctx.fillRect(S.x1-cw,S.y1-28,cw,40);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(ct,S.x1-cw+15,S.y1-8)}}
-function opener(t,tl){const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,Math.min(1,t/6));const v=String(script.hook_vizual||'').trim().toLocaleUpperCase('ro');
+function opener(t,tl){if(script.horoscop&&CUT.olga){horoScene(-1,t,t,0);return}const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,Math.min(1,t/6));const v=String(script.hook_vizual||'').trim().toLocaleUpperCase('ro');
   {const a=ease((t-0.05)/0.4);ctx.save();ctx.globalAlpha=a;ctx.font=F(800,LAY.land?30:32);ctx.fillStyle='#d9d9d9';ctx.textAlign='center';ctx.textBaseline='middle';const d=dataZilei();
     const yy=S.cy-(LAY.land?190:200);if(ctx.letterSpacing!==undefined)ctx.letterSpacing='4px';ctx.fillText(d,S.cx,yy);if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';ctx.fillStyle='#E8173A';const lw=Math.min(S.x1-S.x0,ctx.measureText(d).width)*0.5*ease((t-0.2)/0.5);ctx.fillRect(S.cx-lw/2,yy+30,lw,4);ctx.restore()}
   if(v)metal(v,S.cx,S.cy,LAY.land?190:170,S.x1-S.x0-30,true,t-0.1);else if(first)photo(first.img,S.cx,S.cy,S.pw,S.ph,-0.016,t,null);else mosuPhoto(S.cx,S.cy,S.pw*0.8,S.ph,t,t,0)}
 
 /* ---------- Studioul TV al lui Moșu' ---------- */
-const CUT={};['normal','surprins','serios','reporter','deget','viorica','pensionara','sofer','profesoara','patron'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
+const CUT={};['normal','surprins','serios','reporter','deget','viorica','pensionara','sofer','profesoara','patron','olga'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
 const dataZilei=()=>new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('ro');
 function drawCut(im,dx,dy,k,t){const br=1+0.006*Math.sin(t*1.7+dx*0.01),h=1920*k*br;ctx.drawImage(im,dx,dy+1920*k-h+Math.sin(t*0.9)*2*k,1080*k,h)}
 function cutAt(n,dx,dy,k,t,amp){const im=CUT[n];if(!im)return false;drawCut(im,dx,dy,k,t);const P2=(x,y)=>[dx+x*k,dy+y*k];
-  if(n==='reporter'||n==='viorica'){const vi=n==='viorica',[mx,my]=P2(540,1022);if(amp>0.08){ctx.fillStyle=vi?'#efc1a0':'#e9b28b';ctx.beginPath();ctx.ellipse(mx,my,52*k,20*k,0,0,7);ctx.fill();ctx.fillStyle='#5e2420';ctx.beginPath();ctx.ellipse(mx,my,36*k,(5+22*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(mx-26*k,my-(5+22*amp)*k,52*k,7*k)}
+  if(n==='reporter'||n==='viorica'||n==='olga'){const vi=n!=='reporter',[mx,my]=P2(540,1022);if(amp>0.08){ctx.fillStyle=vi?'#efc1a0':'#e9b28b';ctx.beginPath();ctx.ellipse(mx,my,52*k,20*k,0,0,7);ctx.fill();ctx.fillStyle='#5e2420';ctx.beginPath();ctx.ellipse(mx,my,36*k,(5+22*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(mx-26*k,my-(5+22*amp)*k,52*k,7*k)}
     if((t+1.7)%3.9>3.77){ctx.fillStyle=vi?'#f3c9aa':'#ecbc96';for(const ex of[455,625]){const[x,y]=P2(ex,834);ctx.beginPath();ctx.ellipse(x,y,28*k,22*k,0,0,7);ctx.fill();ctx.strokeStyle='#3a2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-22*k,y+2*k);ctx.lineTo(x+22*k,y+2*k);ctx.stroke()}}return true}
   if(n!=='normal'&&n!=='deget')return true;const[mx,my]=P2(540,1032);
   if(amp>0.08){ctx.fillStyle='#5a2a22';ctx.beginPath();ctx.ellipse(mx,my,38*k,(5+26*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(mx,my-(4+10*amp)*k,40*k,9*k,0,0,7);ctx.fill()}
@@ -700,8 +703,8 @@ function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land
 let typeIntro=true,playEnd=0,ctaYT=false;const INTRO=1.5;
 const introText=()=>new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('ro');
 const typeT=k=>0.32+k*Math.min(0.055,0.95/Math.max(1,introText().length));
-function introCard(tt){const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,0);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);
-  const e=ease(tt/0.18),sc=1.35-0.35*e;ctx.save();ctx.globalAlpha=Math.min(1,tt/0.08);ctx.translate(S.cx,S.cy-40);ctx.scale(sc,sc);metal('ȘTIRI',0,0,LAY.land?230:220,S.x1-S.x0,true,5);ctx.restore();
+function introCard(tt){const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,0);if(script&&script.horoscop){let hg=ctx.createLinearGradient(0,0,0,H);hg.addColorStop(0,'#120a2a');hg.addColorStop(1,'#07040f');ctx.fillStyle=hg;ctx.fillRect(0,0,W,H)}ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);
+  const e=ease(tt/0.18),sc=1.35-0.35*e;ctx.save();ctx.globalAlpha=Math.min(1,tt/0.08);ctx.translate(S.cx,S.cy-40);ctx.scale(sc,sc);metal(script&&script.horoscop?'HOROSCOP':'ȘTIRI',0,0,LAY.land?230:(script&&script.horoscop?180:220),S.x1-S.x0,true,5);ctx.restore();
   const d=introText();let n=0;for(let k=0;k<d.length;k++)if(tt>=typeT(k))n=k+1;const shown=d.slice(0,n);
   ctx.save();ctx.font=F(800,LAY.land?40:42);ctx.fillStyle='#eaeaea';ctx.textAlign='left';ctx.textBaseline='middle';if(ctx.letterSpacing!==undefined)ctx.letterSpacing='3px';
   const full=ctx.measureText(d).width,x0=S.cx-Math.min(full,S.x1-S.x0)/2,yy=S.cy+(LAY.land?110:120);ctx.fillText(shown,x0,yy);
@@ -710,8 +713,8 @@ function introCard(tt){const S=safe(),first=imgs.find(Boolean);docBg(first&&firs
 const isRep=l=>l&&String(l.vorbitor||'').toLowerCase()==='reporter';
 let curRep='andrei',repTurn=0;const nextRep=()=>{repTurn++;return curRep=repTurn%2?'andrei':'viorica'};
 const repOf=l=>/viorica/i.test(String((l&&l.reporter)||(script&&script.reporter)||curRep))?'viorica':'andrei';
-const REPS={andrei:{nume:'ANDREI',cut:'reporter'},viorica:{nume:'VIORICA',cut:'viorica'}};
-function styleNow(){return curRep==='viorica'?STYLE.replace('ANDREI, reporter tânăr (personaj fictiv)','VIORICA, reporteriță tânără (personaj fictiv)').replace(/Andrei/g,'Viorica'):STYLE}
+const REPS={andrei:{nume:'PACUGAN',cut:'reporter'},viorica:{nume:'VIORICA',cut:'viorica'}};
+function styleNow(){return curRep==='viorica'?STYLE.replace('PACUGAN, reporter tânăr (personaj fictiv)','VIORICA, reporteriță tânără (personaj fictiv)').replace(/Pacugan/g,'Viorica'):STYLE}
 function lowerThird(name,title,x,y,w,p,L){const e=ease(p/0.35),e2=ease((p-0.15)/0.4);ctx.save();ctx.beginPath();ctx.rect(x,y,w*e2+10,200);ctx.clip();
   ctx.fillStyle='rgba(245,245,247,.96)';ctx.fillRect(x,y+52,w,64);ctx.font=F(800,L?30:32);ctx.fillStyle='#111';ctx.textAlign='left';ctx.textBaseline='middle';let tt=String(title||'').toLocaleUpperCase('ro');while(ctx.measureText(tt).width>w-36&&tt.length>8)tt=tt.slice(0,-2);ctx.fillText(tt,x+18,y+86);ctx.restore();
   ctx.save();ctx.globalAlpha=e;ctx.translate((1-e)*-60,0);ctx.font=F(900,L?28:30);const nw=ctx.measureText(name).width+40;ctx.fillStyle='#E8173A';ctx.fillRect(x,y,nw,52);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(name,x+20,y+27);ctx.restore()}
@@ -829,7 +832,7 @@ function kinetic(i,lt,ld,t){const line=script.lines[i],ws=String(line.text||'').
 // floating dust in the photo scenes
 function dust(t){ctx.save();ctx.globalCompositeOperation='lighter';for(let k=0;k<26;k++){const x=(rnd(k)*W+t*(10+rnd(k*2)*20))%W,y=(rnd(k*5)*H-t*(8+rnd(k*3)*14)+H*4)%H,r=1.5+rnd(k*7)*3.5;ctx.fillStyle=`rgba(255,230,190,${0.12+0.2*rnd(k*9)})`;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}ctx.restore()}
 
-const PERSONE={pensionara:'Doamna Maria, pensionară',sofer:'Nea Ion, șofer',profesoara:'Doamna Elena, profesoară',patron:'Radu, are o brutărie'};
+const PERSONE={pensionara:'Pensionară',sofer:'Șofer',profesoara:'Angajată',patron:'Mic patron'};
 function personaScene(i,lt,t){const line=script.lines[i],key=String(line.persona||'').toLowerCase();if(!PERSONE[key]||!CUT[key])return false;const S=safe(),L=LAY.land,pic=imgs[i]||imgs.find(Boolean);
   docBg(pic&&pic.img,0.3);const wg=ctx.createLinearGradient(0,0,0,H);wg.addColorStop(0,'rgba(255,190,120,.10)');wg.addColorStop(1,'rgba(20,10,30,.35)');ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);
   const e=easeBack(lt/0.5),k=L?0.5:0.64,hx=L?W*0.3:S.cx,hy=(L?H*0.5:H*0.5)+(1-Math.min(1,e))*140;
@@ -890,8 +893,9 @@ async function play(rec){
    const sig=at=>{[1,1.26,1.5].forEach((r,k)=>fire('ting',at+k*0.16,0.5,r))};
    if(OFF){fire('deschidere',t00,0.6);const d=introText();for(let k=0;k<d.length;k++)if(d[k]!==' ')fire('ting',t00+typeT(k),0.18);sig(t00+typeT(d.length)+0.08)}
    {const endT=playEnd?Math.min(tl.dur,playEnd):tl.dur;sig(t0+endT-0.9)}
-   st.forEach((ls,i)=>{if(ls==null)return;if(isChichita(script.lines[i])){fire('lovitura',t0+ls,0.45);fire('ting',t0+ls+0.15,0.45,1.5)}});
-   st.forEach((ls,i)=>{if(ls==null)return;{let pi=-1;for(let k=i-1;k>=0;k--)if(st[k]!=null){pi=k;break}if(isRep(script.lines[i])!==(pi>=0&&isRep(script.lines[pi])))fire('tranzitie',t0+ls-0.05,0.5)}const l=script.lines[i],c=cardOf(l),ty=c?c.type:'none',ld=nx(i)-ls,at=t0+ls;
+   if(script.horoscop)st.forEach((ls,i)=>{if(ls!=null&&+script.lines[i].zodie>=0)fire('ting',t0+ls,0.3,1.26)});
+   st.forEach((ls,i)=>{if(ls==null||script.horoscop)return;if(isChichita(script.lines[i])){fire('lovitura',t0+ls,0.45);fire('ting',t0+ls+0.15,0.45,1.5)}});
+   if(!script.horoscop)st.forEach((ls,i)=>{if(ls==null)return;{let pi=-1;for(let k=i-1;k>=0;k--)if(st[k]!=null){pi=k;break}if(isRep(script.lines[i])!==(pi>=0&&isRep(script.lines[pi])))fire('tranzitie',t0+ls-0.05,0.5)}const l=script.lines[i],c=cardOf(l),ty=c?c.type:'none',ld=nx(i)-ls,at=t0+ls;
      if(ty==='number'||ty==='map')fire('lovitura',at+(ty==='map'?0.5:0),0.5);else if(ty==='quote')fire('hartie',at,0.5);
      else if(ty==='compare'){const n=String(c.big).split('|').length;for(let k=0;k<n&&k<3;k++)fire('clic',at+0.2+k*0.35,0.4)}
      else if(ty==='timeline'){const n=String(c.big).split('|').length;for(let k=0;k<n&&k<4;k++)fire('ting',at+0.2+k*0.4,0.35)}
@@ -1008,15 +1012,15 @@ async function renderVertical(scr,name,cutTeaser){const keepInfo=chapterInfo,kee
 window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4);return cv.toDataURL('image/jpeg',0.85)};
 window.__robot.prezentare=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
   const feed=await loadFeed(true);const list=await retry(()=>findNews([],feed),'știri');tickerItems=list.slice(0,6).map(x=>x.titlu);
-  const st=list.find(x=>!/mort|deced|accident|crim|tragedi|victim|ucis/i.test(x.titlu+' '+(x.ce||'')))||list[0];curRep='viorica';
+  const st=list.find(x=>!/mort|deced|accident|crim|tragedi|victim|ucis|atac|foc|agres|bătu|viol|elev|copil|minor|răni|incend|poliți|arest|cuțit|armă/i.test(x.titlu+' '+(x.ce||'')))||list[0];curRep='viorica';
   const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
 IMPORTANT: acesta e CLIPUL DE PREZENTARE al canalului „Moșu' la Știri”, ~2 minute: IGNORĂ limita de cuvinte de mai sus. 420–480 de cuvinte, 30–40 de replici scurte.
 Ordinea:
 1) Cârlig: „V-ați plictisit de știrile obișnuite?” (sau foarte aproape).
 2) „Bună ziua, clasă! Eu sunt Moșu', fost profesor de matematică.” Recunoaște că e un personaj făcut cu AI, dar spune că nu e „AI slop”.
 3) Ia la mișto, cu umor, paginile cu „AI slop” (FĂRĂ nume de pagini sau persoane): voci de robot, titluri „ȘOC!”, poze cu oameni cu șase degete, copy-paste, panică pentru click-uri.
-4) Explică CONCEPTUL: știrile zilei, ca o lecție scurtă, pe înțelesul tuturor; sursa mereu pe ecran; fără panică și fără să țină cu cineva; cifrele explicate pe exemple cu oameni obișnuiți (doamna Maria, nea Ion); zilnic clipuri scurte aici și un episod întreg pe YouTube; duminica, rezumatul săptămânii.
-5) Prezintă echipa: reporterii ANDREI și VIORICA. Fiecare spune O replică scurtă de salut, ca reporter (vorbitor "reporter", câmpul "reporter": "andrei" sau "viorica").
+4) Explică CONCEPTUL: știrile zilei, ca o lecție scurtă, pe înțelesul tuturor; sursa mereu pe ecran; fără panică și fără să țină cu cineva; cifrele explicate pe exemple cu oameni obișnuiți; dimineața, horoscopul zilei cu OLGA; zilnic clipuri scurte aici și un episod întreg pe YouTube; duminica, rezumatul săptămânii.
+5) Prezintă echipa: reporterii PACUGAN și VIORICA. Fiecare spune O replică scurtă de salut, ca reporter (vorbitor "reporter", câmpul "reporter": "andrei" sau "viorica").
 6) „Hai să vă arăt cum lucrăm. Lecția de azi:” apoi explică știrea de mai jos în stilul canalului: VIORICA spune faptele în 3–4 replici (vorbitor "reporter", "reporter":"viorica", cu "loc" dacă știi orașul), Moșu' explică, o replică „Atenție, asta intră la examen!” (rehook), un exemplu cu un om obișnuit dacă se potrivește.
 7) Final: cere follow („Dați follow și intrați în clasă”) și „Temă pentru acasă: ce știre vreți să vă explic mâine?”
 Folosește DOAR faptele din textul articolelor pentru partea de știre.
@@ -1028,6 +1032,55 @@ Răspunde DOAR cu JSON:
   setLayout('vert');script=j;voice=null;typeIntro=true;openerLabel="MOȘU' LA ȘTIRI";await loadImages();await retry(makeVoice,'voce');
   const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,'prezentare.webm');await sleep(1500);
   return{durata:Math.round(voice.tl.dur),stire:st.titlu,titluri:j.titles||[],descriere:j.description||'',hashtags:j.hashtags||'#mosulastiri #stiri'}};
+
+/* ---------- Horoscopul zilei cu Olga (cerul real din ziua respectivă) ---------- */
+const ZODII=[['Berbec','♈','21 mar – 19 apr'],['Taur','♉','20 apr – 20 mai'],['Gemeni','♊','21 mai – 20 iun'],['Rac','♋','21 iun – 22 iul'],['Leu','♌','23 iul – 22 aug'],['Fecioară','♍','23 aug – 22 sep'],
+  ['Balanță','♎','23 sep – 22 oct'],['Scorpion','♏','23 oct – 21 nov'],['Săgetător','♐','22 nov – 21 dec'],['Capricorn','♑','22 dec – 19 ian'],['Vărsător','♒','20 ian – 18 feb'],['Pești','♓','19 feb – 20 mar']];
+const GLYPH=n=>ZODII[n][1]+'︎',SYMF=sz=>`${sz}px "Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans","Segoe UI Symbol",sans-serif`;
+function cerulZilei(date){const jd=date.getTime()/86400000+2440587.5,d=jd-2451545.0,rad=Math.PI/180,n360=x=>((x%360)+360)%360;
+  const g=n360(357.529+0.98560028*d)*rad,q=n360(280.459+0.98564736*d),sun=n360(q+1.915*Math.sin(g)+0.020*Math.sin(2*g));
+  const Lm=n360(218.316+13.176396*d),Mm=n360(134.963+13.064993*d)*rad,D=n360(297.850+12.190749*d)*rad,moon=n360(Lm+6.289*Math.sin(Mm)+1.274*Math.sin(2*D-Mm)+0.658*Math.sin(2*D));
+  const age=(((jd-2451550.09766)%29.530588853)+29.530588853)%29.530588853;
+  const faza=age<1.85?'Lună nouă':age<5.54?'Lună nouă în creștere':age<9.23?'Primul pătrar':age<12.92?'Lună în creștere':age<16.61?'Lună plină':age<20.30?'Lună în descreștere':age<23.99?'Ultimul pătrar':age<27.68?'Lună în descreștere':'Lună nouă';
+  return{soare:Math.floor(sun/30),luna:Math.floor(moon/30),faza,varsta:Math.round(age*10)/10}}
+function horoScene(i,lt,t,amp){if(!CUT.olga)return false;const S=safe(),line=script.lines[i]||{},z=Number.isInteger(+line.zodie)&&+line.zodie>=0&&+line.zodie<12?+line.zodie:-1;
+  let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#120a2a');g.addColorStop(0.6,'#24124a');g.addColorStop(1,'#07040f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(let k=0;k<90;k++){const x=rnd(k+3)*W,y=rnd(k*2.7)*H*0.75,a=0.25+0.6*Math.abs(Math.sin(t*1.1+k));ctx.fillStyle=`rgba(255,240,210,${a*0.6})`;ctx.fillRect(x,y,2.2,2.2)}
+  // studio floor + light
+  const fy=1150;let fg=ctx.createLinearGradient(0,fy,0,H);fg.addColorStop(0,'#1a0f36');fg.addColorStop(1,'#050208');ctx.fillStyle=fg;ctx.fillRect(0,fy,W,H-fy);
+  ctx.save();ctx.globalCompositeOperation='lighter';const sp=ctx.createRadialGradient(330,1100,20,330,1100,520);sp.addColorStop(0,'rgba(190,140,255,.25)');sp.addColorStop(1,'rgba(190,140,255,0)');ctx.fillStyle=sp;ctx.fillRect(0,500,W,1000);ctx.restore();
+  // zodiac wheel panel
+  const cx=640,cy=720,R=245,rot=z>=0?-(z*Math.PI/6)*Math.min(1,ease(lt/0.8))-(z>=0?0:0):t*0.05;
+  ctx.save();ctx.shadowColor='rgba(180,120,255,.7)';ctx.shadowBlur=50;ctx.fillStyle='rgba(20,10,45,.92)';ctx.beginPath();ctx.arc(cx,cy,R+28,0,7);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#e6c25a';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,R+28,0,7);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R-48,0,7);ctx.stroke();
+  for(let k=0;k<12;k++){const a=-Math.PI/2+k*Math.PI/6+rot,a2=a+Math.PI/12;ctx.strokeStyle='rgba(230,194,90,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx+Math.cos(a2)*(R-48),cy+Math.sin(a2)*(R-48));ctx.lineTo(cx+Math.cos(a2)*(R+28),cy+Math.sin(a2)*(R+28));ctx.stroke();
+    const on=k===z,x=cx+Math.cos(a)*(R-10),y=cy+Math.sin(a)*(R-10);if(on){ctx.fillStyle='rgba(230,194,90,.95)';ctx.beginPath();ctx.arc(x,y,40,0,7);ctx.fill()}
+    ctx.font=SYMF(on?50:38);ctx.fillStyle=on?'#1a0f36':'#e9dcff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(GLYPH(k),x,y+2)}
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(z>=0){const e=easeBack((lt-0.15)/0.45);ctx.save();ctx.translate(cx,cy);ctx.scale(Math.max(0,e),Math.max(0,e));ctx.font=SYMF(120);ctx.fillStyle='#f2c94c';ctx.shadowColor='rgba(242,201,76,.8)';ctx.shadowBlur=30;ctx.fillText(GLYPH(z),0,-50);ctx.shadowBlur=0;
+    ctx.font=F(900,52);ctx.fillStyle='#fff';ctx.fillText(ZODII[z][0].toLocaleUpperCase('ro'),0,40);ctx.font=F(700,24);ctx.fillStyle='#cdbcf2';ctx.fillText(ZODII[z][2],0,86);ctx.restore()}
+  else{ctx.font=F(900,46);ctx.fillStyle='#f2c94c';ctx.fillText('HOROSCOP',cx,cy-30);ctx.font=F(700,26);ctx.fillStyle='#e9dcff';ctx.fillText(new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'}).toLocaleUpperCase('ro'),cx,cy+18);
+    const c2=script.cer;if(c2){ctx.font=F(700,22);ctx.fillStyle='#cdbcf2';ctx.fillText('LUNA ÎN '+ZODII[c2.luna][0].toLocaleUpperCase('ro')+' · '+c2.faza.toLocaleUpperCase('ro'),cx,cy+60)}}
+  // Olga in front of the panel
+  const k=0.6,hx=300,hy=1010;cutGlow('olga',hx-540*k,hy-860*k,k,t,amp,'rgba(200,160,255,.6)');
+  lowerThird('OLGA · HOROSCOPUL ZILEI',z>=0?ZODII[z][0]+' · '+ZODII[z][2]:'Pentru distracție · '+todayShort(),S.x0,1215,S.x1-S.x0-60,lt,false);
+  return true}
+window.__robot.horoscop=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();setLayout('vert');const cer=cerulZilei(new Date());
+  const azi=new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const d=await gemList('text',{contents:[{role:'user',parts:[{text:`Ești OLGA, astrologa canalului „Moșu' la Știri” (personaj fictiv, ton cald, cu umor fin). Scrie HOROSCOPUL ZILEI pentru ${azi}, pornind de la cerul REAL de azi:
+- Soarele în ${ZODII[cer.soare][0]}; Luna în ${ZODII[cer.luna][0]}; faza Lunii: ${cer.faza}.
+Reguli:
+- 2 replici de început (zodie -1): „Bună dimineața! Sunt Olga.” apoi ce aduce azi Luna în ${ZODII[cer.luna][0]} și ${cer.faza.toLowerCase()}, pe scurt.
+- Apoi câte O replică pentru fiecare zodie, în ordine de la Berbec (zodie 0) la Pești (zodie 11): începe cu numele zodiei, 14–20 de cuvinte, o idee concretă (bani/muncă SAU dragoste/familie/prieteni) + un sfat mic, legat de Luna de azi. Variază, fără clișee repetate.
+- Fără predicții grave (boli, accidente, moarte, pierderi mari), fără sfaturi medicale sau de investiții, fără promisiuni de bani.
+- Final (zodie -1): „Horoscopul e pentru distracție, dar ziua bună e pe bune.” apoi „Temă pentru acasă: ce zodie ești? Scrie-mi în comentarii.”
+Răspunde DOAR cu JSON: {"hook":"Horoscopul zilei, ${new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}: ce aduce Luna în ${ZODII[cer.luna][0]}","hook_vizual":"HOROSCOP","lines":[{"zodie":-1,"text":""}],"titles":["","",""],"description":"","hashtags":""}`}]}]});
+  const j=parseJSON(textOf(d));if(!Array.isArray(j.lines)||j.lines.length<13)throw new Error('Horoscopul a ieșit incomplet');
+  j.lines=j.lines.map(l=>({...l,vorbitor:'olga',card:{type:'none',big:'',small:''},imagine:''}));j.cer=cer;j.source_tag='Horoscop pentru distracție · '+todayShort();j.horoscop=true;
+  script=j;voice=null;typeIntro=true;openerLabel='HOROSCOPUL ZILEI';imgs=[];await retry(makeVoice,'voce');
+  const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,'horoscop.webm');await sleep(1500);
+  return{data:new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Bucharest'}),durata:Math.round(voice.tl.dur),titluri:j.titles||[],descriere:j.description||'',hashtags:j.hashtags||'#horoscop #horoscopulzilei',cer}};
+
 window.__robot.stiri=async function({key:k,avoid=[],feed=null}={}){if(k)$('#key').value=k;const list=await retry(()=>findNews(avoid,feed&&feed.length?feed:null),'știri');window.__lastNews=list;tickerItems=list.slice(0,6).map(x=>x.titlu);console.log('Știri: '+list.map(x=>x.scor+' '+x.titlu).join(' / '));return list.length};
 window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix='zi',scurte=0}={}){
   if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
@@ -1057,6 +1110,12 @@ window.__robot.custom=async function({key:k,file='intro.json',name='intro.webm'}
   try{const dur=await renderSegment(scr,"MOȘU' LA ȘTIRI",null,name,false);return{durata:dur,titluri:scr.titles,descriere:scr.description,hashtags:scr.hashtags}}
   finally{openerLabel='ȘTIREA ZILEI'}};
 
+async function loadHoroscop(){try{const r=await fetch('zile/horoscop.json',{cache:'no-store'});if(!r.ok)return;const h=await r.json();if(!h||!h.video)return;
+  const ok=u=>/^https:\/\/github\.com\//.test(u||'')?u:'#',txt=(h.descriere||'')+'\n\n'+(h.hashtags||'')+'\n\nPersonaj creat cu AI. Horoscopul e pentru distracție.';
+  $('#hzH').hidden=false;$('#hz').hidden=false;$('#hzList').innerHTML=`<article class="tc"><video src="${esc(ok(h.video))}" controls playsinline preload="metadata"></video><div class="tcb"><span class="badge">${esc(h.data)}</span><b>${esc((h.titluri&&h.titluri[0])||'Horoscopul zilei')}</b>
+    <div class="acts">${h.raw?`<button class="pill" data-save="${esc(h.raw)}" data-name="horoscop-${esc(h.data)}.mp4">Salvează în galerie</button>`:''}<a class="pill" href="${esc(ok(h.video))}" download>Descarcă</a><button class="pill" data-tc="hzd">Copiază textul</button></div><p id="hzd" hidden>${esc(txt)}</p></div></article>`}catch(e){}}
+$('#hzList')&&$('#hzList').addEventListener('click',async e=>{const sv=e.target.closest('[data-save]');if(sv){saveToGallery(sv);return}const b=e.target.closest('[data-tc]');if(!b)return;try{await navigator.clipboard.writeText($('#'+b.dataset.tc).textContent);b.textContent='Copiat ✓'}catch(er){b.textContent='Selectează textul'}});
+loadHoroscop();
 async function loadToday(){
   try{const r=await fetch('zile/index.json',{cache:'no-store'});if(!r.ok)throw 0;const idx=await r.json();const z=idx[0];
     if(!z||!z.clipuri||!z.clipuri.length)throw 0;todayStories=z.clipuri.map(c=>c.stire);

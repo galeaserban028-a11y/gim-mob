@@ -1,0 +1,35 @@
+name: Moșu' - horoscopul zilei cu Olga
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: mosu-horoscop, cancel-in-progress: false }
+jobs:
+  horoscop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright-core@1
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core >/dev/null 2>&1 || true
+      - run: node robot/mosu-horoscop.mjs
+        env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}" }
+      - name: Publică
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          D=$(node -e "console.log(require('./out-horoscop/info.json').data)")
+          T="horoscop-$D"; gh release view "$T" >/dev/null 2>&1 && T="horoscop-$D-$(date +%H%M)"
+          gh release create "$T" out-horoscop/horoscop.mp4 --title "Horoscopul zilei — $D" --notes "Horoscopul zilei cu Olga (pentru distracție)." --latest=false
+          RAWOK=0
+          rm -rf /tmp/hz && mkdir -p /tmp/hz && cp out-horoscop/horoscop.mp4 "/tmp/hz/horoscop-$D.mp4"
+          ( cd /tmp/hz && git init -q && git checkout -q -b horoscop && git -c user.name="Robotul Moșu'" -c user.email=robot@users.noreply.github.com add . && git -c user.name="Robotul Moșu'" -c user.email=robot@users.noreply.github.com commit -qm "horoscop $D" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" horoscop ) && RAWOK=1 || true
+          RAWOK=$RAWOK D=$D T=$T REPO=$GITHUB_REPOSITORY node -e "
+          const fs=require('fs'),i=require('./out-horoscop/info.json'),e=process.env;
+          fs.writeFileSync('mosu/zile/horoscop.json',JSON.stringify({data:i.data,durata:i.durata,titluri:i.titluri,descriere:i.descriere,hashtags:i.hashtags,cer:i.cer,video:'https://github.com/'+e.REPO+'/releases/download/'+e.T+'/horoscop.mp4',raw:e.RAWOK==='1'?'https://raw.githubusercontent.com/'+e.REPO+'/horoscop/horoscop-'+e.D+'.mp4':null},null,1));"
+          git config user.name "Robotul Moșu'"; git config user.email "robot@users.noreply.github.com"
+          git add mosu/zile/horoscop.json && git commit -qm "Horoscop $D"
+          for k in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
