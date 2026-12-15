@@ -261,9 +261,9 @@ $('#topic').addEventListener('input',()=>{if($('#topic').value.trim()){picked=nu
 /* ---------- Step 3: script ---------- */
 const STYLE=`Formatul „Moșu' Explică”: un prezentator AI fictiv, bunic român înțelept, fost profesor de matematică, explică știrea pe înțeles, calm, cu umor sec, fără să ia partea nimănui.
 IDENTITATEA LUI MOȘU' (aceleași cuvinte în FIECARE clip, ca oamenii să-l recunoască):
-- Publicul lui sunt „nepoții”. Imediat după cârlig, Moșu' zice: „Măi nepoate, …” (și continuă cu ziua).
-- Semnătura lui, O SINGURĂ DATĂ pe clip, la cea mai importantă informație: o replică scurtă „Aici e chichița!” (cu "rehook": true). La morți, accidente sau tragedii NU o folosi.
-- Finalul e mereu: „Eu v-am zis. Voi ce ziceți, nepoților?” (la tragedii: „Aveți grijă de voi, nepoților.”).
+- Moșu' e fost profesor de matematică, iar publicul e „clasa” lui. Imediat după cârlig zice: „Bună ziua, clasă!” și continuă cu ziua. NU folosi „nepoate”, „nepoților” sau „măi nepoate”.
+- Semnătura lui, O SINGURĂ DATĂ pe clip, la cea mai importantă informație: o replică scurtă „Atenție, asta intră la examen!” (cu "rehook": true). La morți, accidente sau tragedii NU o folosi.
+- Finalul e mereu „Temă pentru acasă: ” urmat de o întrebare scurtă și neutră pentru comentarii (ex: „Temă pentru acasă: voi ce ați face?”). La tragedii, finalul e doar: „Aveți grijă de voi.”
 TONUL depinde de știre: la morți, accidente, crime, boli sau dezastre ZERO umor și zero glume, ton calm și respectuos (fără „Măi” glumeț, fără „aici e chichița”); nu dai detalii grafice, nu speculezi cine e vinovat, spui doar ce au confirmat autoritățile, nu numești victimele (mai ales copiii) decât dacă autoritățile le-au făcut publice și e esențial; încheie cu ceva util (ce s-a schimbat, cum te protejezi, unde se poate ajuta).
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
@@ -679,7 +679,7 @@ function ticker(t,L){const S=safe(),y=L?S.y1-56:1384,h=L?52:56;let items=(ticker
   ctx.fillStyle='rgba(245,245,247,.96)';ctx.fillRect(0,y,W,h);ctx.fillStyle='#E8173A';ctx.fillRect(0,y,L?220:200,h);ctx.font=F(900,L?28:30);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('PE SCURT',L?28:22,y+h/2+1);
   ctx.save();ctx.beginPath();ctx.rect(L?220:200,y,W,h);ctx.clip();ctx.font=F(800,L?27:28);ctx.fillStyle='#111';const txt=items.map(x=>String(x).toLocaleUpperCase('ro')).join('   •   ')+'   •   ';const tw=ctx.measureText(txt).width;let x=(L?240:220)-((t*120)%tw);ctx.fillText(txt,x,y+h/2+1);ctx.fillText(txt,x+tw,y+h/2+1);ctx.restore()}
 // shots: 0 = wide, 1 = medium, 2 = close-up on Moșu'
-const isChichita=l=>/chichi[țţt]a/i.test(String(l&&l.text||''));
+const isChichita=l=>/intr[ăa] la examen|chichi[țţt]a/i.test(String(l&&l.text||''));
 function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land,line=i>=0?script.lines[i]:null,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
   let shot=i<0?0:[0,1,0,1][i%4];if(line&&isChichita(line))shot=2;if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
   const fx=L?600:540,fyF=L?420:800,Z=[1,L?1.35:1.28,L?1.85:1.78][shot],ease2=Math.min(1,lt/5),zz=Z*(1+0.025*ease2);
@@ -691,7 +691,7 @@ function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land
   desk(L,t);ctx.restore();sceneKind='studio';
   // soft vignette for depth
   const vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.3,W/2,H*0.5,Math.hypot(W,H)*0.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
-  ticker(t,L);if(isChichita(line)){const S=safe();sticker('AICI E CHICHIȚA!',S.cx,L?S.y0+230:S.y0+250,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}
+  ticker(t,L);if(isChichita(line)){const S=safe();sticker('INTRĂ LA EXAMEN!',S.cx,L?S.y0+230:S.y0+250,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}
 
 let typeIntro=true,playEnd=0,ctaYT=false;const INTRO=1.5;
 const introText=()=>new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('ro');
@@ -841,7 +841,7 @@ function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
       const lk=1-Math.abs(p*2-1);if(lk>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W*0.85,H*0.2,0,W*0.85,H*0.2,W*0.9);lg.addColorStop(0,`rgba(255,190,120,${0.22*lk})`);lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore()}}}
   else paint(li,t);
   credits(li,li>=0?t-ls:0,li>=0?nx(li)-ls:0);capDoc(tl,t);
-  if(li>=0&&/eu v-am zis/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('EU V-AM ZIS.',S.cx,S.y1-110,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
+  if(li>=0&&/tem[ăa] pentru acas[ăa]/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('TEMĂ PENTRU ACASĂ',S.cx,S.y1-110,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
   if(!typeIntro&&t<0.5){ctx.fillStyle='rgba(0,0,0,'+(1-t/0.5)+')';ctx.fillRect(0,0,W,H)}
   if(ctaYT){const end=playEnd||tl.dur,lt2=t-(end-3.2);if(lt2>0){const S=safe();sticker('EPISODUL ÎNTREG PE YOUTUBE',S.cx,S.y1-150,S.x1-S.x0,'#E8173A',lt2,-0.03,'center');sticker("CAUTĂ: MOȘU' LA ȘTIRI",S.cx,S.y1-60,S.x1-S.x0-120,'#FFD60A',lt2-0.25,0.02,'center')}}}
 
@@ -939,7 +939,7 @@ Acesta e CAPITOLUL ${k} din ${total} al unui video YouTube lung${mode==='saptama
 - 420–480 de cuvinte (OBLIGATORIU, numără-le), 28–36 de replici scurte, cel puțin 18 cu card, toate cu "imagine". Intră în detalii: istoria pe scurt, cine ce a zis, cifre, un exemplu concret cu o familie obișnuită.
 - Prima replică intră direct în subiect, ca un cârlig („Și acum, banii voștri: …”). NU repeta „Măi, să vă zic ce s-a întâmplat” decât în capitolul 1.
 - Context, cifre, ambele tabere, ce înseamnă pentru oameni. 2–3 replici "rehook".
-- ${k<total?'Ultima replică face trecerea spre următoarea știre, fără s-o numească („Dar stați, că următoarea e și mai tare.”).':'Ultima parte: plătește bucla din introducere, apoi „Dacă v-a fost de folos, abonați-vă, că mâine vin cu altele. Eu v-am zis. Voi ce ziceți?”'}
+- ${k<total?'Ultima replică face trecerea spre următoarea știre, fără s-o numească („Dar stați, că următoarea e și mai tare.”).':'Ultima parte: plătește bucla din introducere, apoi „Dacă v-a fost de folos, abonați-vă, că mâine e lecție nouă.” și încheie cu „Temă pentru acasă: ” + o întrebare scurtă și neutră'}
 ${has?'Folosește DOAR faptele din textele articolelor din material.':'Folosește doar fapte sigure din material.'}
 Material:
 ${JSON.stringify(story)}
