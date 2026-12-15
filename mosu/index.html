@@ -913,6 +913,19 @@ function personaScene(i,lt,t){const line=script.lines[i],key=String(line.persona
 let grainC=null;function grain(t){if(!grainC){grainC=document.createElement('canvas');grainC.width=grainC.height=256;const g=grainC.getContext('2d'),id=g.createImageData(256,256);for(let k=0;k<id.data.length;k+=4){const v=Math.random()*255;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=255}g.putImageData(id,0,0)}
   const pat=ctx.createPattern(grainC,'repeat');ctx.save();ctx.globalAlpha=0.045;ctx.globalCompositeOperation='overlay';ctx.translate(Math.floor(rnd(Math.floor(t*24))*256),Math.floor(rnd(Math.floor(t*24)+7)*256));ctx.fillStyle=pat;ctx.fillRect(-256,-256,W+512,H+512);ctx.restore()}
 let layerC=null;
+// ---------- edit „psihologic”: punch-in pe cuvintele tari, jump-cut la ~2.6 s, zguduitură pe cifre, flash pe re-hook ----------
+const isStrong=w=>/\d/.test(w)||/^(nu|niciodat[ăa]|record|interzis|gratis|dublu|jum[ăa]tate|to[țt]i|nimeni|acum|azi|urgent|șoc|soc|scump|ieftin|pierde|c[âa]știg|mort|murit|scade|cre[șs]te|explodat|arestat)$/i.test(w.replace(/[^\wăâîșț]/gi,''));
+function emphWords(tl){if(tl._em)return tl._em;const out=[];for(const c of tl.chunks||[])for(const w of c.words||[]){const big=script&&script.lines[c.line]&&cardOf(script.lines[c.line]);const inBig=big&&big.big&&String(big.big).toLowerCase().includes(String(w.w||'').toLowerCase().replace(/[^\wăâîșț0-9]/gi,''))&&String(w.w||'').length>3;if(isStrong(String(w.w||''))||inBig)out.push(w)}
+  const em=[];for(const w of out)if(!em.length||w.s-em[em.length-1].s>1.1)em.push(w);return tl._em=em}
+function editCam(t,tl,li,ls){const r={z:1,dx:0,dy:0,flash:0};if(!tl||li<0||window.NOEDIT)return r;const lt=t-ls,line=script.lines[li]||{};
+  // jump-cut: alternate framing every ~2.6 s inside a long line (hard cut = attention reset)
+  const seg=Math.floor(lt/2.6);r.z=[1,1.07,1.0,1.1][seg%4];
+  // punch-in on strong words
+  for(const w of emphWords(tl)){if(t>=w.s-0.05&&t<w.e+0.7){const a=Math.min(1,(t-w.s+0.05)/0.12),b=t>w.e+0.35?1-(t-w.e-0.35)/0.35:1;r.z*=1+0.1*Math.max(0,Math.min(a,b));break}}
+  // impact shake when a number card lands / rehook
+  const c=cardOf(line);if((c&&c.type==='number'&&lt<0.35)||(line.rehook&&lt<0.25)){const k=1-lt/0.35;r.dx=Math.sin(t*90)*16*k;r.dy=Math.cos(t*77)*12*k}
+  if(line.rehook&&lt<0.09)r.flash=0.55*(1-lt/0.09);
+  return r}
 function draw(t,v){const tl=v&&v.tl;RIG_TL=tl||null;ctx.clearRect(0,0,W,H);
   if(tl&&tl.gapAt!=null&&t>=tl.gapAt&&t<tl.gapAt+INTRO){introCard(t-tl.gapAt);return}
   if(tl&&t<0){introCard(t+INTRO);return}
@@ -921,6 +934,7 @@ function draw(t,v){const tl=v&&v.tl;RIG_TL=tl||null;ctx.clearRect(0,0,W,H);
   const st=i=>tl.lineStart[i],nx=i=>tl.lineStart.slice(i+1).find(x=>x!=null)??dur;
   const paint=(i,tt)=>{if(i<0)opener(tt,tl);else scene(i,tt-st(i),nx(i)-st(i),tt,amp)};
   const ls=li>=0?st(li):0;let pi=-1;if(li>=0)for(let k=li-1;k>=0;k--)if(st(k)!=null){pi=k;break}
+  const EC=editCam(t,tl,li,ls);ctx.save();ctx.translate(W/2+EC.dx,H*0.45+EC.dy);ctx.scale(EC.z,EC.z);ctx.translate(-W/2,-H*0.45);
   const wipe=li>=0&&isRep(script.lines[li])!==(pi>=0&&isRep(script.lines[pi])),tr=wipe?0.55:0.3;
   if(li>=0&&t-ls<tr){paint(pi,t);
     if(!layerC||layerC.width!==W||layerC.height!==H){layerC=document.createElement('canvas');layerC.width=W;layerC.height=H}const main=ctx;ctx=layerC.getContext('2d');ctx.clearRect(0,0,W,H);try{paint(li,t)}finally{ctx=main}
@@ -932,8 +946,11 @@ function draw(t,v){const tl=v&&v.tl;RIG_TL=tl||null;ctx.clearRect(0,0,W,H);
     else{const sc=1.05-0.05*p;ctx.save();ctx.globalAlpha=p;ctx.translate(W/2,H/2);ctx.scale(sc,sc);ctx.translate(-W/2,-H/2);ctx.drawImage(layerC,0,0);ctx.restore();ctx.globalAlpha=1;
       const lk=1-Math.abs(p*2-1);if(lk>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W*0.85,H*0.2,0,W*0.85,H*0.2,W*0.9);lg.addColorStop(0,`rgba(255,190,120,${0.22*lk})`);lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore()}}}
   else paint(li,t);
+  ctx.restore();if(EC.flash>0){ctx.fillStyle=`rgba(255,255,255,${EC.flash})`;ctx.fillRect(0,0,W,H)}
   grain(t);credits(li,li>=0?t-ls:0,li>=0?nx(li)-ls:0);capDoc(tl,t);
   if(li>=0&&/tem[ăa] pentru acas[ăa]/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('TEMĂ PENTRU ACASĂ',S.cx,LAY.land?S.y1-110:S.y0+115,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
+  // retention: thin progress bar on top (vertical clips)
+  if(!LAY.land&&tl.dur>8){const p2=Math.min(1,Math.max(0,t/tl.dur));ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(0,0,W,9);ctx.fillStyle='#E8173A';ctx.fillRect(0,0,W*p2,9)}
   if(!typeIntro&&t<0.5){ctx.fillStyle='rgba(0,0,0,'+(1-t/0.5)+')';ctx.fillRect(0,0,W,H)}
   if(ctaYT){const end=playEnd||tl.dur,lt2=t-(end-3.2);if(lt2>0){const S=safe();sticker('EPISODUL ÎNTREG PE YOUTUBE',S.cx,LAY.land?S.y1-150:S.y0+110,S.x1-S.x0,'#E8173A',lt2,-0.03,'center');sticker("CAUTĂ: MOȘU' LA ȘTIRI",S.cx,LAY.land?S.y1-60:S.y0+200,S.x1-S.x0-120,'#FFD60A',lt2-0.25,0.02,'center')}}}
 
@@ -967,7 +984,8 @@ async function scheduleMix(ac,bus,src,start){
      else if(ty==='timeline'){const n=String(c.big).split('|').length;for(let k=0;k<n&&k<4;k++)fire('ting',at+0.2+k*0.4,0.35)}
      else if(l.rehook&&i%2===1){const n=Math.ceil(String(l.text||'').split(/\s+/).length/2),per=Math.max(0.35,ld*0.92/Math.max(1,n));for(let k=0;k<n;k++)fire('lovitura',at+k*per,0.28)}
      else if(ty==='list'){const n=String(c.big).split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,4).length,per=Math.max(0.6,(ld-0.6)/Math.max(1,n));for(let k=0;k<n;k++)fire('clic',at+0.5+k*per,0.4)}
-     else{fire('poza'+(1+i%3),at,0.42);if(imgs[i]&&imgs[i].alt&&!l.rehook&&ld>3.4)fire('poza'+(1+(i+1)%3),at+ld*0.48,0.38);if(ty==='keyword')fire('clic',at+0.35,0.3)}})}
+     else{fire('poza'+(1+i%3),at,0.42);if(imgs[i]&&imgs[i].alt&&!l.rehook&&ld>3.4)fire('poza'+(1+(i+1)%3),at+ld*0.48,0.38);if(ty==='keyword')fire('clic',at+0.35,0.3)}});
+   if(!script.horoscop)for(const w of emphWords(voice.tl)){if(/\d/.test(w.w||''))fire('lovitura',t0+w.s,0.22);else fire('clic',t0+w.s,0.22,1.2)}}
   return{OFF,t00,t0,dur}}
 async function playOffline(){if(!voice)throw new Error('Întâi fă vocea.');const keepV=voice;if(typeIntro)voice=withGap(voice);try{return await playOffline2()}finally{voice=keepV}}
 async function playOffline2(){await fonts();await loadSfx();
@@ -1097,7 +1115,7 @@ async function renderVertical(scr,name,cutTeaser){const keepInfo=chapterInfo,kee
   const tl=voice.tl,ls=tl.lineStart.filter(x=>x!=null);playEnd=cutTeaser&&ls.length>3?ls[ls.length-1]-0.05:0;
   try{const blob=await play(true);if(!blob)throw new Error('randarea verticală n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(playEnd||tl.dur)}
   finally{playEnd=0;ctaYT=false;setLayout('land');chapterInfo=keepInfo;openerLabel=keepLab}}
-window.__robot.test=(sc,im,lay)=>{if(sc){script=sc;imgs=im}if(lay)setLayout(lay)};
+window.__robot.test=(sc,im,lay,vv)=>{if(sc){script=sc;imgs=im}if(vv)voice=vv;if(lay)setLayout(lay)};
 window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;if(voice&&voice.tl&&voice.tl.lineStart[i]!=null)draw(voice.tl.lineStart[i]+lt,voice);else{ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4)}return cv.toDataURL('image/jpeg',0.85)};
 let lastPrezBody=null;
 window.__robot.prezentare=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
