@@ -777,7 +777,7 @@ function cityMosu(i,lt,t,amp){const S=safe(),L=LAY.land,line=script.lines[i],bas
   const c=cardOf(line);if(c&&(c.type==='keyword'))sticker(c.big,L?W*0.68:S.cx,L?H*0.35:H*0.27+80,L?800:S.x1-S.x0,['#E8173A','#FFD60A','#22b45a'][i%3],lt-0.25,-0.05,'center');
   return true}
 // symbols that react to the words
-function iconFor(text){const tx=String(text||'').toLowerCase();if(/\b(nu|fără|interzis|respins|anulat|înghe[țt]|stop|blocat|refuz)/.test(tx))return'x';if(/\?\s*$/.test(tx))return'q';
+function iconFor(text){const tx=String(text||'').toLowerCase();if(/(interzis|respins|anulat|înghe[țt]a|blocat|refuzat|suspendat|eliminat)/.test(tx))return'x';if(/\?\s*$/.test(tx))return'q';
   if(/(cre[șs]te|scump|majora|urc[ăa]|mai mari?\b|record)/.test(tx))return'up';if(/(scade|ieftin|reduc|mai mic|coboar)/.test(tx))return'down';if(/(\blei\b|euro|bani|salari|pensi|tax|impozit|buget)/.test(tx))return'coins';return''}
 function drawIcon(kind,cx,cy,sz,p,t){if(!kind||p<0)return;ctx.save();ctx.lineCap='round';
   if(kind==='x'){const a=Math.min(1,p/0.25),b=Math.min(1,Math.max(0,(p-0.22)/0.25));ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=18;ctx.strokeStyle='#ff1f3d';ctx.lineWidth=sz*0.13;
