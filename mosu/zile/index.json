@@ -4,6 +4,63 @@
   "clipuri": [
    {
     "nr": 1,
+    "stire": "Atac terifiant la Sibiu: o elevă și-ar fi stropit profesoara cu spirt și a încercat să îi dea foc",
+    "scor": 98,
+    "hook": "Siguranța în școlile noastre a fost pusă grav la încercare la Sibiu.",
+    "cover": "Incident grav liceu Sibiu",
+    "titluri": [
+     "Atac terifiant la un liceu din Sibiu",
+     "Elevă anchetată după un incident grav",
+     "Verificări ale poliției într-o școală"
+    ],
+    "descriere": "O elevă de la un liceu din Sibiu și-ar fi stropit profesoara cu spirt și ar fi încercat să îi dea foc. Polițiștii au deschis o anchetă pentru a stabili circumstanțele incidentului. Sursă: Digi24, 15.12.2026.",
+    "hashtags": "#Sibiu #StiriRomania #Educatie #Politie #Actualitate",
+    "comentariu": "Comportamentul agresiv în școli ne privește pe toți. Voi cum vedeți această situație?",
+    "intrebare": "Cum credeți că pot fi prevenite astfel de incidente violente în școli?",
+    "sursa": "Sursă: Digi24, 15.12.2026",
+    "surse": [
+     {
+      "name": "Digi24",
+      "url": "https://www.digi24.ro/stiri/actualitate/incident-grav-la-un-liceu-din-sibiu-o-eleva-si-ar-fi-stropit-profesoara-cu-spirt-si-ar-fi-incercat-sa-i-dea-foc-4078947"
+     }
+    ],
+    "durata": 67,
+    "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-0042/mosu-1.mp4"
+   }
+  ],
+  "lung": {
+   "mode": "zi",
+   "titluri": [
+    "Dosare grele și atacuri cibernetice: Știrile zilei de 15 decembrie",
+    "De la Sibiu la Norvegia: Evenimentele care au cutremurat România",
+    "Justiție, tragedii și hackeri internaționali în actualitatea de azi"
+   ],
+   "descriere": "Moșu' Explică cele mai importante știri ale zilei de 15 decembrie 2026: de la incidentul șocant din Sibiu și începerea judecății în dosarul Ferma Dacilor, până la cazul Coldea, gruparea cibernetică Akira destructurată în România și ancheta din Norvegia.\n\nCapitole:\n0:00 Intro\n1:22 Incident grav la un liceu\n3:09 Începe judecata Ferma Dacilor\n5:09 Undă verde în dosarul Coldea\n7:11 Liderul rețelei cibernetice Akira, arestat\n9:28 Crimă în Norvegia: Suspect român\n\nSurse:\n• Digi24 — https://www.digi24.ro/stiri/actualitate/incident-grav-la-un-liceu-din-sibiu-o-eleva-si-ar-fi-stropit-profesoara-cu-spirt-si-ar-fi-incercat-sa-i-dea-foc-4078947\n• Digi24 — https://www.digi24.ro/stiri/instanta-dispune-inceperea-judecatii-in-dosarul-incendiului-de-la-ferma-dacilor-la-trei-ani-dupa-ce-opt-oameni-au-murit-carbonizati-4078911\n• Digi24 — https://www.digi24.ro/stiri/actualitate/justitie/inalta-curte-a-dat-unda-verde-inceperii-judecatii-in-dosarul-care-il-vizeaza-pe-florian-coldea-decizia-este-definitiva-4078931\n• Digi24 — https://www.digi24.ro/stiri/ancheta-la-nivel-global-pentru-destructurarea-gruparii-cibernetice-akira-unul-dintre-actorii-principali-a-fost-prins-in-romania-4078971\n• Digi24 — https://www.digi24.ro/stiri/externe/roman-convertit-la-islam-banuit-de-crima-in-norvegia-l-ar-fi-ucis-pe-politicianul-local-leif-tore-haukas-presa-4079523\n\nMoșu' este un personaj creat cu AI. Videoul explică știri publicate de presa română.\n\n#MoșuExplică #știri15decembrie #Sibiu #FermaDacilor #FlorianColdea",
+   "taguri": "Moșu Explică, știri 15 decembrie, Sibiu, Ferma Dacilor, Florian Coldea, DIICOT Akira, justiție România, știri zi de zi, sinteză știri, evenimentul zilei, poliția română, cazuri recente, actualitatea românească, știri externe, informare corectă",
+   "durata": 696,
+   "capitole": [
+    "Intro",
+    "Incident grav la un liceu",
+    "Începe judecata Ferma Dacilor",
+    "Undă verde în dosarul Coldea",
+    "Liderul rețelei cibernetice Akira, arestat",
+    "Crimă în Norvegia: Suspect român"
+   ],
+   "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-0042/zi.mp4",
+   "thumb": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-0042/zi-thumb.png",
+   "thumbs": [
+    "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-0042/zi-thumb.png",
+    "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-0042/zi-thumb-2.png",
+    "https://github.com/galeaserban028-a11y/gim-mob/releases/download/mosu-2026-12-15-0042/zi-thumb-3.png"
+   ]
+  },
+  "saptamana": null
+ },
+ {
+  "data": "2026-12-15",
+  "clipuri": [
+   {
+    "nr": 1,
     "stire": "Taxe mai mari în 2027: Ordinul pentru case, terenuri și mașini a fost publicat",
     "scor": 98,
     "hook": "Impozitul pe casa ta ar putea crește cu șapte la sută anul viitor.",
