@@ -201,14 +201,14 @@ async function gem(model,body){
     throw new Error(m||('Eroare AI '+r.status))}
   return d}
 const MODELE={text:['gemini-3.5-flash-lite','gemini-flash-latest','gemini-flash-lite-latest','gemini-3-flash-preview'],tts:['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts']};
-async function gemJSON(body){let last;for(const m of [...new Set([$('#mText').value.trim(),...MODELE.text].filter(Boolean))]){try{const d=await gem(m,body);const j=parseJSON(textOf(d));return{d,j}}catch(e){last=e;console.log('model '+m+': '+e.message)}}throw last}
+async function gemJSON(body){let last;for(const m of [...new Set([$('#mText').value.trim(),...MODELE.text].filter(Boolean))].flatMap(x=>[x,x])){try{const d=await gem(m,body);const j=parseJSON(textOf(d));return{d,j}}catch(e){last=e;console.log('model '+m+': '+e.message)}}throw last}
 async function gemList(kind,body){if(kind==='tts'){const first=$('#mTts').value.trim();let last;for(const m of [...new Set([first,...MODELE.tts].filter(Boolean))]){try{const d=await gem(m,body);if((d.candidates?.[0]?.content?.parts||[]).some(x=>x.inlineData))return d;last=new Error('AI-ul n-a dat vocea.')}catch(e){last=e;if(!/nu există|Limita|overloaded|unavailable/i.test(e.message))throw e}}throw last}const first=$(kind==='text'?'#mText':'#mTts').value.trim();const list=[...new Set([first,...MODELE[kind]].filter(Boolean))];let last;
   for(const m of list){try{const d=await gem(m,body);if(kind==='text'&&!textOf(d).trim())throw new Error('AI-ul n-a răspuns.');return d}
     catch(e){last=e;if(/nu există|Limita|n-a răspuns|overloaded|unavailable|high demand/i.test(e.message)){console.log('model '+m+': '+e.message);continue}throw e}}
   throw last}
 const textOf=d=>(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
 function parseJSON(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('AI-ul a răspuns ciudat. Mai apasă o dată.');
-  const raw=t.slice(a,b+1);try{return JSON.parse(raw)}catch(e){try{return JSON.parse(raw.replace(/,\s*([}\]])/g,'$1').replace(/[\u0000-\u001f]+/g,' '))}catch(e2){console.log('JSON stricat ('+raw.length+' caractere): '+raw.slice(0,120).replace(/\s+/g,' ')+' … '+raw.slice(-160).replace(/\s+/g,' '));throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}}
+  const raw=t.slice(a,b+1);try{return JSON.parse(raw)}catch(e){try{return JSON.parse(raw.replace(/,\s*([}\]])/g,'$1').replace(/[\u0000-\u001f]+/g,' '))}catch(e3){}try{return JSON.parse(raw.replace(/[\u0000-\u001f]+/g,' ').replace(/,\s*([}\]])/g,'$1').replace(/([^\\:,{\[\s])"(?=[^,:}\]\s])/g,'$1\\"'))}catch(e2){console.log('JSON stricat ('+raw.length+' caractere): '+raw.slice(0,120).replace(/\s+/g,' ')+' … '+raw.slice(-160).replace(/\s+/g,' '));throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}}
 const grounded=d=>(d.candidates?.[0]?.groundingMetadata?.groundingChunks||[]).map(c=>c.web).filter(Boolean);
 
 /* ---------- Moșu' image ---------- */
@@ -1065,10 +1065,11 @@ async function renderVertical(scr,name,cutTeaser){const keepInfo=chapterInfo,kee
   try{const blob=await play(true);if(!blob)throw new Error('randarea verticală n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(playEnd||tl.dur)}
   finally{playEnd=0;ctaYT=false;setLayout('land');chapterInfo=keepInfo;openerLabel=keepLab}}
 window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;if(voice&&voice.tl&&voice.tl.lineStart[i]!=null)draw(voice.tl.lineStart[i]+lt,voice);else{ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4)}return cv.toDataURL('image/jpeg',0.85)};
+let lastPrezBody=null;
 window.__robot.prezentare=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
   const feed=await loadFeed(true);const list=await retry(()=>findNews([],feed),'știri');tickerItems=list.slice(0,6).map(x=>x.titlu);
   const st=list.find(x=>!/mort|deced|accident|crim|tragedi|victim|ucis|atac|foc|agres|bătu|viol|elev|copil|minor|răni|incend|poliți|arest|cuțit|armă/i.test(x.titlu+' '+(x.ce||'')))||list[0];curRep='viorica';
-  const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
+  const d=await gemList('text',lastPrezBody={contents:[{role:'user',parts:[{text:`${styleNow()}
 IMPORTANT: acesta e CLIPUL DE PREZENTARE al canalului „Moșu' la Știri”, ~2 minute: IGNORĂ limita de cuvinte de mai sus. 420–480 de cuvinte, 30–40 de replici scurte.
 Ordinea:
 1) Cârlig: „V-ați plictisit de știrile obișnuite?” (sau foarte aproape).
@@ -1083,7 +1084,7 @@ Folosește DOAR faptele din textul articolelor pentru partea de știre.
 ${JSON.stringify(st)}
 Răspunde DOAR cu JSON:
 {"hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","reporter":"","persona":"","persona_nume":"","text":"","imagine":"","loc":"","rehook":false,"card":{"type":"number|keyword|list|quote|compare|timeline|map|none","big":"","small":""}}],"titles":["","",""],"description":"","hashtags":"","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
-  const j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Prezentarea a ieșit incompletă');j.reporter='viorica';
+  let j=null;try{j=parseJSON(textOf(d))}catch(e){const r2=await gemJSON(lastPrezBody);j=r2.j}if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Prezentarea a ieșit incompletă');j.reporter='viorica';
   setLayout('vert');script=j;voice=null;typeIntro=true;openerLabel="MOȘU' LA ȘTIRI";await loadImages();await retry(makeVoice,'voce');
   const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,'prezentare.webm');await sleep(1500);
   return{durata:Math.round(voice.tl.dur),stire:st.titlu,titluri:j.titles||[],descriere:j.description||'',hashtags:j.hashtags||'#mosulastiri #stiri'}};
