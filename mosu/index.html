@@ -971,7 +971,12 @@ function wavB64(ab){const ch=ab.numberOfChannels,n=ab.length,sr=ab.sampleRate,bu
 async function scheduleMix(ac,bus,src,start){
   const OFF=0,t00=(start!=null?start:ac.currentTime+0.15),t0=t00+OFF;src.start(t0);const dur=playEnd?Math.min(voice.tl.dur,playEnd):voice.tl.dur;
   if(voice.music){const m=ac.createBufferSource();m.buffer=voice.music;const mg=ac.createGain();m.connect(mg);mg.connect(bus);
-    const env=voice.tl.env;mg.gain.setValueAtTime(0.5,t0);for(let i=0;i<env.length;i+=3){const e=Math.max(env[i]||0,env[i+1]||0,env[i+2]||0);mg.gain.linearRampToValueAtTime(e>0.15?0.3:0.5,t0+i/30)}
+    const env=voice.tl.env;mg.gain.setValueAtTime(0.5,t0);
+    // music build-up before the strong moments (re-hook, shock number), then a short drop right on the hit
+    const hits=(voice.tl.lineStart||[]).map((ls,i)=>{const l=script.lines[i]||{},c=cardOf(l);return ls!=null&&(l.rehook||(c&&c.type==='number')||isChichita(l))?ls:null}).filter(x=>x!=null&&x>1.2);
+    for(let i=0;i<env.length;i+=3){const e=Math.max(env[i]||0,env[i+1]||0,env[i+2]||0),x=i/30;let g2=e>0.15?0.3:0.5;
+      for(const h of hits){if(x>=h-0.9&&x<h)g2=Math.max(g2,0.3+0.45*(1-(h-x)/0.9));else if(x>=h&&x<h+0.3)g2=0.1}
+      mg.gain.linearRampToValueAtTime(g2,t0+x)}
     mg.gain.linearRampToValueAtTime(0,t0+dur);m.start(t00)}
   await loadSfx();
   {const fire=(n,at,vol,rate)=>{const b=SFX[n];if(!b)return;const s2=ac.createBufferSource();s2.buffer=b;if(rate)s2.playbackRate.value=rate;const g=ac.createGain();g.gain.value=vol;s2.connect(g);g.connect(bus);s2.start(at)};
