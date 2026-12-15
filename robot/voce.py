@@ -14,9 +14,13 @@ if not ref and os.environ.get('VOCE_CHEIE') and os.path.exists(enc):
 if not ref:
     sys.exit(3)
 import torch
-from openvoice.api import ToneColorConverter
+import openvoice.api as OA
 ck = os.environ.get('OV_CKPT', 'ckpt_v2/converter')
-conv = ToneColorConverter(f'{ck}/config.json', device='cpu', enable_watermark=False)
+# fără filigran (wavmark nu e instalat): construim convertorul ocolind importul lui
+conv = OA.ToneColorConverter.__new__(OA.ToneColorConverter)
+OA.OpenVoiceBaseClass.__init__(conv, f'{ck}/config.json', device='cpu')
+conv.watermark_model = None
+conv.version = getattr(conv.hps, '_version_', 'v2')
 conv.load_ckpt(f'{ck}/checkpoint.pth')
 cache = os.path.expanduser('~/.cache/voce')
 os.makedirs(cache, exist_ok=True)
