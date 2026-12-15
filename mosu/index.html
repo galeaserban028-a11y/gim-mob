@@ -283,7 +283,7 @@ Reguli:
 - Nu inventa. Folosește doar fapte din surse. Nu pune vorbe în gura politicienilor; un citat real apare doar ca card „quote”, cu sursa.
 - Fără insulte, fără îndemn la vot, fără „dă share”.
 Pentru fiecare replică dă și "imagine": 2–4 cuvinte de căutat pe Wikimedia Commons pentru o FOTOGRAFIE FĂRĂ OAMENI potrivită replicii (clădiri, instituții, locuri, obiecte: „Palatul Victoria”, „Palatul Parlamentului București”, „bancnote lei”, „contor electric”, „pompă benzină”, „spital România”). Niciodată nume de persoane.
-Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small), "compare" (2-3 valori de comparat în big separate prin |, ex. „7,8%|5,3%”, și etichetele lor în small, ex. „2025|2026”), "timeline" (2-4 ani/date în big separate prin |, și ce s-a întâmplat în small, tot cu |), "map" (în big orașul din România unde s-a întâmplat, o singură dată pe clip) sau "none". Variază cardurile: folosește compare/timeline/map când chiar se potrivesc.`;
+Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small), "compare" (2-3 CIFRE de comparat în big, separate prin |, doar numere, niciodată cuvinte, ex. „7,8%|5,3%”, și etichetele lor în small, ex. „2025|2026”), "timeline" (2-4 ani/date în big separate prin |, și ce s-a întâmplat în small, tot cu |), "map" (în big orașul din România unde s-a întâmplat, o singură dată pe clip) sau "none". Variază cardurile: folosește compare/timeline/map când chiar se potrivesc.`;
 async function writeScript(material,hasTexts){nextRep();
   const body=extra=>({...(hasTexts?{}:extra),contents:[{role:'user',parts:[{text:
 `${styleNow()}
@@ -652,7 +652,7 @@ function credits(i,lt,ld){const S=safe();if(sceneKind==='studio'){sceneKind='';r
   const cy0=LAY.land?S.y1-30:S.y0+8,cy1=LAY.land?S.y1:S.y0+36;if(cr)ctx.fillText(cr.slice(0,LAY.land?110:70),S.x0,cy0);if(src)ctx.fillText(src.slice(0,LAY.land?110:70),S.x0,cy1);
   if(chapterInfo&&LAY.land){ctx.font=F(700,22);const ct=chapterInfo.label,cw=ctx.measureText(ct).width+30;ctx.fillStyle='rgba(14,16,20,.85)';ctx.fillRect(S.x1-cw,S.y1-28,cw,40);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(ct,S.x1-cw+15,S.y1-8)}}
 function opener(t,tl){if(script.horoscop&&CUT.olga){horoScene(-1,t,t,0);return}
-  if(CUT.normal&&tl){const amp=tl.env[Math.floor(t*30)]||0,S=safe(),v=String(script.hook_vizual||'').trim().toLocaleUpperCase('ro');studio(-1,t,t,amp,false,0);if(v){burst(S.cx,LAY.land?S.y0+130:S.y0+70,LAY.land?200:200,t-0.05,'rgba(232,23,58,.9)','rgba(255,150,60,.9)');metal(v,S.cx,LAY.land?S.y0+130:S.y0+70,LAY.land?110:92,S.x1-S.x0-20,true,t)}return}const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,Math.min(1,t/6));const v=String(script.hook_vizual||'').trim().toLocaleUpperCase('ro');
+  if(CUT.normal&&tl){const amp=tl.env[Math.floor(t*30)]||0,S=safe(),v=String(script.hook_vizual||'').trim().toLocaleUpperCase('ro');studio(-1,t,t,amp,false,0);if(v){burst(S.cx,LAY.land?S.y0+130:S.y0+120,LAY.land?200:190,t-0.05,'rgba(232,23,58,.9)','rgba(255,150,60,.9)');metal(v,S.cx,LAY.land?S.y0+130:S.y0+120,LAY.land?110:88,S.x1-S.x0-20,true,t)}return}const S=safe(),first=imgs.find(Boolean);docBg(first&&first.img,Math.min(1,t/6));const v=String(script.hook_vizual||'').trim().toLocaleUpperCase('ro');
   if(0){const a=ease((t-0.05)/0.4);ctx.save();ctx.globalAlpha=a;ctx.font=F(800,LAY.land?30:32);ctx.fillStyle='#d9d9d9';ctx.textAlign='center';ctx.textBaseline='middle';const d=dataZilei();
     const yy=S.cy-(LAY.land?190:200);if(ctx.letterSpacing!==undefined)ctx.letterSpacing='4px';ctx.fillText(d,S.cx,yy);if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';ctx.fillStyle='#E8173A';const lw=Math.min(S.x1-S.x0,ctx.measureText(d).width)*0.5*ease((t-0.2)/0.5);ctx.fillRect(S.cx-lw/2,yy+30,lw,4);ctx.restore()}
   if(v)metal(v,S.cx,S.cy,LAY.land?190:170,S.x1-S.x0-30,true,t-0.1);else if(first)photo(first.img,S.cx,S.cy,S.pw,S.ph,-0.016,t,null);else mosuPhoto(S.cx,S.cy,S.pw*0.8,S.ph,t,t,0)}
@@ -705,6 +705,7 @@ function desk(L,t){const dy=L?740:1085,dh=L?250:255,dx0=L?260:40,dx1=L?1660:1040
   // red LED edge
   ctx.save();ctx.shadowColor='#ff2a44';ctx.shadowBlur=24;ctx.strokeStyle='#ff3a52';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(dx0+20,dy+12);ctx.quadraticCurveTo(cx,dy+(L?56:62),dx1-20,dy+12);ctx.stroke();ctx.restore();
   // logo panel
+  if(!L){return{dy}}
   const lw=L?640:520,lh=L?96:76,ly=dy+(L?78:196);const lg=ctx.createLinearGradient(0,ly,0,ly+lh);lg.addColorStop(0,'#f0243c');lg.addColorStop(1,'#9c0a1a');ctx.fillStyle=lg;rr(cx-lw/2,ly,lw,lh,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(cx-lw/2+10,ly+4,lw-20,3);
   ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx-lw/2+56,ly+lh/2,26,0,7);ctx.stroke();ctx.beginPath();ctx.ellipse(cx-lw/2+56,ly+lh/2,11,26,0,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-lw/2+30,ly+lh/2);ctx.lineTo(cx-lw/2+82,ly+lh/2);ctx.stroke();
   ctx.font=F(900,L?46:40);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText("MOȘU' LA ȘTIRI",cx+28,ly+lh/2+2);
@@ -718,7 +719,7 @@ function ticker(t,L){const S=safe(),y=L?S.y1-56:1384,h=L?52:56;let items=(ticker
 // shots: 0 = wide, 1 = medium, 2 = close-up on Moșu'
 const isChichita=l=>/intr[ăa] la examen|chichi[țţt]a/i.test(String(l&&l.text||''));
 function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land,line=i>=0?script.lines[i]:null,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
-  let shot=i<0?1:[0,1,0,1][i%4];if(line&&isChichita(line))shot=2;if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
+  let shot=i<0?0:[0,1,0,1][i%4];if(line&&isChichita(line))shot=2;if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
   const fx=L?600:540,fyF=L?420:800,Z=[1,L?1.35:1.28,L?1.85:1.78][shot],ease2=Math.min(1,lt/5),zz=Z*(1+0.025*ease2);
   const tx=L?(shot?W*0.42:W/2):W/2,ty=L?H*0.46:(shot===2?H*0.42:shot===1?H*0.385:H*0.47);
   ctx.save();ctx.translate(tx,ty);ctx.scale(zz,zz);ctx.translate(-(shot?fx:W/2),-(shot?fyF:H*0.47));
@@ -728,7 +729,7 @@ function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land
   desk(L,t);ctx.restore();sceneKind='studio';
   // soft vignette for depth
   const vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.3,W/2,H*0.5,Math.hypot(W,H)*0.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
-  ticker(t,L);if(isChichita(line)){const S=safe();sticker('INTRĂ LA EXAMEN!',S.cx,L?S.y0+230:S.y0+250,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}
+  ticker(t,L);if(isChichita(line)){const S=safe();sticker('INTRĂ LA EXAMEN!',S.cx,L?S.y0+230:S.y0+115,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}
 
 let typeIntro=true,playEnd=0,ctaYT=false;const INTRO=1.5;
 function withGap(v){const tl=v.tl;if(!tl||tl.gapAt!=null)return v;const at=Math.min(7,Math.max(0.3,(tl.hookEnd||0)+0.12)),len=INTRO,sr=v.buf.sampleRate,ia=Math.round(at*sr),il=Math.round(len*sr),src=v.buf.getChannelData(0);
@@ -809,7 +810,7 @@ function cityMosu(i,lt,t,amp){const S=safe(),L=LAY.land,line=script.lines[i],bas
   const expr=(/!/.test(line.text||'')||line.rehook)?'surprins':(/morț|decedat|tragedi|accident|crim|victim/i.test(line.text||'')?'serios':'normal');
   const k=L?0.5:0.66,e=easeBack(lt/0.45),hx=L?W*0.33:S.cx,hy=(L?H*0.5:H*0.5)+(1-e)*120;ctx.save();ctx.beginPath();ctx.rect(0,0,W,base+8);ctx.clip();
   const im=CUT[expr]||CUT.normal;if(im){ctx.save();ctx.shadowColor='rgba(255,220,150,.7)';ctx.shadowBlur=40;ctx.drawImage(im,hx-540*k,hy-860*k,1080*k,1920*k);ctx.restore();if(expr==='normal')cutAt('normal',hx-540*k,hy-860*k,k,t,amp)}ctx.restore();
-  const c=cardOf(line);if(c&&(c.type==='keyword'))sticker(c.big,L?W*0.68:S.cx,L?H*0.35:H*0.27+80,L?800:S.x1-S.x0,['#E8173A','#FFD60A','#22b45a'][i%3],lt-0.25,-0.05,'center');
+  const c=cardOf(line);if(c&&(c.type==='keyword'))sticker(c.big,L?W*0.68:S.cx,L?H*0.35:S.y0+115,L?800:S.x1-S.x0,['#E8173A','#FFD60A','#22b45a'][i%3],lt-0.25,-0.05,'center');
   return true}
 // symbols that react to the words
 function iconFor(text){const tx=String(text||'').toLowerCase();if(/(interzis|respins|anulat|înghe[țt]a|blocat|refuzat|suspendat|eliminat)/.test(tx))return'x';if(/\?\s*$/.test(tx))return'q';
@@ -831,7 +832,7 @@ function gauge(big,small,cx,cy,r,p){const v=parseFloat(String(big).replace(/[^\d
   metal(countText(big,p),cx,cy+r*0.62,r*0.42,r*1.8,false,p);if(small){const rr2=serifLines(small,LAY.land?40:44,r*2.4,2,600);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';rr2.lines.forEach((L2,j)=>{const tw=L2.reduce((a,x)=>a+x.m,0)+rr2.sp*(L2.length-1);let x=cx-tw/2;for(const q of L2){ctx.fillText(q.w,x,cy+r*1.08+j*rr2.fs*1.25);x+=q.m+rr2.sp}})}return true}
 // compare bars: big "7,8%|5,3%", small "2025|2026"
 function compare(c,S,p){const vals=String(c.big).split('|').map(x=>x.trim()).slice(0,3),labs=String(c.small||'').split('|').map(x=>x.trim());const nums=vals.map(x=>parseFloat(x.replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'))||0);
-  if(vals.length<2)return false;const mx=Math.max(...nums,1e-9),n=vals.length,bw=LAY.land?200:170,gap=LAY.land?120:80,tot=n*bw+(n-1)*gap,x0=S.cx-tot/2,base=S.cy+(LAY.land?250:220),hmax=LAY.land?520:520;
+  if(vals.length<2||nums.filter((v,k)=>/\d/.test(vals[k])&&isFinite(v)&&v>0).length<2)return false;const mx=Math.max(...nums,1e-9),n=vals.length,bw=LAY.land?200:170,gap=LAY.land?120:80,tot=n*bw+(n-1)*gap,x0=S.cx-tot/2,base=S.cy+(LAY.land?250:220),hmax=LAY.land?520:520;
   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x0-40,base,tot+80,4);
   vals.forEach((v,k)=>{const e=ease((p-0.2-k*0.35)/0.7),h=hmax*(nums[k]/mx)*e,x=x0+k*(bw+gap),top=nums[k]===mx;const g=ctx.createLinearGradient(0,base-h,0,base);g.addColorStop(0,top?'#ff3550':'#d9dde3');g.addColorStop(1,top?'#9c0a1a':'#6f747c');ctx.fillStyle=g;ctx.fillRect(x,base-h,bw,h);
     if(e>0.05){ctx.font=F(900,LAY.land?54:56);ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=8;ctx.strokeStyle='#111';ctx.strokeText(v,x+bw/2,base-h-12);ctx.fillStyle='#fff';ctx.fillText(v,x+bw/2,base-h-12)}
@@ -900,7 +901,7 @@ function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
       const lk=1-Math.abs(p*2-1);if(lk>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W*0.85,H*0.2,0,W*0.85,H*0.2,W*0.9);lg.addColorStop(0,`rgba(255,190,120,${0.22*lk})`);lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore()}}}
   else paint(li,t);
   grain(t);credits(li,li>=0?t-ls:0,li>=0?nx(li)-ls:0);capDoc(tl,t);
-  if(li>=0&&/tem[ăa] pentru acas[ăa]/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('TEMĂ PENTRU ACASĂ',S.cx,LAY.land?S.y1-110:S.y0+140,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
+  if(li>=0&&/tem[ăa] pentru acas[ăa]/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('TEMĂ PENTRU ACASĂ',S.cx,LAY.land?S.y1-110:S.y0+115,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
   if(!typeIntro&&t<0.5){ctx.fillStyle='rgba(0,0,0,'+(1-t/0.5)+')';ctx.fillRect(0,0,W,H)}
   if(ctaYT){const end=playEnd||tl.dur,lt2=t-(end-3.2);if(lt2>0){const S=safe();sticker('EPISODUL ÎNTREG PE YOUTUBE',S.cx,LAY.land?S.y1-150:S.y0+110,S.x1-S.x0,'#E8173A',lt2,-0.03,'center');sticker("CAUTĂ: MOȘU' LA ȘTIRI",S.cx,LAY.land?S.y1-60:S.y0+200,S.x1-S.x0-120,'#FFD60A',lt2-0.25,0.02,'center')}}}
 
