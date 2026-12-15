@@ -2,6 +2,7 @@
 // Randează decorul real 3D: perete video curbat, masă de știri, lumini, podea lucioasă cu reflexie.
 // Personajul e un panou cu textura desenată (2.5D), așa că primește paralaxă reală când se mișcă camera.
 import * as THREE from './vendor/three.module.min.js';
+import { buildChar, PEOPLE } from './chars3d.js';
 
 const S3D = { ok: false };
 let R, scene, cam, world, charMat, charPlane, wallTex, wallC, sideTexL, logoMesh, ledMats = [], spotCones = [], lastPic = null, lastSize = '', redLed, monMat;
@@ -172,8 +173,35 @@ S3D.layout = () => {
   return { x: tl[0], y: tl[1], w: br[0] - tl[0], h: br[1] - tl[1], edge: S3D._edge.map(v => prj(v, W, H)) };
 };
 
+// ---- personaje 3D: randare separată, fundal transparent, încadrate ca vechile desene (1080×1920, capul la ~45% de sus) ----
+let R2 = null, scene2 = null, cam2 = null; const MODELS = {};
+function initChars() {
+  const c = document.createElement('canvas');
+  R2 = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); R2.setClearColor(0x000000, 0);
+  R2.outputColorSpace = THREE.SRGBColorSpace; R2.setSize(540, 960, false);
+  scene2 = new THREE.Scene();
+  scene2.add(new THREE.HemisphereLight(0xd6e4ff, 0x3a2a24, 1.25));
+  const key = new THREE.DirectionalLight(0xfff0dd, 2.3); key.position.set(2.5, 3, 4); scene2.add(key);
+  const rim = new THREE.DirectionalLight(0x7fb0ff, 1.8); rim.position.set(-3, 2.5, -3); scene2.add(rim);
+  const rim2 = new THREE.DirectionalLight(0xffc0a0, 0.8); rim2.position.set(3, 1, -3); scene2.add(rim2);
+  cam2 = new THREE.OrthographicCamera(-0.715, 0.715, 1.27, -1.27, 0.1, 30);
+}
+S3D.charOk = false;
+S3D.renderChar = (name, S) => {
+  try {
+    if (!R2) initChars();
+    if (!MODELS[name]) { MODELS[name] = buildChar(name); scene2.add(MODELS[name]) }
+    for (const k in MODELS) MODELS[k].visible = k === name;
+    const m = MODELS[name]; m.userData.update(S); m.rotation.y = (S.turn || 0) * 0.15;
+    const h = name === 'mosu' ? 1 : (PEOPLE[name] ? PEOPLE[name].height : 1), headY = 0.72 * h;
+    const top = headY + 0.448 * 2.54; cam2.top = top - headY; cam2.bottom = top - 2.54 - headY; cam2.updateProjectionMatrix();
+    cam2.position.set(0, headY, 6); cam2.lookAt(0, headY, 0);
+    R2.render(scene2, cam2); return R2.domElement;
+  } catch (e) { console.warn('3D personaj:', e && e.message); return null }
+};
+
 try {
   const probe = document.createElement('canvas');
-  if (probe.getContext('webgl2') || probe.getContext('webgl')) build();
+  if (probe.getContext('webgl2') || probe.getContext('webgl')) { build(); S3D.charOk = true }
 } catch (e) { console.warn('3D studio off:', e && e.message); S3D.ok = false }
 window.S3D = S3D;

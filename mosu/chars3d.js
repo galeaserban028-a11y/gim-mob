@@ -110,7 +110,7 @@ export function buildMosu() {
   // ---- pose from the director state ----
   const POSE3 = { // [shoulder x-rot, shoulder z-rot, elbow x-rot, hand pose]
     rest: [-0.5, 0.25, -1.3, 'fist'], explainR: [-0.9, 0.5, -1.5, 'open'], explainL: [-0.9, 0.5, -1.5, 'open'], both: [-0.8, 0.75, -1.4, 'open'],
-    point: [-1.4, 0.35, -1.9, 'point'], count: [-1.2, 0.4, -1.6, 'count'], you: [-1.0, 0.1, -0.9, 'point'], side: [-0.6, 1.2, -0.4, 'point']
+    point: [-1.4, 0.35, -1.9, 'point'], count: [-1.2, 0.4, -1.6, 'count'], you: [-1.0, 0.1, -0.9, 'point'], side: [-1.0, 0.8, -0.6, 'point']
   };
   function armPose(a, poseName, k, t, talk) {
     const sideOK = (poseName === 'explainR' || poseName === 'point' || poseName === 'count' || poseName === 'you') ? a.s > 0 : poseName === 'explainL' || poseName === 'side' ? a.s < 0 : poseName === 'both';
@@ -170,15 +170,15 @@ export const PEOPLE = {
 export function buildPerson(name) {
   const P = PEOPLE[name], C = { skin: P.skin }, skinD = new THREE.Color(P.skin).multiplyScalar(0.88).getHex();
   const root = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group();
-  root.add(body); body.add(neck); neck.add(head); body.scale.set(P.width, P.height, 1);
-  neck.position.set(0, 0.5, 0); head.position.set(0, 0.2, 0); head.scale.set(1.45 / P.width, 1.45 / P.height, 1.45);
+  root.add(body); body.add(neck); neck.add(head); body.scale.setScalar(P.height); const WX = P.width / P.height;
+  neck.position.set(0, 0.5, 0); head.position.set(0, 0.2, 0); head.scale.setScalar(1.45 / P.height);
   const o = P.outfit;
   // torso
   const prof = [[0.0, -0.9], [0.36, -0.9], [0.4, -0.5], [0.38, -0.1], [0.34, 0.3], [0.28, 0.52], [0.14, 0.62], [0.0, 0.64]].map(p => new THREE.Vector2(p[0], p[1]));
   let torsoMat;
   if (o.kind === 'robe') torsoMat = M(0xffffff, { map: tex(512, 256, (g, w, h) => { g.fillStyle = '#6f33a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd36a'; for (let k = 0; k < 40; k++) { const x = (k * 97) % w, y = (k * 53) % h; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 4 : 10; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) } g.fill() } }) });
   else torsoMat = M(o.kind === 'track' || o.kind === 'cardigan' || o.kind === 'jacket' ? o.under : o.main);
-  const torso = mk(new THREE.LatheGeometry(prof, 40), torsoMat, 0.012, body); torso.scale.set(1.15, 0.8, 0.8);
+  const torso = mk(new THREE.LatheGeometry(prof, 40), torsoMat, 0.012, body); torso.scale.set(1.15 * WX, 0.8, 0.8 * Math.sqrt(WX));
   if (o.kind === 'track' || o.kind === 'cardigan' || o.kind === 'jacket') {
     const j = mk(new THREE.LatheGeometry(prof.map(v => new THREE.Vector2(v.x * 1.03 + 0.004, v.y)), 40, Math.PI * (o.kind === 'jacket' ? 0.12 : 0.2), Math.PI * (o.kind === 'jacket' ? 1.76 : 1.6)), M(o.main, { side: THREE.DoubleSide }), 0.012, body); j.scale.copy(torso.scale);
     if (o.kind === 'jacket') { for (const s of [-1, 1]) { const col = mk(new THREE.BoxGeometry(0.16, 0.12, 0.04), M(o.main), 0.006, body); col.position.set(s * 0.1, 0.44, 0.2); col.rotation.set(-0.4, 0, s * 0.5) } }
@@ -256,7 +256,7 @@ export function buildPerson(name) {
   const sleeveUp = o.kind === 'tee' ? o.main : (o.kind === 'apron' ? o.main : o.main), sleeveLow = o.kind === 'tee' ? C.skin : sleeveUp;
   const arms = [];
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(s * 0.4, 0.32, 0); body.add(sh);
+    const sh = new THREE.Group(); sh.position.set(s * 0.4 * WX, 0.32, 0); body.add(sh);
     mk(cap(0.08, 0.26), M(o.kind === 'robe' ? 0x6f33a8 : sleeveUp), 0.01, sh).position.y = -0.17;
     const el = new THREE.Group(); el.position.y = -0.34; sh.add(el);
     mk(cap(0.07, 0.22), M(o.kind === 'robe' ? 0x6f33a8 : sleeveLow), 0.01, el).position.y = -0.14;
@@ -268,7 +268,7 @@ export function buildPerson(name) {
       const flag = mk(new THREE.BoxGeometry(0.07, 0.05, 0.07), M(0xe8173a), 0.004, mic); flag.position.y = 0.13; const ball = mk(sph(0.04, 16, 12), M(0x2d3038), 0.005, mic); ball.position.y = 0.19 }
     arms.push({ s, sh, el, wr, fingers, th, mic });
   }
-  const POSE3 = { rest: [-0.5, 0.25, -1.3, 'fist'], explainR: [-0.9, 0.5, -1.5, 'open'], explainL: [-0.9, 0.5, -1.5, 'open'], both: [-0.8, 0.75, -1.4, 'open'], point: [-1.4, 0.35, -1.9, 'point'], count: [-1.2, 0.4, -1.6, 'count'], you: [-1.0, 0.1, -0.9, 'point'], side: [-0.6, 1.2, -0.4, 'point'] };
+  const POSE3 = { rest: [-0.5, 0.25, -1.3, 'fist'], explainR: [-0.9, 0.5, -1.5, 'open'], explainL: [-0.9, 0.5, -1.5, 'open'], both: [-0.8, 0.75, -1.4, 'open'], point: [-1.4, 0.35, -1.9, 'point'], count: [-1.2, 0.4, -1.6, 'count'], you: [-1.0, 0.1, -0.9, 'point'], side: [-1.0, 0.8, -0.6, 'point'] };
   const pick = (a, n) => { const ok = (n === 'explainR' || n === 'point' || n === 'count' || n === 'you') ? a.s > 0 : n === 'explainL' || n === 'side' ? a.s < 0 : n === 'both'; return ok ? POSE3[n] : POSE3.rest };
   root.userData.update = S => {
     const t = S.t; body.rotation.z = S.lean * 0.6; neck.rotation.set(S.nod * 0.004, S.turn * 0.45, S.tilt);
