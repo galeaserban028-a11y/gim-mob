@@ -149,6 +149,7 @@ button:disabled{opacity:.5}
     </div></div>
     <div class="row">
       <label>Vocea<select id="voice"><option selected>Schedar</option><option>Charon</option><option>Algenib</option><option>Orus</option><option>Iapetus</option><option>Enceladus</option><option>Fenrir</option></select></label>
+      <label>Vocea reporterului<select id="voice2"><option selected>Puck</option><option>Fenrir</option><option>Algenib</option><option>Orus</option><option>Iapetus</option></select></label>
       <label>Numele paginii<input id="brand" value="MOȘU' LA ȘTIRI"></label>
     </div>
     <div class="row">
@@ -198,13 +199,14 @@ async function gem(model,body){
     throw new Error(m||('Eroare AI '+r.status))}
   return d}
 const MODELE={text:['gemini-3.5-flash-lite','gemini-flash-latest','gemini-flash-lite-latest','gemini-3-flash-preview'],tts:['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts']};
-async function gemList(kind,body){if(kind==='text'&&!body.tools&&/DOAR (cu )?JSON|JSON-ul complet/.test(JSON.stringify(body.contents||'')))body={...body,generationConfig:{...(body.generationConfig||{}),responseMimeType:'application/json',maxOutputTokens:16384}};if(kind==='tts'){const first=$('#mTts').value.trim();let last;for(const m of [...new Set([first,...MODELE.tts].filter(Boolean))]){try{const d=await gem(m,body);if((d.candidates?.[0]?.content?.parts||[]).some(x=>x.inlineData))return d;last=new Error('AI-ul n-a dat vocea.')}catch(e){last=e;if(!/nu există|Limita|overloaded|unavailable/i.test(e.message))throw e}}throw last}const first=$(kind==='text'?'#mText':'#mTts').value.trim();const list=[...new Set([first,...MODELE[kind]].filter(Boolean))];let last;
+async function gemJSON(body){let last;for(const m of [...new Set([$('#mText').value.trim(),...MODELE.text].filter(Boolean))]){try{const d=await gem(m,body);const j=parseJSON(textOf(d));return{d,j}}catch(e){last=e;console.log('model '+m+': '+e.message)}}throw last}
+async function gemList(kind,body){if(kind==='tts'){const first=$('#mTts').value.trim();let last;for(const m of [...new Set([first,...MODELE.tts].filter(Boolean))]){try{const d=await gem(m,body);if((d.candidates?.[0]?.content?.parts||[]).some(x=>x.inlineData))return d;last=new Error('AI-ul n-a dat vocea.')}catch(e){last=e;if(!/nu există|Limita|overloaded|unavailable/i.test(e.message))throw e}}throw last}const first=$(kind==='text'?'#mText':'#mTts').value.trim();const list=[...new Set([first,...MODELE[kind]].filter(Boolean))];let last;
   for(const m of list){try{const d=await gem(m,body);if(kind==='text'&&!textOf(d).trim())throw new Error('AI-ul n-a răspuns.');return d}
     catch(e){last=e;if(/nu există|Limita|n-a răspuns|overloaded|unavailable|high demand/i.test(e.message)){console.log('model '+m+': '+e.message);continue}throw e}}
   throw last}
 const textOf=d=>(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
 function parseJSON(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('AI-ul a răspuns ciudat. Mai apasă o dată.');
-  const raw=t.slice(a,b+1);try{return JSON.parse(raw)}catch(e){try{return JSON.parse(raw.replace(/,\s*([}\]])/g,'$1').replace(/[\u0000-\u001f]+/g,' '))}catch(e2){console.log('JSON stricat: '+raw.slice(0,200));throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}}
+  const raw=t.slice(a,b+1);try{return JSON.parse(raw)}catch(e){try{return JSON.parse(raw.replace(/,\s*([}\]])/g,'$1').replace(/[\u0000-\u001f]+/g,' '))}catch(e2){console.log('JSON stricat ('+raw.length+' caractere): '+raw.slice(0,120).replace(/\s+/g,' ')+' … '+raw.slice(-160).replace(/\s+/g,' '));throw new Error('AI-ul a răspuns incomplet. Mai apasă o dată.')}}}
 const grounded=d=>(d.candidates?.[0]?.groundingMetadata?.groundingChunks||[]).map(c=>c.web).filter(Boolean);
 
 /* ---------- Moșu' image ---------- */
@@ -234,13 +236,14 @@ let feedCache=null;
 const ago=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<2?'chiar acum':m<60?'acum '+m+' min':m<1440?'acum '+Math.round(m/60)+' h':'acum '+Math.round(m/1440)+' zile'};
 async function loadFeed(fresh){if(feedCache&&!fresh)return feedCache;try{const r=await fetch('zile/stiri.json?'+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j.items&&j.items.length){const ts=Date.parse(j.data);$('#feedAge').textContent=j.items.length+' știri citite din presă · '+(isNaN(ts)?'':ago(ts));return feedCache=j.items}}}catch(e){}return null}
 loadFeed();
+let lastNewsBody=null;
 async function findNews(avoid=[],feed=null){
   let d,usedFeed=feed;
   if(!feed){try{d=await gemList('text',{tools:[{google_search:{}}],contents:[{role:'user',parts:[{text:`Ești redactor-șef la o pagină de Facebook cu cele mai importante știri din România. Azi e ${today()}. Caută cu Google Search cele mai importante știri românești din ultimele 24 de ore.\n${NEWS_RULES(avoid)}\nRăspunde DOAR cu JSON:\n{"stiri":[{"titlu":"","ce":"","fapte":[""],"neclar":"","pozitii":"","scor":0,"surse":[{"nume":"","url":""}]}]}`}]}]})}
     catch(e){if(!/Limita/.test(e.message))throw e;usedFeed=await loadFeed();if(!usedFeed)throw new Error('Căutarea Google nu e gratuită pe cheia ta. Lista de știri apare după ce rulează robotul zilnic (după ora 17), sau scrie tu subiectul mai jos.')}}
-  if(usedFeed){const list=usedFeed.slice(0,70).map((x,i)=>`[${i}] ${x.titlu} — ${x.sursa}, ${x.data||''}\n${String(x.rezumat||x.text||'').slice(0,280)}`).join('\n');
-    d=await gemList('text',{contents:[{role:'user',parts:[{text:`Ești redactor-șef la o pagină de Facebook cu cele mai importante știri din România. Azi e ${today()}. Mai jos sunt articolele de azi din presa românească (index, titlu, sursă, rezumat).\n${NEWS_RULES(avoid)}\nFolosește DOAR informațiile din aceste articole. Pentru fiecare știre pune în "idx" indicii articolelor folosite (1–4).\nRăspunde DOAR cu JSON:\n{"stiri":[{"titlu":"","ce":"","fapte":[""],"neclar":"","pozitii":"","scor":0,"idx":[0]}]}\n\nARTICOLE:\n${list}`}]}]})}
-  const j=parseJSON(textOf(d));const g=d?grounded(d):[];
+  if(usedFeed){const cl=t=>String(t||'').replace(/["\\`]/g,"'").replace(/[\u0000-\u001f\u2028\u2029]+/g,' ');const list=usedFeed.slice(0,70).map((x,i)=>`[${i}] ${cl(x.titlu)} — ${cl(x.sursa)}, ${x.data||''}\n${cl(String(x.rezumat||x.text||'').slice(0,280))}`).join('\n');
+    lastNewsBody={contents:[{role:'user',parts:[{text:`Ești redactor-șef la o pagină de Facebook cu cele mai importante știri din România. Azi e ${today()}. Mai jos sunt articolele de azi din presa românească (index, titlu, sursă, rezumat).\n${NEWS_RULES(avoid)}\nFolosește DOAR informațiile din aceste articole. Pentru fiecare știre pune în "idx" indicii articolelor folosite (1–4).\nRăspunde DOAR cu JSON:\n{"stiri":[{"titlu":"","ce":"","fapte":[""],"neclar":"","pozitii":"","scor":0,"idx":[0]}]}\n\nARTICOLE:\n${list}`}]}]};d=await gemList('text',lastNewsBody)}
+  let j;try{j=parseJSON(textOf(d))}catch(e){if(!usedFeed)throw e;const r2=await gemJSON(lastNewsBody);d=r2.d;j=r2.j}const g=d?grounded(d):[];
   const out=(j.stiri||[]).filter(x=>x&&x.titlu).slice(0,6);
   out.forEach(x=>{x.scor=+x.scor||0;
     if(usedFeed){const ids=(Array.isArray(x.idx)?x.idx:[]).map(Number).filter(i=>usedFeed[i]);x.surse=ids.map(i=>({nume:usedFeed[i].sursa,url:usedFeed[i].link}));x.texte=ids.map(i=>usedFeed[i].titlu+' ('+usedFeed[i].sursa+'): '+String(usedFeed[i].text||usedFeed[i].rezumat||'').slice(0,2500))}
@@ -260,6 +263,7 @@ const STYLE=`Formatul „Moșu' Explică”: un prezentator AI fictiv, bunic rom
 TONUL depinde de știre: la morți, accidente, crime, boli sau dezastre ZERO umor și zero glume, ton calm și respectuos (fără „Măi” glumeț, fără „aici e chichița”); nu dai detalii grafice, nu speculezi cine e vinovat, spui doar ce au confirmat autoritățile, nu numești victimele (mai ales copiii) decât dacă autoritățile le-au făcut publice și e esențial; încheie cu ceva util (ce s-a schimbat, cum te protejezi, unde se poate ajuta).
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
+- REPORTERUL: ai un coleg, ANDREI, reporter tânăr (personaj fictiv). După cârlig și dată, Moșu' îi dă legătura într-o replică („Andrei, tu ai urmărit subiectul. Ce s-a întâmplat?”). Andrei spune faptele principale în 3–6 replici scurte, alert, ca un reporter de știri, citând sursa („Potrivit Digi24, …”); NU pretinde că e fizic la fața locului și nu inventează martori. Apoi Moșu' îi mulțumește scurt („Mulțumesc, Andrei.”) și explică pe înțeles ce înseamnă. Fiecare replică are "vorbitor": "mosu" sau "reporter". Cârligul și finalul le spune Moșu'.
 - Imediat după cârlig spune ziua, natural: „Azi, ${new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}, …” sau „Măi, azi, ${new Date().toLocaleDateString('ro-RO',{weekday:'long'})}, …”, ca omul să știe că știrea e proaspătă.
 - Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă „Eu v-am zis. Voi ce ziceți?”.
 - Total 240–270 de cuvinte (minim 65 de secunde vorbite rapid). Fraze scurte, ritm alert, fără umplutură, fiecare replică aduce o informație nouă.
@@ -279,7 +283,7 @@ Azi e ${today()}. ${hasTexts?'Folosește DOAR faptele din textele articolelor di
 Materialul:
 ${material}
 Răspunde DOAR cu JSON:
-{"hook":"","hook_vizual":"2-3 cuvinte ȘOC pentru ștampila mare de la început, ex. SALARII ÎNGHEȚATE","lines":[{"text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
+{"hook":"","hook_vizual":"2-3 cuvinte ȘOC pentru ștampila mare de la început, ex. SALARII ÎNGHEȚATE","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
 "lines" = 14–20 replici scurte, fiecare 1 propoziție (maxim 2), fără cârlig (cârligul e separat). Cel puțin 10 replici au card.`}]}]});
   let d;try{d=await gemList('text',body({tools:[{google_search:{}}]}))}catch(e){if(hasTexts||!/Limita/.test(e.message))throw e;d=await gemList('text',body({}))}
   let j=parseJSON(textOf(d));
@@ -357,7 +361,12 @@ function getCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioConte
 async function makeVoice(){
   if(!script)throw new Error('Întâi scrie scenariul la pasul 3.');
   status('Moșu\' citește scenariul… (15–40 s)',null);
-  const d=await gemList('tts',{contents:[{parts:[{text:'Citește în limba română ca un povestitor carismatic de documentar, NU ca un robot: voce caldă și sigură, ritm alert dar clar, intonație naturală și captivantă, mici pauze de suspans înainte de cifre și de cuvintele importante, ca și cum ai spune o poveste adevărată unui prieten:\n'+fullText()}]}],
+  const two=script.lines.some(isRep);let d;
+  if(two){try{const conv=['Mosu: '+String(script.hook||'').trim(),...script.lines.map(l=>(isRep(l)?'Andrei: ':'Mosu: ')+String(l.text||'').trim())].filter(x=>!/:\s*$/.test(x)).join('\n');
+    d=await gemList('tts',{contents:[{parts:[{text:'Citește în limba română acest dialog de știri, natural, NU ca roboții. Mosu = povestitor carismatic de documentar, voce caldă și sigură. Andrei = reporter tânăr, alert, energic și clar, ca la știri. Ritm alert, fără pauze lungi între replici:\n'+conv}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{multiSpeakerVoiceConfig:{speakerVoiceConfigs:[{speaker:'Mosu',voiceConfig:{prebuiltVoiceConfig:{voiceName:$('#voice').value}}},{speaker:'Andrei',voiceConfig:{prebuiltVoiceConfig:{voiceName:$('#voice2')?.value||'Puck'}}}]}}}})}
+    catch(e){console.log('Dialog cu 2 voci n-a mers ('+e.message+'), citesc cu o voce.');d=null}}
+  if(!d)d=await gemList('tts',{contents:[{parts:[{text:'Citește în limba română ca un povestitor carismatic de documentar, NU ca un robot: voce caldă și sigură, ritm alert dar clar, intonație naturală și captivantă, mici pauze de suspans înainte de cifre și de cuvintele importante, ca și cum ai spune o poveste adevărată unui prieten:\n'+fullText()}]}],
     generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$('#voice').value}}}}});
   const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);
   if(!p)throw new Error('AI-ul n-a dat vocea. Mai apasă o dată.');
@@ -564,12 +573,16 @@ function menu(items,title,cx,cy,maxW,p,ld){const{a,dy}=enter(p);ctx.save();ctx.g
 const cardOf=l=>l&&l.card&&l.card.type&&l.card.type!=='none'&&String(l.card.big||'').trim()?l.card:null;
 const srcName=()=>{const m=String(script&&script.source_tag||'').match(/:\s*([^,]+)/);return m?m[1].trim():'Presa'};
 function scene(i,lt,ld,t,amp){const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
+  if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
   docBg(back,Math.min(1,lt/Math.max(3,ld)));const mw=S.x1-S.x0;
   if(ty==='number'){metal(countText(c.big,lt),S.cx,S.cy-30,LAY.land?210:190,mw-40,false,lt);if(c.small){const r=serifLines(c.small,LAY.land?44:46,mw-60,2,600);ctx.globalAlpha=ease((lt-0.4)/0.4);ctx.fillStyle='#e6e4df';ctx.textBaseline='middle';ctx.textAlign='left';
     r.lines.forEach((L,j)=>{const tw=L.reduce((a,x)=>a+x.m,0)+r.sp*(L.length-1);let x=S.cx-tw/2;for(const q of L){ctx.fillText(q.w,x,S.cy+(LAY.land?120:130)+j*r.fs*1.25);x+=q.m+r.sp}});ctx.globalAlpha=1}return{sfx:'lovitura'}}
   if(ty==='quote'){clipping(c.big,c.small,srcName(),S.cx,S.cy,LAY.land?1100:mw-20,lt);return{sfx:'hartie'}}
   if(ty==='list'){const sw=!/[|;\n]/.test(c.big)&&/[|;\n]/.test(c.small||''),lb=sw?c.small:c.big,lt2=sw?c.big:c.small;const items=String(lb).split(/\s*[|;\n]\s*/).filter(Boolean).slice(0,4);menu(items,lt2,S.cx,S.cy,LAY.land?900:mw-20,lt,ld);return{sfx:'clic',n:items.length}}
   let r;const showMosu=!pic||line.rehook,inStudio=CUT.normal&&(i===0||line.rehook||(!pic&&ty==='none')||(LAY.land&&ty==='none'&&i%4===2));
+  if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
+  const handoff=isRep(script.lines[i+1])&&!isRep(line);
+  if(handoff&&CUT.normal){studio(i,lt,t,amp,true);return{sfx:'poza'}}
   if(inStudio){studio(i,lt,t,amp);return{sfx:'poza'}}
   if(showMosu)r=mosuPhoto(S.cx,S.cy,S.pw*0.8,S.ph+(LAY.land?0:60),lt,t,amp);
   else{const two=pic.alt&&ld>3.4,half=ld*0.48;
@@ -595,13 +608,16 @@ function opener(t,tl){const S=safe(),first=imgs.find(Boolean);docBg(first&&first
   if(v)metal(v,S.cx,S.cy,LAY.land?190:170,S.x1-S.x0-30,true,t-0.1);else if(first)photo(first.img,S.cx,S.cy,S.pw,S.ph,-0.016,t,null);else mosuPhoto(S.cx,S.cy,S.pw*0.8,S.ph,t,t,0)}
 
 /* ---------- Studioul TV al lui Moșu' ---------- */
-const CUT={};['normal','surprins','serios'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
+const CUT={};['normal','surprins','serios','reporter'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
 const dataZilei=()=>new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('ro');
-function cutAt(n,dx,dy,k,t,amp){const im=CUT[n];if(!im)return false;ctx.drawImage(im,dx,dy,1080*k,1920*k);if(n!=='normal')return true;const P2=(x,y)=>[dx+x*k,dy+y*k];const[mx,my]=P2(540,1032);
+function cutAt(n,dx,dy,k,t,amp){const im=CUT[n];if(!im)return false;ctx.drawImage(im,dx,dy,1080*k,1920*k);const P2=(x,y)=>[dx+x*k,dy+y*k];
+  if(n==='reporter'){const[mx,my]=P2(540,1022);if(amp>0.08){ctx.fillStyle='#e9b28b';ctx.beginPath();ctx.ellipse(mx,my,52*k,20*k,0,0,7);ctx.fill();ctx.fillStyle='#5e2420';ctx.beginPath();ctx.ellipse(mx,my,36*k,(5+22*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(mx-26*k,my-(5+22*amp)*k,52*k,7*k)}
+    if((t+1.7)%3.9>3.77){ctx.fillStyle='#ecbc96';for(const ex of[455,625]){const[x,y]=P2(ex,834);ctx.beginPath();ctx.ellipse(x,y,28*k,22*k,0,0,7);ctx.fill();ctx.strokeStyle='#3a2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-22*k,y+2*k);ctx.lineTo(x+22*k,y+2*k);ctx.stroke()}}return true}
+  if(n!=='normal')return true;const[mx,my]=P2(540,1032);
   if(amp>0.08){ctx.fillStyle='#5a2a22';ctx.beginPath();ctx.ellipse(mx,my,38*k,(5+26*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(mx,my-(4+10*amp)*k,40*k,9*k,0,0,7);ctx.fill()}
   if(t%4.3>4.17){ctx.fillStyle='#efc19b';for(const ex of[455,625]){const[x,y]=P2(ex,832);ctx.beginPath();ctx.ellipse(x,y,26*k,20*k,0,0,7);ctx.fill();ctx.strokeStyle='#3b2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-20*k,y+2*k);ctx.lineTo(x+20*k,y+2*k);ctx.stroke()}}return true}
 function coverImg(im,x,y,w,h){const s2=Math.max(w/im.width,h/im.height),dw=im.width*s2,dh=im.height*s2;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore()}
-function studio(i,lt,t,amp){if(!CUT.normal)return false;const S=safe(),L=LAY.land,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
+function studio(i,lt,t,amp,link){if(!CUT.normal)return false;const S=safe(),L=LAY.land,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
   const push=1+0.035*Math.min(1,Math.max(0,lt)/8);ctx.save();ctx.translate(W/2,H*0.55);ctx.scale(push,push);ctx.translate(-W/2,-H*0.55);
   let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0d1b33');g.addColorStop(0.6,'#08111f');g.addColorStop(1,'#04070d');ctx.fillStyle=g;ctx.fillRect(-60,-60,W+120,H+120);
   // light beams
@@ -611,6 +627,8 @@ function studio(i,lt,t,amp){if(!CUT.normal)return false;const S=safe(),L=LAY.lan
   ctx.save();ctx.shadowColor='rgba(80,140,255,.55)';ctx.shadowBlur=60;ctx.fillStyle='#0a0f1a';ctx.fillRect(wx-14,wy-14,ww+28,wh+28);ctx.restore();
   if(pic){coverImg(pic.img,wx,wy,ww,wh);ctx.fillStyle='rgba(5,10,25,.25)';ctx.fillRect(wx,wy,ww,wh)}
   else{const bg=ctx.createLinearGradient(wx,wy,wx+ww,wy+wh);bg.addColorStop(0,'#7a0d18');bg.addColorStop(1,'#1a0a10');ctx.fillStyle=bg;ctx.fillRect(wx,wy,ww,wh);metal("MOȘU' LA ȘTIRI",wx+ww/2,wy+wh/2,L?90:80,ww-80,false,3)}
+  if(link&&CUT.reporter){ctx.save();ctx.beginPath();ctx.rect(wx,wy,ww,wh);ctx.clip();const rk=wh/1000;cutAt('reporter',wx+ww*0.84-540*rk,wy+wh*0.6-860*rk,rk,t,0);ctx.restore();
+    ctx.fillStyle='#E8173A';ctx.fillRect(wx+16,wy+16,L?260:250,44);ctx.font=F(900,L?24:24);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('ÎN LEGĂTURĂ: ANDREI',wx+30,wy+39)}
   ctx.fillStyle='rgba(255,255,255,.035)';for(let y=wy;y<wy+wh;y+=6)ctx.fillRect(wx,y,ww,2);
   ctx.strokeStyle='rgba(160,190,255,.35)';ctx.lineWidth=3;ctx.strokeRect(wx,wy,ww,wh);
   // Moșu' behind the desk
@@ -636,6 +654,18 @@ function introCard(tt){const S=safe(),first=imgs.find(Boolean);docBg(first&&firs
   const full=ctx.measureText(d).width,x0=S.cx-Math.min(full,S.x1-S.x0)/2,yy=S.cy+(LAY.land?110:120);ctx.fillText(shown,x0,yy);
   if(n<d.length||Math.floor(tt*3)%2===0){const cw=ctx.measureText(shown).width;ctx.fillStyle='#E8173A';ctx.fillRect(x0+cw+6,yy-24,5,48)}
   if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';ctx.restore()}
+const isRep=l=>l&&String(l.vorbitor||'').toLowerCase()==='reporter';
+function field(i,lt,t,amp){if(!CUT.reporter)return false;const S=safe(),L=LAY.land,line=script.lines[i],c=cardOf(line),pic=imgs[i]||imgs.find(Boolean);
+  if(pic){const im=pic.img,p=Math.min(1,lt/8),s2=Math.max(W/im.width,H/im.height)*1.08,dw=im.width*s2,dh=im.height*s2;ctx.save();ctx.filter='saturate(1.1) contrast(1.05)';ctx.drawImage(im,(W-dw)/2-(dw-W)*0.3*(p-0.5),(H-dh)/2,dw,dh);ctx.restore()}else docBg(null,0);
+  let g=ctx.createLinearGradient(0,0,0,H*0.35);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H*0.35);
+  g=ctx.createLinearGradient(0,H*0.45,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.75)');ctx.fillStyle=g;ctx.fillRect(0,H*0.45,W,H*0.55);
+  const k=L?0.5:0.6,hx=L?1450:S.x1-210,hy=L?560:1000;cutAt('reporter',hx-540*k,hy-860*k,k,t,amp);
+  // lower third
+  const ly=L?830:1215,lx=S.x0,lw=L?760:S.x1-S.x0-150;ctx.fillStyle='#E8173A';ctx.fillRect(lx,ly,L?300:290,52);ctx.font=F(900,L?28:30);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('ANDREI · REPORTER',lx+18,ly+27);
+  ctx.fillStyle='rgba(245,245,245,.95)';ctx.fillRect(lx,ly+52,lw,64);ctx.font=F(800,L?30:32);ctx.fillStyle='#111';let tt=String(line.titlu_jos||script.hook_vizual||'').toLocaleUpperCase('ro');while(ctx.measureText(tt).width>lw-36&&tt.length>8)tt=tt.slice(0,-2);ctx.fillText(tt,lx+18,ly+86);
+  if(c&&c.type==='number')metal(countText(c.big,lt),L?620:S.x0+250,L?420:640,L?150:130,L?700:460,false,lt);
+  else if(c&&(c.type==='keyword'||c.type==='list'))label(String(c.big).split(/\s*[|;\n]\s*/)[0],c.small,S.x0,L?560:760,L?800:560,lt-0.3);
+  return true}
 let layerC=null;
 function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
   if(tl&&t<0){introCard(t+INTRO);return}
@@ -729,7 +759,7 @@ Introducerea: 100–130 de cuvinte, 8–11 replici: cârlig puternic, ce afli î
 Știrile din video, în ordine:
 ${list}
 Răspunde DOAR cu JSON:
-{"hook":"","hook_vizual":"2-3 cuvinte","lines":[{"text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"titles":["3 titluri YouTube, max 70 de caractere, cu cifră sau curiozitate, fără clickbait mincinos"],"description":"3–4 propoziții pentru descrierea YouTube","tags":"15 taguri separate prin virgulă","thumb_text":"2–3 cuvinte MARI pentru thumbnail: NU repeta titlul, creează un gol de curiozitate sau o emoție (surpriză, teamă pentru bani, nedreptate), fără minciuni. Ex: «CINE PLĂTEȘTE?», «NIMENI N-A OBSERVAT», «DE LA 1 IANUARIE»","thumb_cifra":"cea mai șocantă cifră din știri, scurtă (ex: «+7,3%», «10 LEI», «120.000») sau gol dacă nu e una sigură","thumb_ziar":"un titlu de presă scurt, 4–7 cuvinte, despre știrea principală","thumb_emotie":"surprins sau serios","source_tag":"Surse: presa română, ${todayShort()}"}`}]}]});
+{"hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"titles":["3 titluri YouTube, max 70 de caractere, cu cifră sau curiozitate, fără clickbait mincinos"],"description":"3–4 propoziții pentru descrierea YouTube","tags":"15 taguri separate prin virgulă","thumb_text":"2–3 cuvinte MARI pentru thumbnail: NU repeta titlul, creează un gol de curiozitate sau o emoție (surpriză, teamă pentru bani, nedreptate), fără minciuni. Ex: «CINE PLĂTEȘTE?», «NIMENI N-A OBSERVAT», «DE LA 1 IANUARIE»","thumb_cifra":"cea mai șocantă cifră din știri, scurtă (ex: «+7,3%», «10 LEI», «120.000») sau gol dacă nu e una sigură","thumb_ziar":"un titlu de presă scurt, 4–7 cuvinte, despre știrea principală","thumb_emotie":"surprins sau serios","source_tag":"Surse: presa română, ${todayShort()}"}`}]}]});
   const j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Introducerea a ieșit incompletă.');return j}
 async function longChapter(story,k,total,mode){
   const has=!!(story.texte&&story.texte.length);
@@ -744,7 +774,7 @@ ${has?'Folosește DOAR faptele din textele articolelor din material.':'Foloseșt
 Material:
 ${JSON.stringify(story)}
 Răspunde DOAR cu JSON:
-{"chapter_title":"max 6 cuvinte","hook":"","hook_vizual":"2-3 cuvinte","lines":[{"text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
+{"chapter_title":"max 6 cuvinte","hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
   let j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Capitolul a ieșit incomplet.');
   const nw=o=>o.lines.map(l=>l.text||'').join(' ').split(/\s+/).filter(Boolean).length;
   if(nw(j)<380){try{const d2=await gemList('text',{contents:[{role:'user',parts:[{text:`Capitolul de mai jos are doar ${nw(j)} cuvinte. Trebuie 420–480. Păstrează tot și ADAUGĂ replici noi în mijloc (context, cifre din material, un exemplu concret, ce urmează), în același stil și același format JSON. Doar fapte din material.\nMaterial:\n${JSON.stringify(story)}\nCapitol:\n${JSON.stringify(j)}\nRăspunde DOAR cu JSON-ul complet.`}]}]});const j2=parseJSON(textOf(d2));if(j2&&Array.isArray(j2.lines)&&nw(j2)>nw(j))j={...j,...j2}}catch(e){console.log('Lung: nu am putut lungi capitolul: '+e.message)}}
