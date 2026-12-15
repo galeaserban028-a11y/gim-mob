@@ -268,6 +268,7 @@ TONUL depinde de știre: la morți, accidente, crime, boli sau dezastre ZERO umo
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
 - REPORTERUL: ai un coleg, ANDREI, reporter tânăr (personaj fictiv). După cârlig și dată, Moșu' îi dă legătura într-o replică („Andrei, tu ai urmărit subiectul. Ce s-a întâmplat?”). Andrei spune faptele principale în 3–6 replici scurte, alert, ca un reporter de știri, citând sursa („Potrivit Digi24, …”); NU pretinde că e fizic la fața locului și nu inventează martori. Apoi Moșu' îi mulțumește scurt („Mulțumesc, Andrei.”) și explică pe înțeles ce înseamnă. Fiecare replică are "vorbitor": "mosu" sau "reporter"; replicile reporterului au și "loc": orașul sau locul știrii (ex: „Sibiu”), dacă e cunoscut. Cârligul și finalul le spune Moșu'.
+- OAMENI OBIȘNUIȚI: când știrea atinge viața oamenilor (bani, prețuri, taxe, legi, școală, transport), adaugă 1–2 replici în care Moșu' dă un EXEMPLU cu un om obișnuit INVENTAT: câmpul "persona" = "pensionara" (doamna Maria, pensionară), "sofer" (nea Ion, șofer), "profesoara" (doamna Elena, profesoară) sau "patron" (Radu, are o brutărie), plus "persona_nume" (ex: „Doamna Maria, 68 de ani, pensionară”). Moșu' vorbește despre el („Luați-o pe doamna Maria: pensia ei…”), cu calcule corecte din faptele știrii. Nu prezenta exemplul ca pe o persoană reală. La tragedii NU folosi personaje.
 - Imediat după cârlig spune ziua, natural: „Azi, ${new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}, …” sau „Măi, azi, ${new Date().toLocaleDateString('ro-RO',{weekday:'long'})}, …”, ca omul să știe că știrea e proaspătă.
 - Apoi: „Măi, să vă zic ce s-a întâmplat.” urmat de faptele principale (2 fraze), contextul (de ce acum, cine susține și cine critică — ambele părți), ce înseamnă pentru omul de rând (o cifră concretă dacă există), apoi o întrebare neutră și replica fixă de final.
 - Total 240–270 de cuvinte (minim 65 de secunde vorbite rapid). Fraze scurte, ritm alert, fără umplutură, fiecare replică aduce o informație nouă.
@@ -280,14 +281,14 @@ Reguli:
 - Fără insulte, fără îndemn la vot, fără „dă share”.
 Pentru fiecare replică dă și "imagine": 2–4 cuvinte de căutat pe Wikimedia Commons pentru o FOTOGRAFIE FĂRĂ OAMENI potrivită replicii (clădiri, instituții, locuri, obiecte: „Palatul Victoria”, „Palatul Parlamentului București”, „bancnote lei”, „contor electric”, „pompă benzină”, „spital România”). Niciodată nume de persoane.
 Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small), "compare" (2-3 valori de comparat în big separate prin |, ex. „7,8%|5,3%”, și etichetele lor în small, ex. „2025|2026”), "timeline" (2-4 ani/date în big separate prin |, și ce s-a întâmplat în small, tot cu |), "map" (în big orașul din România unde s-a întâmplat, o singură dată pe clip) sau "none". Variază cardurile: folosește compare/timeline/map când chiar se potrivesc.`;
-async function writeScript(material,hasTexts){
+async function writeScript(material,hasTexts){nextRep();
   const body=extra=>({...(hasTexts?{}:extra),contents:[{role:'user',parts:[{text:
-`${STYLE}
+`${styleNow()}
 Azi e ${today()}. ${hasTexts?'Folosește DOAR faptele din textele articolelor din material; nu adăuga nimic din altă parte.':'Verifică faptele cu Google Search înainte să scrii.'}
 Materialul:
 ${material}
 Răspunde DOAR cu JSON:
-{"hook":"","hook_vizual":"2-3 cuvinte ȘOC pentru ștampila mare de la început, ex. SALARII ÎNGHEȚATE","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
+{"hook":"","hook_vizual":"2-3 cuvinte ȘOC pentru ștampila mare de la început, ex. SALARII ÎNGHEȚATE","lines":[{"vorbitor":"mosu","persona":"","persona_nume":"","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"cover":"2-4 cuvinte pentru copertă","titles":["","",""],"description":"2 propoziții + sursele","hashtags":"#romania …(5)","pinned":"comentariu fixat","question":"întrebarea pentru comunitate","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}
 "lines" = 14–20 replici scurte, fiecare 1 propoziție (maxim 2), fără cârlig (cârligul e separat). Cel puțin 10 replici au card.`}]}]});
   let d;try{d=await gemList('text',body({tools:[{google_search:{}}]}))}catch(e){if(hasTexts||!/Limita/.test(e.message))throw e;d=await gemList('text',body({}))}
   let j=parseJSON(textOf(d));
@@ -296,7 +297,7 @@ Răspunde DOAR cu JSON:
     try{const j2=parseJSON(textOf(d2));if(j2.hook&&Array.isArray(j2.lines)&&j2.lines.length&&nw(j2)<nw(j))j=j2}catch(e){}}
   if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Scenariul a ieșit incomplet. Mai apasă o dată.');
   const g=grounded(d);if((!j.sources||!j.sources.length)&&g.length)j.sources=g.slice(0,3).map(w=>({name:w.title,url:w.uri}));
-  script=j;voice=null;LS.set('mo_script',JSON.stringify(j));showScript();await loadImages();return j}
+  j.reporter=j.reporter||curRep;script=j;voice=null;LS.set('mo_script',JSON.stringify(j));showScript();await loadImages();return j}
 $('#writeScript').addEventListener('click',async()=>{
   const topic=$('#topic').value.trim();
   if(!picked&&!topic){status('Alege o știre sau scrie un subiect la pasul 2.');$('#topic').focus();return}
@@ -348,7 +349,7 @@ function showThumbs(){document.querySelectorAll('[data-thumb]').forEach(el=>{con
 /* ---------- Minim 60 de secunde ---------- */
 async function ensureMin(material,onStep){
   for(let k=0;k<2&&voice&&voice.buf.duration<60;k++){const need=Math.ceil((64-voice.buf.duration)*3.4)+10;onStep&&onStep('Lungesc clipul la peste 60 s…');
-    const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${STYLE}
+    const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
 Scenariul de mai jos durează ${Math.round(voice.buf.duration)} de secunde, dar trebuie MINIM 62 de secunde. Adaugă cam ${need} de cuvinte: 3–6 replici noi (context, cifre, consecințe pentru oameni, reacții ale părților) DOAR din faptele din material, înainte de întrebarea finală. Păstrează tot restul neschimbat. Fiecare replică nouă are "imagine", "rehook" și "card". Răspunde DOAR cu același JSON.
 Material:
 ${material}
@@ -363,6 +364,7 @@ function pcmToBuffer(b64,rate){const bin=atob(b64),n=bin.length>>1,ac=getCtx(),b
   for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}return buf}
 function getCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A()}return actx}
 const PROMPT_MOSU='Citește în limba română ca un povestitor carismatic de documentar, NU ca un robot: voce caldă și sigură, ritm alert dar clar, intonație naturală și captivantă, mici pauze de suspans înainte de cifre și de cuvintele importante, ca și cum ai spune o poveste adevărată unui prieten:\n';
+const PROMPT_VIORICA='Citește în limba română ca o reporteriță tânără de televiziune, NU ca un robot: voce clară, caldă și sigură, ritm alert de știri, accente pe cifre și pe locuri:\n';
 const PROMPT_ANDREI='Citește în limba română ca un reporter tânăr de televiziune, NU ca un robot: voce clară, alertă și energică, ritm rapid de știri, sigur pe el, accente pe cifre și pe locuri:\n';
 async function ttsTurn(text,voiceName,prompt){let last;for(let k=0;k<3;k++){try{const d=await gemList('tts',{contents:[{parts:[{text:prompt+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName}}}}});
     const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);if(!p)throw new Error('AI-ul n-a dat vocea. Mai apasă o dată.');
@@ -373,12 +375,12 @@ async function makeVoice(){
   status('Moșu\' citește scenariul… (15–60 s)',null);
   // turns: consecutive lines of the same speaker; the hook belongs to Moșu'
   const turns=[];const add=(who,txt)=>{txt=String(txt||'').trim();if(!txt)return;const lt=turns[turns.length-1];if(lt&&lt.who===who)lt.txt+=' '+txt;else turns.push({who,txt})};
-  add('mosu',script.hook);script.lines.forEach(l=>add(isRep(l)?'rep':'mosu',l.text));
-  const bufs=[];for(const tu of turns){const v=tu.who==='rep'?($('#voice2')?.value||'Puck'):$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='rep'?PROMPT_ANDREI:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
+  add('mosu',script.hook);script.lines.forEach(l=>add(isRep(l)?repOf(l):'mosu',l.text));
+  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Kore':$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
   const sr=bufs[0].sampleRate,gap=Math.round(sr*0.22);let n=0;bufs.forEach(x=>n+=x.length+gap);const ac=getCtx(),buf=ac.createBuffer(1,n,sr),out=buf.getChannelData(0);let o=0;
   for(const x of bufs){let ch=x.getChannelData(0);if(x.sampleRate!==sr){const r=x.sampleRate/sr,nn=Math.floor(ch.length/r),y=new Float32Array(nn);for(let i=0;i<nn;i++)y[i]=ch[Math.floor(i*r)];ch=y}
     let mx=0;for(let i=0;i<ch.length;i++){const a2=Math.abs(ch[i]);if(a2>mx)mx=a2}const g=mx>0?0.9/mx:1;for(let i=0;i<ch.length;i++)out[o+i]=ch[i]*g;o+=ch.length+gap}
-  console.log('Voce: '+turns.length+' ture ('+turns.map(x=>x.who==='rep'?'Andrei':'Moșu\'').join(' → ')+')');
+  console.log('Voce: '+turns.length+' ture ('+turns.map(x=>x.who==='mosu'?'Moșu\'':x.who).join(' → ')+')');
   const pv=processVoice(buf);voice={buf:pv.nb,tl:align(buf,pv.map,pv.nb),music:null};
   if($('#music')?.checked!==false){try{voice.music=await makeMusic(buf.duration+0.5)}catch(e){console.log('muzica: '+e.message)}}
   return voice}
@@ -580,6 +582,7 @@ const cardOf=l=>l&&l.card&&l.card.type&&l.card.type!=='none'&&String(l.card.big|
 const srcName=()=>{const m=String(script&&script.source_tag||'').match(/:\s*([^,]+)/);return m?m[1].trim():'Presa'};
 function scene(i,lt,ld,t,amp){const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
   if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
+  if(line.persona&&personaScene(i,lt,t))return{sfx:'poza'};
   if(isChichita(line)&&CUT.normal){studio(i,lt,t,amp,false,0);return{sfx:'lovitura'}}
   if(line.rehook&&i%2===1&&kinetic(i,lt,ld,t))return{sfx:'lovitura'};
   if(ty==='map'){const ct=orasDin(c.big)||orasDin(line.loc);if(ct){cityScene(t,i);ctx.fillStyle='rgba(10,8,20,.55)';ctx.fillRect(0,0,W,H);roMap(ct,S,lt,t);return{sfx:'lovitura'}}}
@@ -622,16 +625,17 @@ function opener(t,tl){const S=safe(),first=imgs.find(Boolean);docBg(first&&first
   if(v)metal(v,S.cx,S.cy,LAY.land?190:170,S.x1-S.x0-30,true,t-0.1);else if(first)photo(first.img,S.cx,S.cy,S.pw,S.ph,-0.016,t,null);else mosuPhoto(S.cx,S.cy,S.pw*0.8,S.ph,t,t,0)}
 
 /* ---------- Studioul TV al lui Moșu' ---------- */
-const CUT={};['normal','surprins','serios','reporter','deget'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
+const CUT={};['normal','surprins','serios','reporter','deget','viorica','pensionara','sofer','profesoara','patron'].forEach(n=>{const im=new Image();im.onload=()=>CUT[n]=im;im.src='art/cut-'+n+'.png'});
 const dataZilei=()=>new Date().toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('ro');
-function cutAt(n,dx,dy,k,t,amp){const im=CUT[n];if(!im)return false;ctx.drawImage(im,dx,dy,1080*k,1920*k);const P2=(x,y)=>[dx+x*k,dy+y*k];
-  if(n==='reporter'){const[mx,my]=P2(540,1022);if(amp>0.08){ctx.fillStyle='#e9b28b';ctx.beginPath();ctx.ellipse(mx,my,52*k,20*k,0,0,7);ctx.fill();ctx.fillStyle='#5e2420';ctx.beginPath();ctx.ellipse(mx,my,36*k,(5+22*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(mx-26*k,my-(5+22*amp)*k,52*k,7*k)}
-    if((t+1.7)%3.9>3.77){ctx.fillStyle='#ecbc96';for(const ex of[455,625]){const[x,y]=P2(ex,834);ctx.beginPath();ctx.ellipse(x,y,28*k,22*k,0,0,7);ctx.fill();ctx.strokeStyle='#3a2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-22*k,y+2*k);ctx.lineTo(x+22*k,y+2*k);ctx.stroke()}}return true}
+function drawCut(im,dx,dy,k,t){const br=1+0.006*Math.sin(t*1.7+dx*0.01),h=1920*k*br;ctx.drawImage(im,dx,dy+1920*k-h+Math.sin(t*0.9)*2*k,1080*k,h)}
+function cutAt(n,dx,dy,k,t,amp){const im=CUT[n];if(!im)return false;drawCut(im,dx,dy,k,t);const P2=(x,y)=>[dx+x*k,dy+y*k];
+  if(n==='reporter'||n==='viorica'){const vi=n==='viorica',[mx,my]=P2(540,1022);if(amp>0.08){ctx.fillStyle=vi?'#efc1a0':'#e9b28b';ctx.beginPath();ctx.ellipse(mx,my,52*k,20*k,0,0,7);ctx.fill();ctx.fillStyle='#5e2420';ctx.beginPath();ctx.ellipse(mx,my,36*k,(5+22*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(mx-26*k,my-(5+22*amp)*k,52*k,7*k)}
+    if((t+1.7)%3.9>3.77){ctx.fillStyle=vi?'#f3c9aa':'#ecbc96';for(const ex of[455,625]){const[x,y]=P2(ex,834);ctx.beginPath();ctx.ellipse(x,y,28*k,22*k,0,0,7);ctx.fill();ctx.strokeStyle='#3a2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-22*k,y+2*k);ctx.lineTo(x+22*k,y+2*k);ctx.stroke()}}return true}
   if(n!=='normal'&&n!=='deget')return true;const[mx,my]=P2(540,1032);
   if(amp>0.08){ctx.fillStyle='#5a2a22';ctx.beginPath();ctx.ellipse(mx,my,38*k,(5+26*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(mx,my-(4+10*amp)*k,40*k,9*k,0,0,7);ctx.fill()}
   if(t%4.3>4.17){ctx.fillStyle='#efc19b';for(const ex of[455,625]){const[x,y]=P2(ex,832);ctx.beginPath();ctx.ellipse(x,y,26*k,20*k,0,0,7);ctx.fill();ctx.strokeStyle='#3b2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-20*k,y+2*k);ctx.lineTo(x+20*k,y+2*k);ctx.stroke()}}return true}
 function coverImg(im,x,y,w,h){const s2=Math.max(w/im.width,h/im.height),dw=im.width*s2,dh=im.height*s2;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore()}
-function cutGlow(n,dx,dy,k,t,amp,glow){const im=CUT[n];if(!im)return;if(glow){ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=36;ctx.drawImage(im,dx,dy,1080*k,1920*k);ctx.restore()}cutAt(n,dx,dy,k,t,amp)}
+function cutGlow(n,dx,dy,k,t,amp,glow){const im=CUT[n];if(!im)return;if(glow){ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=36;drawCut(im,dx,dy,k,t);ctx.restore()}cutAt(n,dx,dy,k,t,amp)}
 let tickerItems=[],sceneKind='';
 function studioSet(t,pic,L){
   // walls and floor
@@ -704,12 +708,16 @@ function introCard(tt){const S=safe(),first=imgs.find(Boolean);docBg(first&&firs
   if(n<d.length||Math.floor(tt*3)%2===0){const cw=ctx.measureText(shown).width;ctx.fillStyle='#E8173A';ctx.fillRect(x0+cw+6,yy-24,5,48)}
   if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';ctx.restore()}
 const isRep=l=>l&&String(l.vorbitor||'').toLowerCase()==='reporter';
+let curRep='andrei',repTurn=0;const nextRep=()=>{repTurn++;return curRep=repTurn%2?'andrei':'viorica'};
+const repOf=l=>/viorica/i.test(String((l&&l.reporter)||(script&&script.reporter)||curRep))?'viorica':'andrei';
+const REPS={andrei:{nume:'ANDREI',cut:'reporter'},viorica:{nume:'VIORICA',cut:'viorica'}};
+function styleNow(){return curRep==='viorica'?STYLE.replace('ANDREI, reporter tânăr (personaj fictiv)','VIORICA, reporteriță tânără (personaj fictiv)').replace(/Andrei/g,'Viorica'):STYLE}
 function lowerThird(name,title,x,y,w,p,L){const e=ease(p/0.35),e2=ease((p-0.15)/0.4);ctx.save();ctx.beginPath();ctx.rect(x,y,w*e2+10,200);ctx.clip();
   ctx.fillStyle='rgba(245,245,247,.96)';ctx.fillRect(x,y+52,w,64);ctx.font=F(800,L?30:32);ctx.fillStyle='#111';ctx.textAlign='left';ctx.textBaseline='middle';let tt=String(title||'').toLocaleUpperCase('ro');while(ctx.measureText(tt).width>w-36&&tt.length>8)tt=tt.slice(0,-2);ctx.fillText(tt,x+18,y+86);ctx.restore();
   ctx.save();ctx.globalAlpha=e;ctx.translate((1-e)*-60,0);ctx.font=F(900,L?28:30);const nw=ctx.measureText(name).width+40;ctx.fillStyle='#E8173A';ctx.fillRect(x,y,nw,52);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(name,x+20,y+27);ctx.restore()}
 function pin(txt,x,y,p){if(!txt)return;const e=ease(p/0.35);ctx.save();ctx.globalAlpha=e;ctx.translate(0,(1-e)*-20);ctx.font=F(900,30);const w=ctx.measureText(txt).width+80;ctx.fillStyle='rgba(12,14,18,.85)';ctx.fillRect(x,y,w,54);
   ctx.fillStyle='#E8173A';ctx.beginPath();ctx.arc(x+30,y+22,12,Math.PI,0);ctx.lineTo(x+30,y+44);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+30,y+22,5,0,7);ctx.fill();ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(txt,x+54,y+28);ctx.restore()}
-function field(i,lt,t,amp){if(!CUT.reporter)return false;const S=safe(),L=LAY.land,line=script.lines[i],c=cardOf(line),pic=imgs[i]||imgs.find(Boolean);
+function field(i,lt,t,amp){if(!CUT[REPS[repOf(script.lines[i])].cut])return false;const S=safe(),L=LAY.land,line=script.lines[i],c=cardOf(line),pic=imgs[i]||imgs.find(Boolean);
   const close=i%2===1;
   if(pic){const im=pic.img,p=Math.min(1,lt/9),s2=Math.max(W/im.width,H/im.height)*(close?1.18:1.08),dw=im.width*s2,dh=im.height*s2;
     ctx.save();ctx.filter='blur(3px) saturate(1.1)';ctx.drawImage(im,(W-dw)/2-(dw-W)*0.35*(p-0.5),(H-dh)/2,dw,dh);ctx.restore()}else docBg(null,0);
@@ -717,13 +725,13 @@ function field(i,lt,t,amp){if(!CUT.reporter)return false;const S=safe(),L=LAY.la
   let g=ctx.createLinearGradient(0,0,0,H*0.35);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H*0.35);
   g=ctx.createLinearGradient(0,H*0.45,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.78)');ctx.fillStyle=g;ctx.fillRect(0,H*0.45,W,H*0.55);
   const k=close?(L?0.7:0.82):(L?0.52:0.62),hx=close?(L?1300:S.x1-260):(L?1450:S.x1-210),hy=close?(L?500:960):(L?560:1000);
-  cutGlow('reporter',hx-540*k,hy-860*k,k,t,amp,'rgba(255,220,170,.55)');
+  const R=REPS[repOf(line)];cutGlow(R.cut,hx-540*k,hy-860*k,k,t,amp,'rgba(255,220,170,.55)');
   pin(String(line.loc||script.loc||'').toLocaleUpperCase('ro').slice(0,22),S.x0,L?190:470,lt);
-  lowerThird('ANDREI · REPORTER',line.titlu_jos||script.hook_vizual,S.x0,L?830:1215,L?760:S.x1-S.x0-150,lt,L);
+  lowerThird(R.nume+' · REPORTER',line.titlu_jos||script.hook_vizual,S.x0,L?830:1215,L?760:S.x1-S.x0-150,lt,L);
   if(c&&c.type==='number')metal(countText(c.big,lt),L?620:S.x0+250,L?420:690,L?150:130,L?700:460,false,lt);
   else if(c&&(c.type==='keyword'||c.type==='list'))label(String(c.big).split(/\s*[|;\n]\s*/)[0],c.small,S.x0,L?600:820,L?800:560,lt-0.3);
   return true}
-function split(i,lt,t,amp){if(!CUT.normal||!CUT.reporter)return false;const S=safe(),L=LAY.land,pic=imgs[i+1]||imgs[i]||imgs.find(Boolean);
+function split(i,lt,t,amp){const R2=REPS[repOf(script.lines[i+1])];if(!CUT.normal||!CUT[R2.cut])return false;const S=safe(),L=LAY.land,pic=imgs[i+1]||imgs[i]||imgs.find(Boolean);
   docBg(pic&&pic.img,0);ctx.fillStyle='rgba(4,8,18,.55)';ctx.fillRect(0,0,W,H);
   const e=ease(lt/0.45);const boxes=L?[[100,200,850,560],[970,200,850,560]]:[[72,505,856,400],[72,935,856,400]];
   const hy=L?130:450;ctx.fillStyle='#E8173A';ctx.fillRect(boxes[0][0],hy,L?360:340,50);ctx.font=F(900,L?30:30);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('ÎN LEGĂTURĂ',boxes[0][0]+20,hy+26);
@@ -732,8 +740,8 @@ function split(i,lt,t,amp){if(!CUT.normal||!CUT.reporter)return false;const S=sa
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
     if(j===0){let g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#0b1a36');g.addColorStop(1,'#050a14');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.fillStyle='rgba(60,120,220,.25)';for(let q=0;q<w;q+=60)ctx.fillRect(x+q+3,y,54,h);
       const k=h/1250;cutGlow('normal',x+w*0.5-540*k,y+h*0.46-860*k,k,t,j===0?amp:0,'rgba(140,190,255,.7)');ctx.fillStyle='#1a2540';ctx.fillRect(x,y+h*0.86,w,h*0.14);ctx.fillStyle='#E8173A';ctx.fillRect(x,y+h*0.86,w,5)}
-    else{if(pic)coverImg(pic.img,x,y,w,h);ctx.fillStyle='rgba(0,0,0,.15)';ctx.fillRect(x,y,w,h);const k=h/1250;cutGlow('reporter',x+w*0.66-540*k,y+h*0.46-860*k,k,t,0,'rgba(255,220,170,.5)')}
-    ctx.restore();ctx.font=F(900,L?26:26);const nm=j?'ANDREI · REPORTER':"MOȘU' · STUDIO";const nw=ctx.measureText(nm).width+30;ctx.fillStyle=j?'#E8173A':'rgba(12,14,18,.9)';ctx.fillRect(x,y+h-46,nw,46);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(nm,x+15,y+h-22);
+    else{if(pic)coverImg(pic.img,x,y,w,h);ctx.fillStyle='rgba(0,0,0,.15)';ctx.fillRect(x,y,w,h);const k=h/1250;cutGlow(R2.cut,x+w*0.66-540*k,y+h*0.46-860*k,k,t,0,'rgba(255,220,170,.5)')}
+    ctx.restore();ctx.font=F(900,L?26:26);const nm=j?R2.nume+' · REPORTER':"MOȘU' · STUDIO";const nw=ctx.measureText(nm).width+30;ctx.fillStyle=j?'#E8173A':'rgba(12,14,18,.9)';ctx.fillRect(x,y+h-46,nw,46);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(nm,x+15,y+h-22);
     ctx.restore()});
   return true}
 
@@ -821,6 +829,18 @@ function kinetic(i,lt,ld,t){const line=script.lines[i],ws=String(line.text||'').
 // floating dust in the photo scenes
 function dust(t){ctx.save();ctx.globalCompositeOperation='lighter';for(let k=0;k<26;k++){const x=(rnd(k)*W+t*(10+rnd(k*2)*20))%W,y=(rnd(k*5)*H-t*(8+rnd(k*3)*14)+H*4)%H,r=1.5+rnd(k*7)*3.5;ctx.fillStyle=`rgba(255,230,190,${0.12+0.2*rnd(k*9)})`;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}ctx.restore()}
 
+const PERSONE={pensionara:'Doamna Maria, pensionară',sofer:'Nea Ion, șofer',profesoara:'Doamna Elena, profesoară',patron:'Radu, are o brutărie'};
+function personaScene(i,lt,t){const line=script.lines[i],key=String(line.persona||'').toLowerCase();if(!PERSONE[key]||!CUT[key])return false;const S=safe(),L=LAY.land,pic=imgs[i]||imgs.find(Boolean);
+  docBg(pic&&pic.img,0.3);const wg=ctx.createLinearGradient(0,0,0,H);wg.addColorStop(0,'rgba(255,190,120,.10)');wg.addColorStop(1,'rgba(20,10,30,.35)');ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);
+  const e=easeBack(lt/0.5),k=L?0.5:0.64,hx=L?W*0.3:S.cx,hy=(L?H*0.5:H*0.5)+(1-Math.min(1,e))*140;
+  ctx.save();ctx.globalAlpha=Math.min(1,lt/0.25);cutGlow(key,hx-540*k,hy-860*k,k,t,0,'rgba(255,230,190,.6)');ctx.restore();
+  sticker('EXEMPLU',L?S.x0+120:S.x0+110,L?S.y0+170:S.y0+260,300,'#FFD60A',lt-0.15,-0.06,'center');
+  lowerThird('EXEMPLU INVENTAT',line.persona_nume||PERSONE[key],S.x0,L?830:1215,L?760:S.x1-S.x0-60,lt,L);
+  const c=cardOf(line);if(c&&c.type==='number')metal(countText(c.big,lt),L?W*0.7:S.cx,L?H*0.45:S.y0+430,L?170:120,L?700:S.x1-S.x0,false,lt);
+  return true}
+// fine film grain: makes the picture feel less flat and less "computer"
+let grainC=null;function grain(t){if(!grainC){grainC=document.createElement('canvas');grainC.width=grainC.height=256;const g=grainC.getContext('2d'),id=g.createImageData(256,256);for(let k=0;k<id.data.length;k+=4){const v=Math.random()*255;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=255}g.putImageData(id,0,0)}
+  const pat=ctx.createPattern(grainC,'repeat');ctx.save();ctx.globalAlpha=0.045;ctx.globalCompositeOperation='overlay';ctx.translate(Math.floor(rnd(Math.floor(t*24))*256),Math.floor(rnd(Math.floor(t*24)+7)*256));ctx.fillStyle=pat;ctx.fillRect(-256,-256,W+512,H+512);ctx.restore()}
 let layerC=null;
 function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
   if(tl&&t<0){introCard(t+INTRO);return}
@@ -840,7 +860,7 @@ function draw(t,v){const tl=v&&v.tl;ctx.clearRect(0,0,W,H);
     else{const sc=1.05-0.05*p;ctx.save();ctx.globalAlpha=p;ctx.translate(W/2,H/2);ctx.scale(sc,sc);ctx.translate(-W/2,-H/2);ctx.drawImage(layerC,0,0);ctx.restore();ctx.globalAlpha=1;
       const lk=1-Math.abs(p*2-1);if(lk>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W*0.85,H*0.2,0,W*0.85,H*0.2,W*0.9);lg.addColorStop(0,`rgba(255,190,120,${0.22*lk})`);lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore()}}}
   else paint(li,t);
-  credits(li,li>=0?t-ls:0,li>=0?nx(li)-ls:0);capDoc(tl,t);
+  grain(t);credits(li,li>=0?t-ls:0,li>=0?nx(li)-ls:0);capDoc(tl,t);
   if(li>=0&&/tem[ăa] pentru acas[ăa]/i.test(script.lines[li].text||'')&&!ctaYT){const S=safe();sticker('TEMĂ PENTRU ACASĂ',S.cx,S.y1-110,S.x1-S.x0,'#E8173A',t-ls-0.2,-0.04,'center')}
   if(!typeIntro&&t<0.5){ctx.fillStyle='rgba(0,0,0,'+(1-t/0.5)+')';ctx.fillRect(0,0,W,H)}
   if(ctaYT){const end=playEnd||tl.dur,lt2=t-(end-3.2);if(lt2>0){const S=safe();sticker('EPISODUL ÎNTREG PE YOUTUBE',S.cx,S.y1-150,S.x1-S.x0,'#E8173A',lt2,-0.03,'center');sticker("CAUTĂ: MOȘU' LA ȘTIRI",S.cx,S.y1-60,S.x1-S.x0-120,'#FFD60A',lt2-0.25,0.02,'center')}}}
@@ -922,18 +942,18 @@ let todayStories=[];
 const LONG_RULES=`IMPORTANT — acesta e un video LUNG pentru YouTube, nu un Reel: IGNORĂ limita de cuvinte de mai sus și regula „cârlig max 12 cuvinte” rămâne valabilă doar pentru "hook".`;
 async function longIntro(stories,mode){
   const list=stories.map((x,i)=>`${i+1}. ${x.titlu}: ${x.ce||''}`).join('\n');
-  const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${STYLE}
+  const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
 ${LONG_RULES}
 Scrie INTRODUCEREA unui video YouTube de ${mode==='saptamana'?'10–12 minute: „Săptămâna pe înțeles” (cele mai tari știri ale săptămânii)':'8–10 minute: știrile zilei de '+today()}, cu Moșu' la Știri.
 Introducerea: 100–130 de cuvinte, 8–11 replici: cârlig puternic, ce afli în video (fără să dai totul), o buclă deschisă („la final vă zic care m-a lăsat fără cuvinte”), îndemn scurt să rămână. Fără „abonați-vă” aici.
 Știrile din video, în ordine:
 ${list}
 Răspunde DOAR cu JSON:
-{"hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"titles":["3 titluri YouTube, max 70 de caractere, cu cifră sau curiozitate, fără clickbait mincinos"],"description":"3–4 propoziții pentru descrierea YouTube","tags":"15 taguri separate prin virgulă","thumb_text":"2–3 cuvinte MARI pentru thumbnail: NU repeta titlul, creează un gol de curiozitate sau o emoție (surpriză, teamă pentru bani, nedreptate), fără minciuni. Ex: «CINE PLĂTEȘTE?», «NIMENI N-A OBSERVAT», «DE LA 1 IANUARIE»","thumb_cifra":"cea mai șocantă cifră din știri, scurtă (ex: «+7,3%», «10 LEI», «120.000») sau gol dacă nu e una sigură","thumb_ziar":"un titlu de presă scurt, 4–7 cuvinte, despre știrea principală","thumb_emotie":"surprins sau serios","source_tag":"Surse: presa română, ${todayShort()}"}`}]}]});
+{"hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","persona":"","persona_nume":"","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"titles":["3 titluri YouTube, max 70 de caractere, cu cifră sau curiozitate, fără clickbait mincinos"],"description":"3–4 propoziții pentru descrierea YouTube","tags":"15 taguri separate prin virgulă","thumb_text":"2–3 cuvinte MARI pentru thumbnail: NU repeta titlul, creează un gol de curiozitate sau o emoție (surpriză, teamă pentru bani, nedreptate), fără minciuni. Ex: «CINE PLĂTEȘTE?», «NIMENI N-A OBSERVAT», «DE LA 1 IANUARIE»","thumb_cifra":"cea mai șocantă cifră din știri, scurtă (ex: «+7,3%», «10 LEI», «120.000») sau gol dacă nu e una sigură","thumb_ziar":"un titlu de presă scurt, 4–7 cuvinte, despre știrea principală","thumb_emotie":"surprins sau serios","source_tag":"Surse: presa română, ${todayShort()}"}`}]}]});
   const j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Introducerea a ieșit incompletă.');return j}
-async function longChapter(story,k,total,mode){
+async function longChapter(story,k,total,mode){nextRep();
   const has=!!(story.texte&&story.texte.length);
-  const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${STYLE}
+  const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
 ${LONG_RULES}
 Acesta e CAPITOLUL ${k} din ${total} al unui video YouTube lung${mode==='saptamana'?' (rezumatul săptămânii)':''}. Un capitol = o singură știre, explicată pe larg.
 - 420–480 de cuvinte (OBLIGATORIU, numără-le), 28–36 de replici scurte, cel puțin 18 cu card, toate cu "imagine". Intră în detalii: istoria pe scurt, cine ce a zis, cifre, un exemplu concret cu o familie obișnuită.
@@ -944,7 +964,7 @@ ${has?'Folosește DOAR faptele din textele articolelor din material.':'Foloseșt
 Material:
 ${JSON.stringify(story)}
 Răspunde DOAR cu JSON:
-{"chapter_title":"max 6 cuvinte","post_titlu":"titlu scurt pentru TikTok/Facebook, cu cârlig, max 80 de caractere","post_descriere":"2 propoziții pentru postare + întrebare pentru comentarii","hashtags":"5 hashtaguri","comentariu":"un comentariu fixat care pornește discuția","hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
+{"chapter_title":"max 6 cuvinte","post_titlu":"titlu scurt pentru TikTok/Facebook, cu cârlig, max 80 de caractere","post_descriere":"2 propoziții pentru postare + întrebare pentru comentarii","hashtags":"5 hashtaguri","comentariu":"un comentariu fixat care pornește discuția","hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","persona":"","persona_nume":"","text":"","imagine":"","rehook":false,"card":{"type":"number|keyword|list|quote|none","big":"","small":""}}],"source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
   let j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Capitolul a ieșit incomplet.');
   const nw=o=>o.lines.map(l=>l.text||'').join(' ').split(/\s+/).filter(Boolean).length;
   if(nw(j)<380){try{const d2=await gemList('text',{contents:[{role:'user',parts:[{text:`Capitolul de mai jos are doar ${nw(j)} cuvinte. Trebuie 420–480. Păstrează tot și ADAUGĂ replici noi în mijloc (context, cifre din material, un exemplu concret, ce urmează), în același stil și același format JSON. Doar fapte din material.\nMaterial:\n${JSON.stringify(story)}\nCapitol:\n${JSON.stringify(j)}\nRăspunde DOAR cu JSON-ul complet.`}]}]});const j2=parseJSON(textOf(d2));if(j2&&Array.isArray(j2.lines)&&nw(j2)>nw(j))j={...j,...j2}}catch(e){console.log('Lung: nu am putut lungi capitolul: '+e.message)}}
@@ -986,6 +1006,28 @@ async function renderVertical(scr,name,cutTeaser){const keepInfo=chapterInfo,kee
   try{const blob=await play(true);if(!blob)throw new Error('randarea verticală n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(playEnd||tl.dur)}
   finally{playEnd=0;ctaYT=false;setLayout('land');chapterInfo=keepInfo;openerLabel=keepLab}}
 window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4);return cv.toDataURL('image/jpeg',0.85)};
+window.__robot.prezentare=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
+  const feed=await loadFeed(true);const list=await retry(()=>findNews([],feed),'știri');tickerItems=list.slice(0,6).map(x=>x.titlu);
+  const st=list.find(x=>!/mort|deced|accident|crim|tragedi|victim|ucis/i.test(x.titlu+' '+(x.ce||'')))||list[0];curRep='viorica';
+  const d=await gemList('text',{contents:[{role:'user',parts:[{text:`${styleNow()}
+IMPORTANT: acesta e CLIPUL DE PREZENTARE al canalului „Moșu' la Știri”, ~2 minute: IGNORĂ limita de cuvinte de mai sus. 420–480 de cuvinte, 30–40 de replici scurte.
+Ordinea:
+1) Cârlig: „V-ați plictisit de știrile obișnuite?” (sau foarte aproape).
+2) „Bună ziua, clasă! Eu sunt Moșu', fost profesor de matematică.” Recunoaște că e un personaj făcut cu AI, dar spune că nu e „AI slop”.
+3) Ia la mișto, cu umor, paginile cu „AI slop” (FĂRĂ nume de pagini sau persoane): voci de robot, titluri „ȘOC!”, poze cu oameni cu șase degete, copy-paste, panică pentru click-uri.
+4) Explică CONCEPTUL: știrile zilei, ca o lecție scurtă, pe înțelesul tuturor; sursa mereu pe ecran; fără panică și fără să țină cu cineva; cifrele explicate pe exemple cu oameni obișnuiți (doamna Maria, nea Ion); zilnic clipuri scurte aici și un episod întreg pe YouTube; duminica, rezumatul săptămânii.
+5) Prezintă echipa: reporterii ANDREI și VIORICA. Fiecare spune O replică scurtă de salut, ca reporter (vorbitor "reporter", câmpul "reporter": "andrei" sau "viorica").
+6) „Hai să vă arăt cum lucrăm. Lecția de azi:” apoi explică știrea de mai jos în stilul canalului: VIORICA spune faptele în 3–4 replici (vorbitor "reporter", "reporter":"viorica", cu "loc" dacă știi orașul), Moșu' explică, o replică „Atenție, asta intră la examen!” (rehook), un exemplu cu un om obișnuit dacă se potrivește.
+7) Final: cere follow („Dați follow și intrați în clasă”) și „Temă pentru acasă: ce știre vreți să vă explic mâine?”
+Folosește DOAR faptele din textul articolelor pentru partea de știre.
+Știrea:
+${JSON.stringify(st)}
+Răspunde DOAR cu JSON:
+{"hook":"","hook_vizual":"2-3 cuvinte","lines":[{"vorbitor":"mosu","reporter":"","persona":"","persona_nume":"","text":"","imagine":"","loc":"","rehook":false,"card":{"type":"number|keyword|list|quote|compare|timeline|map|none","big":"","small":""}}],"titles":["","",""],"description":"","hashtags":"","source_tag":"Sursă: Publicație, ${todayShort()}","sources":[{"name":"","url":""}]}`}]}]});
+  const j=parseJSON(textOf(d));if(!j.hook||!Array.isArray(j.lines)||!j.lines.length)throw new Error('Prezentarea a ieșit incompletă');j.reporter='viorica';
+  setLayout('vert');script=j;voice=null;typeIntro=true;openerLabel="MOȘU' LA ȘTIRI";await loadImages();await retry(makeVoice,'voce');
+  const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');saveFile(blob,'prezentare.webm');await sleep(1500);
+  return{durata:Math.round(voice.tl.dur),stire:st.titlu,titluri:j.titles||[],descriere:j.description||'',hashtags:j.hashtags||'#mosulastiri #stiri'}};
 window.__robot.stiri=async function({key:k,avoid=[],feed=null}={}){if(k)$('#key').value=k;const list=await retry(()=>findNews(avoid,feed&&feed.length?feed:null),'știri');window.__lastNews=list;tickerItems=list.slice(0,6).map(x=>x.titlu);console.log('Știri: '+list.map(x=>x.scor+' '+x.titlu).join(' / '));return list.length};
 window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix='zi',scurte=0}={}){
   if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
@@ -997,7 +1039,7 @@ window.__robot.lung=async function({key:k,mode='zi',stories=null,min=500,prefix=
     const lab=mode==='saptamana'?'SĂPTĂMÂNA PE ÎNȚELES':'ȘTIRILE ZILEI';
     total+=await renderSegment(intro,lab,null,prefix+'-0.webm');caps.push({nr:0,titlu:'Intro',file:prefix+'-0.webm'});console.log('Lung: intro gata');
     let n=plan.length;for(let i=0;i<pool.length&&i<8;i++){if(i>=n&&total>=min)break;if(i>=n)n=i+1;
-      try{const ch=await retry(()=>longChapter(pool[i],i+1,Math.max(n,i+1),mode),'capitol');ch.sources=ch.sources||[];
+      try{const ch=await retry(()=>longChapter(pool[i],i+1,Math.max(n,i+1),mode),'capitol');ch.sources=ch.sources||[];ch.reporter=ch.reporter||curRep;
         const dur=await renderSegment(ch,'CAPITOLUL '+(i+1),{label:(i+1)+'. '+String(ch.chapter_title||pool[i].titlu).toLocaleUpperCase('ro').replace(/^(.{30}).+$/,(m,p1)=>p1.replace(/\s+\S*$/,'')+'…')},prefix+'-'+(i+1)+'.webm');
         if(!tPics.length)tPics=imgs.filter(Boolean).slice(0,3);
         total+=dur;caps.push({nr:i+1,titlu:ch.chapter_title||pool[i].titlu,stire:pool[i].titlu,file:prefix+'-'+(i+1)+'.webm',surse:(ch.sources||[]).filter(s2=>s2&&s2.name)});console.log('Lung: capitolul '+(i+1)+' gata ('+dur+' s, total '+total+' s)');
