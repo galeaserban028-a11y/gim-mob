@@ -151,7 +151,7 @@ button:disabled{opacity:.5}
     </div></div>
     <div class="row">
       <label>Vocea<select id="voice"><option selected>Schedar</option><option>Charon</option><option>Algenib</option><option>Orus</option><option>Iapetus</option><option>Enceladus</option><option>Fenrir</option></select></label>
-      <label>Vocea reporterului<select id="voice2"><option selected>Puck</option><option>Fenrir</option><option>Algenib</option><option>Orus</option><option>Iapetus</option></select></label>
+      <label>Vocea reporterului<select id="voice2"><option>Puck</option><option>Fenrir</option><option selected>Algenib</option><option>Orus</option><option>Iapetus</option></select></label>
       <label>Numele paginii<input id="brand" value="MOȘU' LA ȘTIRI"></label>
     </div>
     <div class="row">
@@ -261,6 +261,8 @@ $('#news').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');
 $('#topic').addEventListener('input',()=>{if($('#topic').value.trim()){picked=null;renderNews()}});
 
 /* ---------- Step 3: script ---------- */
+const BUBI_DESC='BUBI, reporter tânăr (personaj fictiv)';const BOBO_DESC='BOBO, reporter tânăr (personaj fictiv)';
+const PERSONA_REP=' Caracterul reporterilor (glumă mică, cel mult UNA pe episod, doar la știri ușoare, niciodată la tragedii; faptele rămân serioase și corecte): BUBI e înalt, se dă „gangster”, are un ego uriaș, iar Moșu\' îl mai înțeapă că n-a luat bacul; e „îndrăgostit” de păcănele și pierde mereu (glumă de autoironie, NU încuraja jocurile de noroc). BOBO e mai scund, trăsnit, fan de anime (poate face o comparație scurtă cu un anime), deștept cu chestiile tehnice.';
 const STYLE=`Formatul „Moșu' Explică”: un prezentator AI fictiv, bunic român înțelept, fost profesor de matematică, explică știrea pe înțeles, calm, cu umor sec, fără să ia partea nimănui.
 IDENTITATEA LUI MOȘU' (aceleași cuvinte în FIECARE clip, ca oamenii să-l recunoască):
 - Moșu' e fost profesor de matematică, iar publicul e „clasa” lui. Imediat după cârlig zice: „Bună ziua, clasă!” și continuă cu ziua. NU folosi „nepoate”, „nepoților” sau „măi nepoate”.
@@ -269,7 +271,7 @@ IDENTITATEA LUI MOȘU' (aceleași cuvinte în FIECARE clip, ca oamenii să-l rec
 TONUL depinde de știre: la morți, accidente, crime, boli sau dezastre ZERO umor și zero glume, ton calm și respectuos (fără „Măi” glumeț, fără „aici e chichița”); nu dai detalii grafice, nu speculezi cine e vinovat, spui doar ce au confirmat autoritățile, nu numești victimele (mai ales copiii) decât dacă autoritățile le-au făcut publice și e esențial; încheie cu ceva util (ce s-a schimbat, cum te protejezi, unde se poate ajuta).
 Reguli:
 - Primele 3 secunde = CÂRLIGUL: o frază scurtă (max 12 cuvinte) despre efectul asupra omului de rând, factuală, fără clickbait. Ex: „De la 1 ianuarie, salariul tău la stat s-ar putea să nu mai crească.”
-- REPORTERUL: ai un coleg, PACUGAN, reporter tânăr (personaj fictiv). După cârlig și dată, Moșu' îi dă legătura într-o replică („Pacugan, tu ai urmărit subiectul. Ce s-a întâmplat?”). Pacugan spune faptele principale în 3–6 replici scurte, alert, ca un reporter de știri, citând sursa („Potrivit Digi24, …”); NU pretinde că e fizic la fața locului și nu inventează martori. Apoi Moșu' îi mulțumește scurt („Mulțumesc, Pacugan.”) și explică pe înțeles ce înseamnă. Fiecare replică are "vorbitor": "mosu" sau "reporter"; replicile reporterului au și "loc": orașul sau locul știrii (ex: „Sibiu”), dacă e cunoscut. Cârligul și finalul le spune Moșu'.
+- REPORTERUL: ai un coleg, BUBI, reporter tânăr (personaj fictiv). După cârlig și dată, Moșu' îi dă legătura într-o replică („Bubi, tu ai urmărit subiectul. Ce s-a întâmplat?”). Bubi spune faptele principale în 3–6 replici scurte, alert, ca un reporter de știri, citând sursa („Potrivit Digi24, …”); NU pretinde că e fizic la fața locului și nu inventează martori. Apoi Moșu' îi mulțumește scurt („Mulțumesc, Bubi.”) și explică pe înțeles ce înseamnă. Fiecare replică are "vorbitor": "mosu" sau "reporter"; replicile reporterului au și "loc": orașul sau locul știrii (ex: „Sibiu”), dacă e cunoscut. Cârligul și finalul le spune Moșu'.
 - OAMENI OBIȘNUIȚI: când știrea atinge viața oamenilor (bani, prețuri, taxe, legi, școală, transport), adaugă 1–2 replici în care Moșu' dă un EXEMPLU cu un om obișnuit INVENTAT: câmpul "persona" = "pensionara" (o femeie în vârstă), "sofer" (un bărbat, șofer sau muncitor), "profesoara" (o femeie cu serviciu, ex. profesoară, asistentă, funcționară) sau "patron" (un bărbat tânăr cu o mică afacere), plus "persona_nume" cu un nume românesc INVENTAT ACUM, diferit de fiecare dată, și vârsta + ocupația (ex: „Doamna Viorela, 71 de ani, pensionară din Brăila”). Evită numele Maria, Ion, Elena, Radu. Moșu' vorbește despre el pe nume, cu calcule corecte din faptele știrii. Nu prezenta exemplul ca pe o persoană reală. La tragedii NU folosi personaje.
 - CÂRLIGUL ("hook") îl spune Moșu' în primele 2 secunde: cea mai tare, mai surprinzătoare sau mai utilă informație din știre, ca o frază care te oprește din scroll (max 12 cuvinte, cu o cifră sau o consecință concretă dacă există). Nu începe cu „Bună ziua” sau cu data. După cârlig apare automat pe ecran „ȘTIRI” cu data.
 - Imediat după cârlig spune ziua, natural: „Azi, ${new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long'})}, …” sau „Măi, azi, ${new Date().toLocaleDateString('ro-RO',{weekday:'long'})}, …”, ca omul să știe că știrea e proaspătă.
@@ -283,7 +285,7 @@ Reguli:
 - Nu inventa. Folosește doar fapte din surse. Nu pune vorbe în gura politicienilor; un citat real apare doar ca card „quote”, cu sursa.
 - Fără insulte, fără îndemn la vot, fără „dă share”.
 Pentru fiecare replică dă și "imagine": 2–4 cuvinte de căutat pe Wikimedia Commons pentru o FOTOGRAFIE FĂRĂ OAMENI potrivită replicii (clădiri, instituții, locuri, obiecte: „Palatul Victoria”, „Palatul Parlamentului București”, „bancnote lei”, „contor electric”, „pompă benzină”, „spital România”). Niciodată nume de persoane. Alege un OBIECT sau LOC concret legat direct de replică (ex: motorină → „pompă benzină”, pensii → „bancnote lei”, școală → „sală de clasă”); NU folosi cuvinte abstracte (lege, reformă, politică, guvernare, economie), pentru că aduc poze fără legătură.
-Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small), "compare" (2-3 CIFRE de comparat în big, separate prin |, doar numere, niciodată cuvinte, ex. „7,8%|5,3%”, și etichetele lor în small, ex. „2025|2026”), "timeline" (2-4 ani/date în big separate prin |, și ce s-a întâmplat în small, tot cu |), "map" (în big orașul din România unde s-a întâmplat, o singură dată pe clip) sau "none". Variază cardurile: folosește compare/timeline/map când chiar se potrivesc.`;
+Pentru fiecare replică alege un CARD vizual care apare pe ecran: "number" (o cifră mare + explicație), "keyword" (2-4 cuvinte mari), "list" (2-3 puncte scurte separate prin |), "quote" (citat real scurt + sursa în small), "compare" (2-3 CIFRE de comparat în big, separate prin |, doar numere, niciodată cuvinte, ex. „7,8%|5,3%”, și etichetele lor în small, ex. „2025|2026”), "timeline" (2-4 ani/date în big separate prin |, și ce s-a întâmplat în small, tot cu |), "map" (în big orașul din România unde s-a întâmplat, o singură dată pe clip) sau "none". Variază cardurile: folosește compare/timeline/map când chiar se potrivesc.`+PERSONA_REP;
 async function writeScript(material,hasTexts){nextRep();
   const body=extra=>({...(hasTexts?{}:extra),contents:[{role:'user',parts:[{text:
 `${styleNow()}
@@ -369,8 +371,8 @@ function pcmToBuffer(b64,rate){const bin=atob(b64),n=bin.length>>1,ac=getCtx(),b
 function getCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A()}return actx}
 const PROMPT_MOSU='Citește în limba română ca un povestitor carismatic de documentar, NU ca un robot: voce caldă și sigură, ritm alert dar clar, intonație naturală și captivantă, mici pauze de suspans înainte de cifre și de cuvintele importante, ca și cum ai spune o poveste adevărată unui prieten:\n';
 const PROMPT_OLGA='Citește în limba română ca o astrologă carismatică la televiziune, NU ca un robot: voce caldă, misterioasă și zâmbitoare, ritm vioi, o mică pauză după numele fiecărei zodii:\n';
-const PROMPT_VIORICA='Citește în limba română ca o reporteriță tânără de televiziune, NU ca un robot: voce clară, caldă și sigură, ritm alert de știri, accente pe cifre și pe locuri:\n';
-const PROMPT_ANDREI='Citește în limba română ca un reporter tânăr de televiziune, NU ca un robot: voce clară, alertă și energică, ritm rapid de știri, sigur pe el, accente pe cifre și pe locuri:\n';
+const PROMPT_VIORICA='Citește în limba română ca Bobo, un reporter tânăr, trăsnit și plin de energie, NU ca un robot: voce vie, rapidă, puțin entuziasmat, accente pe cifre și pe locuri:\n';
+const PROMPT_ANDREI='Citește în limba română ca Bubi, un reporter tânăr care se dă „gangster”: voce relaxată, sigur pe el, puțin șmecher, dar clar și pe înțeles, accente pe cifre și pe locuri:\n';
 async function ttsTurn(text,voiceName,prompt){let last;for(let k=0;k<3;k++){try{const d=await gemList('tts',{contents:[{parts:[{text:prompt+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName}}}}});
     const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);if(!p)throw new Error('AI-ul n-a dat vocea. Mai apasă o dată.');
     const m=String(p.inlineData.mimeType||'').match(/rate=(\d+)/);if(/wav|mpeg|mp3|ogg/.test(p.inlineData.mimeType||'')){const raw=Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0));return await getCtx().decodeAudioData(raw.buffer)}
@@ -381,7 +383,7 @@ async function makeVoice(){
   // turns: consecutive lines of the same speaker; the hook belongs to Moșu'
   const turns=[];const add=(who,txt)=>{txt=String(txt||'').trim();if(!txt)return;const lt=turns[turns.length-1];if(lt&&lt.who===who)lt.txt+=' '+txt;else turns.push({who,txt})};
   if(script.horoscop){add('olga',script.hook);script.lines.forEach(l=>add('olga',l.text))}else{add('mosu',script.hook);script.lines.forEach(l=>add(String(l.vorbitor).toLowerCase()==='olga'?'olga':isRep(l)?repOf(l):'mosu',l.text))}
-  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Kore':tu.who==='olga'?'Aoede':$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
+  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Puck'):tu.who==='viorica'?'Puck':tu.who==='olga'?'Aoede':$('#voice').value;bufs.push(await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU));if(turns.length>1)await sleep(1200)}
   const sr=bufs[0].sampleRate,gap=Math.round(sr*0.22);let n=0;bufs.forEach(x=>n+=x.length+gap);const ac=getCtx(),buf=ac.createBuffer(1,n,sr),out=buf.getChannelData(0);let o=0;
   for(const x of bufs){let ch=x.getChannelData(0);if(x.sampleRate!==sr){const r=x.sampleRate/sr,nn=Math.floor(ch.length/r),y=new Float32Array(nn);for(let i=0;i<nn;i++)y[i]=ch[Math.floor(i*r)];ch=y}
     let mx=0;for(let i=0;i<ch.length;i++){const a2=Math.abs(ch[i]);if(a2>mx)mx=a2}const g=mx>0?0.9/mx:1;for(let i=0;i<ch.length;i++)out[o+i]=ch[i]*g;o+=ch.length+gap}
@@ -611,7 +613,7 @@ function menu(items,title,cx,cy,maxW,p,ld){const{a,dy}=enter(p);ctx.save();ctx.g
     ctx.font=F(700,40);ctx.textAlign='right';ctx.fillText('›',w/2-36,y+(rh-12)/2);ctx.textAlign='left'});ctx.restore()}
 const cardOf=l=>l&&l.card&&l.card.type&&l.card.type!=='none'&&String(l.card.big||'').trim()?l.card:null;
 const srcName=()=>{const m=String(script&&script.source_tag||'').match(/:\s*([^,]+)/);return m?m[1].trim():'Presa'};
-function scene(i,lt,ld,t,amp){if((script.horoscop||String((script.lines[i]||{}).vorbitor).toLowerCase()==='olga')&&horoScene(i,lt,t,amp))return{sfx:''};const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
+function scene(i,lt,ld,t,amp){RIG_CUR={i,lt,ld,line:script.lines[i]};if((script.horoscop||String((script.lines[i]||{}).vorbitor).toLowerCase()==='olga')&&horoScene(i,lt,t,amp))return{sfx:''};const S=safe(),line=script.lines[i],c=cardOf(line),pic=imgs[i],ty=c?c.type:'none',back=(pic||imgs.find(Boolean)||{}).img,rot=(i%2?1:-1)*0.016;
   if(isRep(line)&&field(i,lt,t,amp))return{sfx:'poza'};
   if(line.persona&&personaScene(i,lt,t))return{sfx:'poza'};
   if(isChichita(line)&&CUT.normal){studio(i,lt,t,amp,false,0);return{sfx:'lovitura'}}
@@ -668,7 +670,12 @@ function cutAt(n,dx,dy,k,t,amp){const im=CUT[n];if(!im)return false;drawCut(im,d
   if(amp>0.08){ctx.fillStyle='#5a2a22';ctx.beginPath();ctx.ellipse(mx,my,38*k,(5+26*amp)*k,0,0,7);ctx.fill();ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.ellipse(mx,my-(4+10*amp)*k,40*k,9*k,0,0,7);ctx.fill()}
   if(t%4.3>4.17){ctx.fillStyle='#efc19b';for(const ex of[455,625]){const[x,y]=P2(ex,832);ctx.beginPath();ctx.ellipse(x,y,26*k,20*k,0,0,7);ctx.fill();ctx.strokeStyle='#3b2a20';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo(x-20*k,y+2*k);ctx.lineTo(x+20*k,y+2*k);ctx.stroke()}}return true}
 function coverImg(im,x,y,w,h){const s2=Math.max(w/im.width,h/im.height),dw=im.width*s2,dh=im.height*s2;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore()}
-function cutGlow(n,dx,dy,k,t,amp,glow){const im=CUT[n];if(!im)return;if(glow){ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=36;drawCut(im,dx,dy,k,t);ctx.restore()}cutAt(n,dx,dy,k,t,amp)}
+const RIGMAP={normal:'mosu',deget:'mosu',surprins:'mosu',serios:'mosu',reporter:'bubi',viorica:'bobo'};let RIG_CUR=null,rigC=null;
+function rigDraw(who,t,amp){if(!rigC){rigC=document.createElement('canvas');rigC.width=810;rigC.height=1440}const c2=rigC.getContext('2d');c2.clearRect(0,0,810,1440);c2.save();c2.scale(0.75,0.75);
+  const R=RIG_CUR||{i:0,lt:t%4,ld:4,line:null},S=MosuRig.direct({t,lt:R.lt,ld:R.ld,i:R.i,line:R.line,amp,env:RIG_TL?rigEnv:(()=>amp),words:rigWords()});
+  if(who==='mosu')MosuRig.draw(c2,S);else{S.smile=Math.max(S.smile,0.25);MosuRig.drawYoung(c2,S,who)}c2.restore();return rigC}
+function cutGlow(n,dx,dy,k,t,amp,glow){if(window.MosuRig&&!window.NORIG&&RIGMAP[n]){const rc=rigDraw(RIGMAP[n],t,amp);ctx.save();if(glow){ctx.shadowColor=glow;ctx.shadowBlur=30}ctx.drawImage(rc,dx,dy,1080*k,1920*k);ctx.restore();return}
+  const im=CUT[n];if(!im)return;if(glow){ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=36;drawCut(im,dx,dy,k,t);ctx.restore()}cutAt(n,dx,dy,k,t,amp)}
 let tickerItems=[],sceneKind='';
 function studioSet(t,pic,L){
   // walls and floor
@@ -769,8 +776,8 @@ function introCard(tt){const S=safe(),first=imgs.find(Boolean);docBg(first&&firs
 const isRep=l=>l&&String(l.vorbitor||'').toLowerCase()==='reporter';
 let curRep='andrei',repTurn=0;const nextRep=()=>{repTurn++;return curRep=repTurn%2?'andrei':'viorica'};
 const repOf=l=>/viorica/i.test(String((l&&l.reporter)||(script&&script.reporter)||curRep))?'viorica':'andrei';
-const REPS={andrei:{nume:'PACUGAN',cut:'reporter'},viorica:{nume:'VIORICA',cut:'viorica'}};
-function styleNow(){return curRep==='viorica'?STYLE.replace('PACUGAN, reporter tânăr (personaj fictiv)','VIORICA, reporteriță tânără (personaj fictiv)').replace(/Pacugan/g,'Viorica'):STYLE}
+const REPS={andrei:{nume:'BUBI',cut:'reporter'},viorica:{nume:'BOBO',cut:'viorica'}};
+function styleNow(){return curRep==='viorica'?STYLE.replace(BUBI_DESC,BOBO_DESC).replace(/Bubi/g,'Bobo'):STYLE}
 function lowerThird(name,title,x,y,w,p,L){const e=ease(p/0.35),e2=ease((p-0.15)/0.4);ctx.save();ctx.beginPath();ctx.rect(x,y,w*e2+10,200);ctx.clip();
   ctx.fillStyle='rgba(245,245,247,.96)';ctx.fillRect(x,y+52,w,64);ctx.font=F(800,L?30:32);ctx.fillStyle='#111';ctx.textAlign='left';ctx.textBaseline='middle';let tt=String(title||'').toLocaleUpperCase('ro');while(ctx.measureText(tt).width>w-36&&tt.length>8)tt=tt.slice(0,-2);ctx.fillText(tt,x+18,y+86);ctx.restore();
   ctx.save();ctx.globalAlpha=e;ctx.translate((1-e)*-60,0);ctx.font=F(900,L?28:30);const nw=ctx.measureText(name).width+40;ctx.fillStyle='#E8173A';ctx.fillRect(x,y,nw,52);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(name,x+20,y+27);ctx.restore()}
@@ -1098,8 +1105,8 @@ Ordinea:
 2) „Bună ziua, clasă! Eu sunt Moșu', fost profesor de matematică.” Recunoaște că e un personaj făcut cu AI, dar spune că nu e „AI slop”.
 3) Ia la mișto, cu umor, paginile cu „AI slop” (FĂRĂ nume de pagini sau persoane): voci de robot, titluri „ȘOC!”, poze cu oameni cu șase degete, copy-paste, panică pentru click-uri.
 4) Explică CONCEPTUL: știrile zilei, ca o lecție scurtă, pe înțelesul tuturor; sursa mereu pe ecran; fără panică și fără să țină cu cineva; cifrele explicate pe exemple cu oameni obișnuiți; dimineața, horoscopul zilei cu OLGA; zilnic clipuri scurte aici și un episod întreg pe YouTube; duminica, rezumatul săptămânii.
-5) Prezintă echipa: reporterii PACUGAN și VIORICA (fiecare spune O replică scurtă de salut, vorbitor "reporter", câmpul "reporter": "andrei" pentru Pacugan sau "viorica") și pe OLGA, astrologa care face în fiecare dimineață horoscopul zilei (spune O-DOUĂ replici de salut, vorbitor "olga", ca o astrologă caldă și zâmbitoare).
-6) „Hai să vă arăt cum lucrăm. Lecția de azi:” apoi explică știrea de mai jos în stilul canalului: VIORICA spune faptele în 3–4 replici (vorbitor "reporter", "reporter":"viorica", cu "loc" dacă știi orașul), Moșu' explică, o replică „Atenție, asta intră la examen!” (rehook), un exemplu cu un om obișnuit dacă se potrivește.
+5) Prezintă echipa: reporterii BUBI și BOBO (fiecare spune O replică scurtă de salut, vorbitor "reporter", câmpul "reporter": "andrei" pentru Bubi sau "viorica" pentru Bobo) și pe OLGA, astrologa care face în fiecare dimineață horoscopul zilei (spune O-DOUĂ replici de salut, vorbitor "olga", ca o astrologă caldă și zâmbitoare).
+6) „Hai să vă arăt cum lucrăm. Lecția de azi:” apoi explică știrea de mai jos în stilul canalului: BOBO spune faptele în 3–4 replici (vorbitor "reporter", "reporter":"viorica", cu "loc" dacă știi orașul), Moșu' explică, o replică „Atenție, asta intră la examen!” (rehook), un exemplu cu un om obișnuit dacă se potrivește.
 7) Final: cere follow („Dați follow și intrați în clasă”) și „Temă pentru acasă: ce știre vreți să vă explic mâine?”
 Folosește DOAR faptele din textul articolelor pentru partea de știre.
 Știrea:
