@@ -6,7 +6,7 @@ const ROOT=process.cwd(), OUT=path.join(ROOT,'out-horoscop'); fs.mkdirSync(OUT,{
 const KEY=(process.env.GEMINI_KEY||'').trim(); if(!KEY){ console.log('Lipsește GEMINI_KEY'); process.exit(1); }
 const srv=spawn('python3',['-m','http.server','8092'],{cwd:path.join(ROOT,'mosu'),stdio:'ignore'});
 await new Promise(r=>setTimeout(r,1500));
-const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']});
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required','--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage']});
 const p=await (await b.newContext({acceptDownloads:true})).newPage();
 await attachVideo(p,OUT);
 p.on('pageerror',e=>console.log('EROARE PAGINĂ:',String(e))); p.on('console',m=>console.log('pagina:',m.text().slice(0,300)));

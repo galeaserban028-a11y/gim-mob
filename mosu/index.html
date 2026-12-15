@@ -720,6 +720,7 @@ function ticker(t,L){const S=safe(),y=L?S.y1-56:1384,h=L?52:56;let items=(ticker
 const isChichita=l=>/intr[ăa] la examen|chichi[țţt]a/i.test(String(l&&l.text||''));
 function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land,line=i>=0?script.lines[i]:null,pic=(i>=0&&imgs[i])||imgs.find(Boolean);
   let shot=i<0?0:[0,1,0,1][i%4];if(line&&isChichita(line))shot=2;if(ld>3.6&&lt>ld/2)shot=shot?0:1;if(line&&line.rehook)shot=lt<Math.min(1.2,ld/2)?2:1;
+  if(window.S3D&&S3D.ok&&!window.NO3D){const g3=studio3D(line,shot,lt,t,amp,pic,L);if(g3)return true}
   const fx=L?600:540,fyF=L?420:800,Z=[1,L?1.35:1.28,L?1.85:1.78][shot],ease2=Math.min(1,lt/5),zz=Z*(1+0.025*ease2);
   const tx=L?(shot?W*0.42:W/2):W/2,ty=L?H*0.46:(shot===2?H*0.42:shot===1?H*0.385:H*0.47);
   ctx.save();ctx.translate(tx,ty);ctx.scale(zz,zz);ctx.translate(-(shot?fx:W/2),-(shot?fyF:H*0.47));
@@ -730,6 +731,19 @@ function studio(i,lt,t,amp,link,ld){if(!CUT.normal)return false;const L=LAY.land
   // soft vignette for depth
   const vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.3,W/2,H*0.5,Math.hypot(W,H)*0.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   ticker(t,L);if(isChichita(line)){const S=safe();sticker('INTRĂ LA EXAMEN!',S.cx,L?S.y0+230:S.y0+115,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}
+
+// 3D studio (studio3d.js): real 3D set + presenter as a lit card, so camera moves give true depth
+const charC=document.createElement('canvas');charC.width=810;charC.height=1440;
+function charTex(n,t,amp,glow){const c0=ctx;ctx=charC.getContext('2d');ctx.clearRect(0,0,810,1440);try{cutGlow(n,0,0,0.75,t,amp,glow);
+  // studio lighting on the flat art: warm key from the left, cool shade + blue rim on the right -> reads as volume
+  ctx.save();ctx.globalCompositeOperation='source-atop';let g=ctx.createLinearGradient(0,0,810,0);g.addColorStop(0,'rgba(255,214,170,.16)');g.addColorStop(0.45,'rgba(255,214,170,0)');g.addColorStop(0.62,'rgba(10,20,60,0)');g.addColorStop(1,'rgba(10,20,60,.34)');ctx.fillStyle=g;ctx.fillRect(0,0,810,1440);
+  g=ctx.createLinearGradient(0,0,0,1440);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(0.7,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,5,25,.35)');ctx.fillStyle=g;ctx.fillRect(0,0,810,1440);ctx.restore()}finally{ctx=c0}}
+function studio3D(line,shot,lt,t,amp,pic,L){try{const ch=isChichita(line)&&CUT.deget?'deget':'normal';charTex(ch,t,amp,'rgba(140,190,255,.8)');
+  const g=S3D.render({L,shot,lt,t,pic,ch:charC,W,H,scale:0.5,overlay:true});if(!g)return false;ctx.drawImage(g,0,0,W,H);sceneKind='studio';
+  const r=S3D.layout(),e=r.edge;ctx.save();ctx.beginPath();ctx.moveTo(-10,-10);ctx.lineTo(W+10,-10);ctx.lineTo(W+10,e[0][1]);for(const p of e)ctx.lineTo(p[0],p[1]);ctx.lineTo(-10,e[e.length-1][1]);ctx.closePath();ctx.clip();
+  ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=40;ctx.shadowOffsetX=r.w*0.04;ctx.shadowOffsetY=r.h*0.01;ctx.drawImage(charC,r.x,r.y,r.w,r.h);ctx.restore();
+  const vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.32,W/2,H*0.5,Math.hypot(W,H)*0.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  ticker(t,L);if(isChichita(line)){const S=safe();sticker('INTRĂ LA EXAMEN!',S.cx,L?S.y0+230:S.y0+115,S.x1-S.x0,'#FFD60A',lt-0.1,-0.05,'center')}return true}catch(e){console.warn('3D',e);return false}}
 
 let typeIntro=true,playEnd=0,ctaYT=false;const INTRO=1.5;
 function withGap(v){const tl=v.tl;if(!tl||tl.gapAt!=null)return v;const at=Math.min(7,Math.max(0.3,(tl.hookEnd||0)+0.12)),len=INTRO,sr=v.buf.sampleRate,ia=Math.round(at*sr),il=Math.round(len*sr),src=v.buf.getChannelData(0);
@@ -1065,6 +1079,7 @@ async function renderVertical(scr,name,cutTeaser){const keepInfo=chapterInfo,kee
   const tl=voice.tl,ls=tl.lineStart.filter(x=>x!=null);playEnd=cutTeaser&&ls.length>3?ls[ls.length-1]-0.05:0;
   try{const blob=await play(true);if(!blob)throw new Error('randarea verticală n-a dat fișier');saveFile(blob,name);await sleep(1200);return Math.round(playEnd||tl.dur)}
   finally{playEnd=0;ctaYT=false;setLayout('land');chapterInfo=keepInfo;openerLabel=keepLab}}
+window.__robot.test=(sc,im,lay)=>{if(sc){script=sc;imgs=im}if(lay)setLayout(lay)};
 window.__robot.cadru=(re,lt=0.9)=>{const i=script.lines.findIndex(l=>new RegExp(re,'i').test(l.text||''));if(i<0)return null;if(voice&&voice.tl&&voice.tl.lineStart[i]!=null)draw(voice.tl.lineStart[i]+lt,voice);else{ctx.clearRect(0,0,W,H);scene(i,lt,2,10,0.4)}return cv.toDataURL('image/jpeg',0.85)};
 let lastPrezBody=null;
 window.__robot.prezentare=async function({key:k}={}){if(k)$('#key').value=k;await fonts();getCtx();if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
@@ -1234,5 +1249,6 @@ $('#oneBtn').addEventListener('click',async()=>{if(busy)return;
 {const g=document.getElementById('gearBtn'),s=document.getElementById('setup');g.addEventListener('click',()=>{s.open=true;s.scrollIntoView({behavior:'smooth',block:'start'})});
  const pb=document.getElementById('postBox'),ph=document.getElementById('postH'),p=document.getElementById('post');new MutationObserver(()=>{ph.hidden=p.hidden}).observe(p,{attributes:true});}
 </script>
+<script type="module" src="studio3d.js"></script>
 </body>
 </html>

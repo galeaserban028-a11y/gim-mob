@@ -15,7 +15,7 @@ fs.writeFileSync(path.join(OUT,'stiri.json'),JSON.stringify({data:new Date().toI
 
 const srv=spawn('python3',['-m','http.server','8090'],{cwd:path.join(ROOT,'mosu'),stdio:'ignore'});
 await new Promise(r=>setTimeout(r,1500));
-const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']});
+const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required','--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage']});
 const ctx=await b.newContext({acceptDownloads:true}); const p=await ctx.newPage(); await attachVideo(p,OUT);
 p.on('pageerror',e=>console.log('EROARE PAGINĂ:',String(e)));
 p.on('console',m=>console.log('pagina:',m.text().slice(0,300)));
