@@ -23,6 +23,7 @@ const asteptate=[]; p.on('download',d=>asteptate.push(d.saveAs(path.join(OUT,d.s
 await p.goto('http://localhost:8090/index.html'); await p.waitForTimeout(2500);
 const t0=Date.now(); let clipuri=[];
 const DIN_LUNG=(process.env.LUNG||'da')!=='nu'&&(process.env.SCURTE_DIN_LUNG||'da')!=='nu';
+const DOAR=process.env.DOAR_LUNG==='da'; // scurtele se fac separat, în paralel (mosu-scurte.yml)
 if(DIN_LUNG){ try{ await p.evaluate(o=>window.__robot.stiri(o),{key:KEY,avoid:folosite,feed}); }catch(e){ console.error('Știrile n-au ieșit:',e.message); await b.close(); srv.kill(); process.exit(1); } }
 else{ try{ clipuri=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:N,avoid:folosite,feed,start:+(process.env.START||0)}); }
   catch(e){ console.error('Clipurile n-au ieșit:',e.message); await b.close(); srv.kill(); process.exit(1); } }
@@ -37,10 +38,10 @@ try{ const last=await p.evaluate(()=>window.__lastNews||[]);
 // ---- video lung YouTube ----
 let lung=null, saptamana=null;
 if((process.env.LUNG||'da')!=='nu'){
-  try{ lung=await p.evaluate(o=>window.__robot.lung(o),{key:KEY,mode:'zi',prefix:'zi',min:Math.round(60*(+process.env.MINUTE||9)),scurte:DIN_LUNG?N:0}); await p.waitForTimeout(3000); await Promise.all(asteptate); console.log('Lung zi:',lung.capitole.length,'capitole,',lung.durata,'s,',(lung.scurte||[]).length,'scurte'); if(DIN_LUNG) clipuri=lung.scurte||[]; }
+  try{ lung=await p.evaluate(o=>window.__robot.lung(o),{key:KEY,mode:'zi',prefix:'zi',min:Math.round(60*(+process.env.MINUTE||9)),scurte:(DIN_LUNG&&!DOAR)?N:0}); await p.waitForTimeout(3000); await Promise.all(asteptate); console.log('Lung zi:',lung.capitole.length,'capitole,',lung.durata,'s,',(lung.scurte||[]).length,'scurte'); if(DIN_LUNG) clipuri=lung.scurte||[]; }
   catch(e){ console.log('Lung zi n-a ieșit:',e.message); }
-  if(DIN_LUNG&&clipuri.length&&clipuri.length<5){ console.log('Doar',clipuri.length,'scurte; mai fac',5-clipuri.length); try{ const more=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:5-clipuri.length,avoid:[...folosite,...clipuri.map(c=>c.stire)],feed,start:clipuri.length}); await p.waitForTimeout(3000); await Promise.all(asteptate); clipuri=clipuri.concat(more); }catch(e){ console.log('Completarea n-a ieșit:',e.message); } }
-  if(DIN_LUNG&&!clipuri.length){ console.log('Fac clipurile scurte separat.'); try{ clipuri=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:N,avoid:folosite,feed}); await p.waitForTimeout(3000); await Promise.all(asteptate); }catch(e){ console.log('Nici scurtele n-au ieșit:',e.message); } }
+  if(!DOAR&&DIN_LUNG&&clipuri.length&&clipuri.length<5){ console.log('Doar',clipuri.length,'scurte; mai fac',5-clipuri.length); try{ const more=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:5-clipuri.length,avoid:[...folosite,...clipuri.map(c=>c.stire)],feed,start:clipuri.length}); await p.waitForTimeout(3000); await Promise.all(asteptate); clipuri=clipuri.concat(more); }catch(e){ console.log('Completarea n-a ieșit:',e.message); } }
+  if(!DOAR&&DIN_LUNG&&!clipuri.length){ console.log('Fac clipurile scurte separat.'); try{ clipuri=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:N,avoid:folosite,feed}); await p.waitForTimeout(3000); await Promise.all(asteptate); }catch(e){ console.log('Nici scurtele n-au ieșit:',e.message); } }
   const duminica=new Date().toLocaleDateString('en-US',{timeZone:'Europe/Bucharest',weekday:'short'})==='Sun';
   if(duminica||process.env.SAPTAMANA==='da'){
     try{ saptamana=await p.evaluate(o=>window.__robot.lung(o),{key:KEY,mode:'saptamana',prefix:'sapt',stories:sapt,min:600}); await p.waitForTimeout(3000); await Promise.all(asteptate); console.log('Săptămâna:',saptamana.capitole.length,'capitole,',saptamana.durata,'s'); }

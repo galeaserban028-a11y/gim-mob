@@ -69,6 +69,7 @@ jobs:
           BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
           VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
           CLIPURI: ${{ github.event.inputs.clipuri || '5' }}
+          DOAR_LUNG: 'da'
           LUNG: ${{ github.event.inputs.lung || 'da' }}
           MINUTE: ${{ github.event.inputs.minute || '8' }}
           SAPTAMANA: ${{ github.event.inputs.saptamana || 'nu' }}
