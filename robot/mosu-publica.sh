@@ -20,7 +20,8 @@ if [ "${PROBA:-nu}" = "da" ]; then echo "PROBĂ reușită (nu public nimic)"; ex
 D=$(node -e "console.log(require('./out-mosu/info.json').data)")
 TAG="mosu-$D"; gh release view "$TAG" >/dev/null 2>&1 && TAG="mosu-$D-$(date +%H%M)"
 EXTRA=""; for x in zi.mp4 zi-thumb.png zi-thumb-2.png zi-thumb-3.png sapt.mp4 sapt-thumb.png sapt-thumb-2.png sapt-thumb-3.png; do [ -f "out-mosu/$x" ] && EXTRA="$EXTRA out-mosu/$x"; done
-gh release create "$TAG" out-mosu/mosu-[0-9]*.mp4 $EXTRA --title "Moșu' Explică — $D" --latest=false \
+shopt -s nullglob; SCURTE=(out-mosu/mosu-[0-9]*.mp4); shopt -u nullglob
+gh release create "$TAG" "${SCURTE[@]}" $EXTRA --title "Moșu' Explică — $D" --latest=false \
   --notes "$(node -e "const i=require('./out-mosu/info.json'); console.log(i.clipuri.map(c=>c.nr+'. '+c.stire).join('\n')+(i.lung?'\n\nYouTube: '+(i.lung.titluri||[])[0]:''))")"
 # copii ale clipurilor scurte pe ramura „clipuri” (se pot salva direct în galeria telefonului)
 RAWOK=0
