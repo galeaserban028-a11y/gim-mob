@@ -1,5 +1,8 @@
 name: Moșu' — clipuri scurte în paralel (rapid)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      stiri: { description: 'Ce știri (poziții în clasament)', required: false, default: '[0,1,2,3,4]' }
 permissions: { contents: write }
 jobs:
   clip:
@@ -7,7 +10,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: { k: [0, 1, 2, 3, 4] }
+      matrix:
+        k: ${{ fromJSON(github.event.inputs.stiri || '[0,1,2,3,4]') }}
     env:
       VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
     steps:

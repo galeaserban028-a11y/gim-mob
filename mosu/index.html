@@ -1051,7 +1051,7 @@ window.__robot={async ruleaza({key:k,n=3,avoid=[],feed=null,start=0}={}){
   if(!faceImg&&!(await loadFace('mosu.jpg',false)))await useBuiltIn();
   const list=await retry(()=>findNews(avoid,feed&&feed.length?feed:null),'știri');window.__lastNews=list;tickerItems=list.slice(0,6).map(x=>x.titlu);console.log('Știri: '+list.map(x=>x.scor+' '+x.titlu).join(' / '));
   const done=[];
-  for(const x of list){if(done.length>=n)break;
+  for(const x of list.slice(start)){if(done.length>=n)break;
     try{picked=x;await retry(()=>writeScript(JSON.stringify(x),!!(x.texte&&x.texte.length)),'scenariu');await sleep(3000);
       await retry(makeVoice,'voce');try{await ensureMin(JSON.stringify(x))}catch(e){console.log('lungire: '+e.message)}console.log('Durata: '+Math.round(voice.buf.duration)+' s');const blob=await play(true);if(!blob)throw new Error('randarea n-a dat fișier');
       const k2=start+done.length+1,ext=blob.type.includes('mp4')?'mp4':'webm';saveFile(blob,'mosu-'+k2+'.'+ext);await sleep(1500);
