@@ -156,6 +156,8 @@ export const PEOPLE = {
     outfit: { kind: 'track', main: 0xf4f5f7, under: 0x121318, stripe: 0x111111 }, bandana: 0x22356b, chain: true, mic: true, lips: 0xc98a78 },
   bobo: { smallNose: true, skin: 0xf2c8a9, height: 0.92, width: 1.16, face: [1.05, 1.02, 1.0], hair: { style: 'curtain', color: 0xd8b264 }, eye: 0x6b4424, sleepy: 0.25, brow: 0x7a5430, stubble: 0xa8783e,
     outfit: { kind: 'tee', main: 0x16171b, print: 'bobo' }, mic: true, cheeks: 1.3, lips: 0xd99a88 },
+  bianca: { skin: 0xf3cdb0, height: 0.98, width: 0.92, face: [0.9, 1.1, 0.95], hair: { style: 'curtain', color: 0xe9cf86, bob: true }, eye: 0x4f7aa8, brow: 0xb08d55, lashes: true, lips: 0xd05a72, smallNose: true, cheeks: 0.9,
+    outfit: { kind: 'jacket', main: 0x1d2a4a, under: 0xf6f3ee }, earrings: 0xf0d48a },
   olga: { skin: 0xe9bb98, height: 1.0, width: 0.95, face: [0.92, 1.1, 0.95], hair: { style: 'long', color: 0x2a1a20 }, eye: 0x3b2a20, brow: 0x2a1a20, lashes: true, lips: 0xc0506a,
     outfit: { kind: 'robe', main: 0x6f33a8, star: 1 }, headband: 0x8a4fd0, earrings: 0xe2b53e, necklace: true },
   pensionara: { skin: 0xefc6a6, height: 0.9, width: 1.0, face: [0.95, 1.05, 0.95], hair: { style: 'bun', color: 0xc9cbd2 }, eye: 0x3b2a20, brow: 0xb8bac2, glasses: 'round-gold', wrinkles: true, lips: 0xc98a7a,
@@ -241,10 +243,15 @@ export function buildPerson(name) {
     for (const s of [-1, 1]) { const t = mk(sph(0.05, 14, 10), hm, 0.005, head); t.position.set(s * 0.2 * F[0], 0.1, -0.05); t.scale.set(0.5, 0.9, 1) } }
   if (H.style === 'curtain') {
     for (const s of [-1, 1]) {
-      const c = mk(new THREE.SphereGeometry(0.222, 28, 16, s > 0 ? Math.PI * 0.5 + 0.06 : Math.PI * 1.5 - Math.PI * 0.94 - 0.06, Math.PI * 0.94, 0, Math.PI * 0.42), hm, 0.006, head); c.scale.set(F[0] * 1.02, F[1] * 1.02, F[2] * 1.05);
+      const c = mk(new THREE.SphereGeometry(0.222, 28, 16, s > 0 ? Math.PI * 0.5 + 0.04 : Math.PI * 0.5 - 0.04 - Math.PI * 0.94, Math.PI * 0.94, 0, Math.PI * (H.bob ? 0.37 : 0.36)), hm, 0.006, head); c.scale.set(F[0] * 1.02, F[1] * 1.02, F[2] * 1.05);
       const d = mk(sph(0.07, 18, 14), hm, 0.006, head); d.position.set(s * 0.19 * F[0], 0.0, 0.02); d.scale.set(0.55, 1.5, 1.0);
+      if (H.bob) continue;
       const f = mk(sph(0.06, 18, 14), hm, 0.005, head); f.position.set(s * 0.085 * F[0], 0.14, 0.165 * F[2]); f.scale.set(1.45, 0.45, 0.55); f.rotation.z = s * 0.22;
     }
+    if (H.bob) { // chin-length bob: fuller back + drapes down to the jaw, clean middle part
+      const bk = mk(sph(0.215, 26, 18), hm, 0.007, head); bk.position.set(0, -0.03, -0.06); bk.scale.set(F[0] * 1.12, 0.95, 0.85);
+      for (const s of [-1, 1]) { const dr = mk(sph(0.075, 20, 16), hm, 0.006, head); dr.position.set(s * 0.185 * F[0], -0.075, 0.03); dr.scale.set(0.55, 1.6, 1.05); const tip = mk(sph(0.05, 16, 12), hm, 0.005, head); tip.position.set(s * 0.17 * F[0], -0.17, 0.06); tip.scale.set(0.8, 0.55, 0.9) }
+    } else
     for (let k = 0; k < 3; k++) { const st = mk(cap(0.004, 0.035), hm, 0, head); st.position.set((k - 1) * 0.06, 0.225 * F[1], 0.03); st.rotation.set(0.5, 0, (k - 1) * 0.6) } }
   if (H.style === 'long' || H.style === 'bob') { const bk = mk(sph(0.21, 24, 16), hm, 0.008, head); bk.position.set(0, H.style === 'long' ? -0.15 : -0.04, -0.07); bk.scale.set(F[0] * 1.15, H.style === 'long' ? 1.6 : 1.05, 0.8);
     for (const s of [-1, 1]) { const sd = mk(cap(0.06, H.style === 'long' ? 0.32 : 0.12), hm, 0.006, head); sd.position.set(s * 0.19 * F[0], H.style === 'long' ? -0.12 : -0.03, 0.02) } }
