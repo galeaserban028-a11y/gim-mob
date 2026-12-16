@@ -1,7 +1,7 @@
 name: Moșu' Explică (clipurile zilei)
 on:
   schedule:
-    - cron: '40 14 * * *'   # 16:40 ora României iarna (17:40 vara) — gata pe la 17:15
+    - cron: '7 5 * * *'   # 16:40 ora României iarna (17:40 vara) — gata pe la 17:15
   workflow_dispatch:
     inputs:
       clipuri:
