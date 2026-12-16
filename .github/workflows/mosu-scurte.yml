@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       stiri: { description: 'Ce știri (poziții în clasament)', required: false, default: '[0,1,2,3,4]' }
+      evita: { description: 'Subiecte de evitat, separate cu |', required: false, default: '' }
 permissions: { contents: write }
 jobs:
   clip:
@@ -35,7 +36,7 @@ jobs:
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core >/dev/null 2>&1 || true
       - name: Un clip (știrea nr. ${{ matrix.k }})
-        env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}", CLIPURI: '1', LUNG: 'nu', START: '${{ matrix.k }}' }
+        env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}", CLIPURI: '1', LUNG: 'nu', START: '${{ matrix.k }}', EVITA: '${{ github.event.inputs.evita }}' }
         run: node robot/mosu-zilnic.mjs
       - name: Pun clipul în release-ul zilei
         env: { GH_TOKEN: "${{ github.token }}" }

@@ -8,7 +8,7 @@ const KEY=(process.env.GEMINI_KEY||'').trim();
 if(!KEY){ console.log('⚠️ Lipsește secretul GEMINI_KEY. Azi nu fac clipuri.'); fs.writeFileSync(path.join(OUT,'FARA_CHEIE'),'1'); process.exit(0); }
 const N=Math.max(1,Math.min(8,parseInt(process.env.CLIPURI||'6',10)||6));
 const folFile='mosu/zile/folosite.json'; fs.mkdirSync('mosu/zile',{recursive:true});
-const folosite=fs.existsSync(folFile)?JSON.parse(fs.readFileSync(folFile,'utf8')||'[]'):[];
+const folosite=(fs.existsSync(folFile)?JSON.parse(fs.readFileSync(folFile,'utf8')||'[]'):[]).concat((process.env.EVITA||'').split('|').map(s=>s.trim()).filter(Boolean));
 
 const feed=await stiri();
 fs.writeFileSync(path.join(OUT,'stiri.json'),JSON.stringify({data:new Date().toISOString(),items:feed.map(x=>({...x,text:(x.text||'').slice(0,1500)}))},null,0));
