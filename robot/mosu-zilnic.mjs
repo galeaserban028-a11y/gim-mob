@@ -24,7 +24,7 @@ await p.goto('http://localhost:8090/index.html'); await p.waitForTimeout(2500);
 const t0=Date.now(); let clipuri=[];
 const DIN_LUNG=(process.env.LUNG||'da')!=='nu'&&(process.env.SCURTE_DIN_LUNG||'da')!=='nu';
 if(DIN_LUNG){ try{ await p.evaluate(o=>window.__robot.stiri(o),{key:KEY,avoid:folosite,feed}); }catch(e){ console.error('Știrile n-au ieșit:',e.message); await b.close(); srv.kill(); process.exit(1); } }
-else{ try{ clipuri=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:N,avoid:folosite,feed}); }
+else{ try{ clipuri=await p.evaluate(o=>window.__robot.ruleaza(o),{key:KEY,n:N,avoid:folosite,feed,start:+(process.env.START||0)}); }
   catch(e){ console.error('Clipurile n-au ieșit:',e.message); await b.close(); srv.kill(); process.exit(1); } }
 await p.waitForTimeout(3000); await Promise.all(asteptate);
 // ---- săptămâna: păstrez știrile alese în fiecare zi ----

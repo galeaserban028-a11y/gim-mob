@@ -1,0 +1,44 @@
+name: Moșu' — clipuri scurte în paralel (rapid)
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { k: [0, 1, 2, 3, 4] }
+    env:
+      VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: whisper-small-v1 }
+      - run: pip install -q faster-whisper || true
+      - name: Voce reală Bobo (OpenVoice V2, MIT)
+        continue-on-error: true
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q librosa soundfile unidecode inflect eng_to_ipa cn2an pypinyin jieba huggingface_hub
+          pip install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
+          python -c "from huggingface_hub import snapshot_download as s; s('myshell-ai/OpenVoiceV2',allow_patterns=['converter/*'],local_dir='ckpt_v2')"
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save --no-package-lock playwright-core@1
+      - run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core >/dev/null 2>&1 || true
+      - name: Un clip (știrea nr. ${{ matrix.k }})
+        env: { GEMINI_KEY: "${{ secrets.GEMINI_KEY }}", CLIPURI: '1', LUNG: 'nu', START: '${{ matrix.k }}' }
+        run: node robot/mosu-zilnic.mjs
+      - name: Pun clipul în release-ul zilei
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          f=$(ls out-mosu/mosu-[0-9]*.mp4 | head -1); [ -n "$f" ] || { echo 'Niciun clip'; exit 1; }
+          T=mosu-scurte-$(date +%Y%m%d)
+          gh release view "$T" >/dev/null 2>&1 || gh release create "$T" --title "Moșu' - clipuri scurte $(date +%d.%m)" --notes "Clipuri scurte pentru TikTok/Reels/Shorts." --latest=false || true
+          cp "$f" "clip-${{ matrix.k }}.mp4"; gh release upload "$T" "clip-${{ matrix.k }}.mp4" --clobber
+          echo "LINK: https://github.com/${{ github.repository }}/releases/download/$T/clip-${{ matrix.k }}.mp4"
+          ls out-mosu/*.txt 2>/dev/null | head -1 | xargs -r cat | head -5
