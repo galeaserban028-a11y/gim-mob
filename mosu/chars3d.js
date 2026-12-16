@@ -199,17 +199,16 @@ export function buildPerson(name) {
   const skull = mk(sph(0.2), M(C.skin), 0.008, head); skull.scale.set(...P.face); const F0 = P.face[0];
   const fz = 0.2 * P.face[2];
   for (const s of [-1, 1]) { const e = mk(sph(0.045, 16, 12), M(skinD), 0.006, head); e.position.set(s * 0.19 * P.face[0], 0.0, -0.01); e.scale.set(0.5, 1, 0.8) }
-  const nose = mk(sph(P.smallNose ? 0.03 : 0.042, 20, 16), M(skinD), 0.006, head); nose.position.set(0, -0.02, fz - (P.smallNose ? 0.005 : 0)); nose.scale.set(P.smallNose ? 0.7 : 0.8, P.smallNose ? 1.5 : 1.15, P.smallNose ? 1.15 : 1);
-  if (P.smallNose) { const br = mk(cap(0.012, 0.06), M(skinD), 0.004, head); br.position.set(0, 0.02, fz - 0.012); br.rotation.x = 0.35 }
+  const nose = mk(sph(0.032, 20, 16), M(skinD), 0.005, head); nose.position.set(0, -0.025, fz - 0.004); nose.scale.set(0.85, 1.05, 0.9);
   if (P.freckles) for (let k = 0; k < 14; k++) { const f = new THREE.Mesh(new THREE.CircleGeometry(0.0035, 6), new THREE.MeshBasicMaterial({ color: 0xc68a68 })); const sx = (k % 2 ? 1 : -1), a = (k >> 1) * 0.5; f.position.set(sx * (0.07 + Math.cos(a) * 0.04) * F0, -0.02 + Math.sin(a * 1.7) * 0.03, fz - 0.035); head.add(f) }
-  for (const s of [-1, 1]) { const c = new THREE.Mesh(sph(0.045 * (P.cheeks || 1), 16, 12), M(0xf0a090, { transparent: true, opacity: 0.45 })); c.position.set(s * 0.11 * P.face[0], -0.05, fz - 0.04); c.scale.set(1, 0.6, 0.3); head.add(c) }
-  if (P.stubble) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.203, 32, 16, Math.PI / 2 - 1.0, 2.0, Math.PI * 0.6, Math.PI * 0.32), new THREE.MeshToonMaterial({ color: P.stubble, gradientMap: grad(), transparent: true, opacity: 0.4, depthWrite: false })); st.scale.set(...P.face); head.add(st) }
+  for (const s of [-1, 1]) { const c = new THREE.Mesh(sph(0.032 * (P.cheeks || 1), 16, 12), M(0xf0a090, { transparent: true, opacity: 0.28, depthWrite: false })); c.position.set(s * 0.115 * P.face[0], -0.045, fz - 0.05); c.scale.set(1, 0.6, 0.25); head.add(c) }
+  if (false && P.stubble) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.203, 32, 16, Math.PI / 2 - 1.0, 2.0, Math.PI * 0.6, Math.PI * 0.32), new THREE.MeshToonMaterial({ color: P.stubble, gradientMap: grad(), transparent: true, opacity: 0.4, depthWrite: false })); st.scale.set(...P.face); head.add(st) }
   if (P.beard) { const bd = new THREE.Mesh(new THREE.SphereGeometry(0.212, 32, 16, Math.PI / 2 - 1.35, 2.7, Math.PI * 0.55, Math.PI * 0.4), M(P.beard)); bd.scale.set(...P.face); head.add(bd) }
   if (P.wrinkles) { for (const y of [0.15, 0.13]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.003, 4, 20, Math.PI * 0.6), new THREE.MeshBasicMaterial({ color: 0xc08a6a })); w.position.set(0, y, fz - 0.03); w.rotation.z = Math.PI * 0.2; head.add(w) } }
   // eyes
   const eyes = [];
   for (const s of [-1, 1]) {
-    const g = new THREE.Group(); g.position.set(s * 0.072 * P.face[0], 0.05, fz - 0.035); head.add(g);
+    const g = new THREE.Group(); g.position.set(s * 0.083 * P.face[0], 0.045, fz - 0.04); g.scale.setScalar(1.3); head.add(g);
     mk(sph(0.033, 20, 16), M(0xffffff), 0.004, g);
     const iris = new THREE.Group(); g.add(iris);
     const ir = new THREE.Mesh(new THREE.CircleGeometry(0.019, 24), new THREE.MeshBasicMaterial({ color: P.eye })); ir.position.z = 0.032; iris.add(ir);
@@ -218,7 +217,7 @@ export function buildPerson(name) {
     const lid = mk(new THREE.SphereGeometry(0.036, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(C.skin, { side: THREE.DoubleSide }), 0, g);
     const low = P.myopic ? mk(new THREE.SphereGeometry(0.036, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(C.skin, { side: THREE.DoubleSide }), 0, g) : null; if (low) low.rotation.x = Math.PI + 0.9;
     if (P.lashes) { const la = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.004, 4, 16, Math.PI), new THREE.MeshBasicMaterial({ color: 0x1a1010 })); la.position.z = 0.01; g.add(la) }
-    const brow = mk(cap(P.thickBrow ? 0.016 : 0.011, 0.065), M(P.brow), 0.003, head); brow.rotation.z = Math.PI / 2; brow.position.set(s * 0.075 * P.face[0], 0.115, fz - 0.03);
+    const brow = mk(cap(P.thickBrow ? 0.016 : 0.011, 0.065), M(P.brow), 0.003, head); brow.rotation.z = Math.PI / 2; brow.position.set(s * 0.085 * P.face[0], 0.118, fz - 0.03);
     eyes.push({ g, iris, lid, brow, s, wall: P.wall ? (s < 0 ? -P.wall : 0) : 0 });
   }
   // mouth
@@ -240,10 +239,13 @@ export function buildPerson(name) {
   const back = mk(new THREE.SphereGeometry(0.214, 32, 16, Math.PI * 0.55, Math.PI * 0.9 + 0.0, 0, Math.PI * 0.55), hm, 0.006, head); back.scale.set(F[0] * 1.02, F[1], F[2] * 1.03); back.rotation.y = Math.PI * 0.5 + Math.PI * 0.05; top.scale.set(F[0] * 1.02, F[1] * 1.0, F[2] * 1.04); top.position.y = 0.01;
   if (H.style === 'mop') { for (let k = 0; k < 9; k++) { const a = -0.75 + k * 0.19, f = mk(new THREE.ConeGeometry(0.04, 0.13, 6), hm, 0.004, head); f.position.set(Math.sin(a) * 0.2 * F[0], 0.135 - Math.abs(a) * 0.04 + (k % 2) * 0.012, Math.cos(a) * 0.205 * F[2]); f.rotation.set(Math.PI + 0.35, 0, -a * 0.5 - 0.35) }
     for (const s of [-1, 1]) { const t = mk(sph(0.05, 14, 10), hm, 0.005, head); t.position.set(s * 0.2 * F[0], 0.1, -0.05); t.scale.set(0.5, 0.9, 1) } }
-  if (H.style === 'curtain') { for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) { const c = mk(cap(0.028, 0.13 - k * 0.012), hm, 0.004, head); c.position.set(s * (0.05 + k * 0.035) * F[0], 0.13 - k * 0.025, (0.19 - k * 0.02) * F[2]); c.rotation.set(0.35, 0, s * (0.45 + k * 0.12)) }
-      const sd = mk(cap(0.05, 0.12), hm, 0.005, head); sd.position.set(s * 0.19 * F[0], 0.03, 0.03); sd.rotation.z = s * 0.15 }
-    const part = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.002, 0.12), new THREE.MeshBasicMaterial({ color: 0x8a6a30 })); part.position.set(0, 0.214 * F[1], 0.07); part.rotation.x = 0.4; head.add(part);
-    for (let k = 0; k < 4; k++) { const st = mk(cap(0.004, 0.04), hm, 0, head); st.position.set((k - 1.5) * 0.05, 0.215 * F[1] + 0.01, 0.02); st.rotation.set(0.6, 0, (k - 1.5) * 0.5) } }
+  if (H.style === 'curtain') {
+    for (const s of [-1, 1]) {
+      const c = mk(new THREE.SphereGeometry(0.222, 28, 16, s > 0 ? Math.PI * 0.5 + 0.06 : Math.PI * 1.5 - Math.PI * 0.94 - 0.06, Math.PI * 0.94, 0, Math.PI * 0.42), hm, 0.006, head); c.scale.set(F[0] * 1.02, F[1] * 1.02, F[2] * 1.05);
+      const d = mk(sph(0.07, 18, 14), hm, 0.006, head); d.position.set(s * 0.19 * F[0], 0.0, 0.02); d.scale.set(0.55, 1.5, 1.0);
+      const f = mk(sph(0.06, 18, 14), hm, 0.005, head); f.position.set(s * 0.085 * F[0], 0.14, 0.165 * F[2]); f.scale.set(1.45, 0.45, 0.55); f.rotation.z = s * 0.22;
+    }
+    for (let k = 0; k < 3; k++) { const st = mk(cap(0.004, 0.035), hm, 0, head); st.position.set((k - 1) * 0.06, 0.225 * F[1], 0.03); st.rotation.set(0.5, 0, (k - 1) * 0.6) } }
   if (H.style === 'long' || H.style === 'bob') { const bk = mk(sph(0.21, 24, 16), hm, 0.008, head); bk.position.set(0, H.style === 'long' ? -0.15 : -0.04, -0.07); bk.scale.set(F[0] * 1.15, H.style === 'long' ? 1.6 : 1.05, 0.8);
     for (const s of [-1, 1]) { const sd = mk(cap(0.06, H.style === 'long' ? 0.32 : 0.12), hm, 0.006, head); sd.position.set(s * 0.19 * F[0], H.style === 'long' ? -0.12 : -0.03, 0.02) } }
   if (H.style === 'bun') { const bn = mk(sph(0.08, 20, 14), hm, 0.006, head); bn.position.set(0, 0.25 * F[1], -0.03) }

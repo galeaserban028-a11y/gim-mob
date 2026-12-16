@@ -151,7 +151,7 @@ button:disabled{opacity:.5}
     </div></div>
     <div class="row">
       <label>Vocea<select id="voice"><option selected>Schedar</option><option>Charon</option><option>Algenib</option><option>Orus</option><option>Iapetus</option><option>Enceladus</option><option>Fenrir</option></select></label>
-      <label>Vocea reporterului<select id="voice2"><option selected>Enceladus</option><option>Puck</option><option>Fenrir</option><option>Algenib</option><option>Orus</option><option>Iapetus</option></select></label>
+      <label>Vocea reporterului<select id="voice2"><option selected>Iapetus</option><option>Enceladus</option><option>Puck</option><option>Fenrir</option><option>Algenib</option><option>Orus</option><option>Iapetus</option></select></label>
       <label>Numele paginii<input id="brand" value="MOȘU' LA ȘTIRI"></label>
     </div>
     <div class="row">
@@ -371,8 +371,8 @@ function pcmToBuffer(b64,rate){const bin=atob(b64),n=bin.length>>1,ac=getCtx(),b
 function getCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A()}return actx}
 const PROMPT_MOSU='Citește în limba română ca un povestitor carismatic de documentar, NU ca un robot: voce caldă și sigură, ritm alert dar clar, intonație naturală și captivantă, mici pauze de suspans înainte de cifre și de cuvintele importante, ca și cum ai spune o poveste adevărată unui prieten:\n';
 const PROMPT_OLGA='Citește în limba română ca o astrologă carismatică la televiziune, NU ca un robot: voce caldă, misterioasă și zâmbitoare, ritm vioi, o mică pauză după numele fiecărei zodii:\n';
-const PROMPT_VIORICA='Citește în limba română ca Bobo, un reporter tânăr, trăsnit și plin de energie, NU ca un robot: voce vie, rapidă, puțin entuziasmat, accente pe cifre și pe locuri:\n';
-const PROMPT_ANDREI='Citește în limba română ca Bubi, un reporter foarte tânăr și timid: voce subțire, puțin emoționat, vorbește repede și un pic încurcat, dar clar și pe înțeles, accente pe cifre și pe locuri:\n';
+const PROMPT_VIORICA='Citește în limba română ca Bobo, un reporter tânăr, trăsnit și plin de energie: voce clară și luminoasă, aproape de microfon, rapidă, entuziasmată, accente pe cifre și pe locuri:\n';
+const PROMPT_ANDREI='Citește în limba română ca Bubi, un reporter foarte tânăr și timid: voce subțire, clară, aproape de microfon, puțin emoționat și grăbit, dar foarte pe înțeles, accente pe cifre și pe locuri:\n';
 async function ttsTurn(text,voiceName,prompt){let last;for(let k=0;k<3;k++){try{const d=await gemList('tts',{contents:[{parts:[{text:prompt+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName}}}}});
     const p=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData);if(!p)throw new Error('AI-ul n-a dat vocea. Mai apasă o dată.');
     const m=String(p.inlineData.mimeType||'').match(/rate=(\d+)/);if(/wav|mpeg|mp3|ogg/.test(p.inlineData.mimeType||'')){const raw=Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0));return await getCtx().decodeAudioData(raw.buffer)}
@@ -383,8 +383,8 @@ async function makeVoice(){
   // turns: consecutive lines of the same speaker; the hook belongs to Moșu'
   const turns=[];const add=(who,txt)=>{txt=String(txt||'').trim();if(!txt)return;const lt=turns[turns.length-1];if(lt&&lt.who===who)lt.txt+=' '+txt;else turns.push({who,txt})};
   if(script.horoscop){add('olga',script.hook);script.lines.forEach(l=>add('olga',l.text))}else{add('mosu',script.hook);script.lines.forEach(l=>add(String(l.vorbitor).toLowerCase()==='olga'?'olga':isRep(l)?repOf(l):'mosu',l.text))}
-  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Enceladus'):tu.who==='viorica'?'Puck':tu.who==='olga'?'Aoede':$('#voice').value;let b1=await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU);
-    {const real=tu.who==='viorica'?'bobo':null;if(real&&window.__vc){try{const r=await window.__vc(wavB64(b1),real,v);if(r){const raw=Uint8Array.from(atob(r),c=>c.charCodeAt(0));b1=await getCtx().decodeAudioData(raw.buffer);console.log('voce reală: '+real)}}catch(e){console.log('voce reală: '+e.message)}}}
+  const bufs=[];for(const tu of turns){const v=tu.who==='andrei'?($('#voice2')?.value||'Iapetus'):tu.who==='viorica'?'Fenrir':tu.who==='olga'?'Aoede':$('#voice').value;let b1=await ttsTurn(tu.txt,v,tu.who==='andrei'?PROMPT_ANDREI:tu.who==='viorica'?PROMPT_VIORICA:tu.who==='olga'?PROMPT_OLGA:PROMPT_MOSU);
+    {const real=null;if(real&&window.__vc){try{const r=await window.__vc(wavB64(b1),real,v);if(r){const raw=Uint8Array.from(atob(r),c=>c.charCodeAt(0));b1=await getCtx().decodeAudioData(raw.buffer);console.log('voce reală: '+real)}}catch(e){console.log('voce reală: '+e.message)}}}
     bufs.push(b1);if(turns.length>1)await sleep(1200)}
   const sr=bufs[0].sampleRate,gap=Math.round(sr*0.22);let n=0;bufs.forEach(x=>n+=x.length+gap);const ac=getCtx(),buf=ac.createBuffer(1,n,sr),out=buf.getChannelData(0);let o=0;
   for(const x of bufs){let ch=x.getChannelData(0);if(x.sampleRate!==sr){const r=x.sampleRate/sr,nn=Math.floor(ch.length/r),y=new Float32Array(nn);for(let i=0;i<nn;i++)y[i]=ch[Math.floor(i*r)];ch=y}
