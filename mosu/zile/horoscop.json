@@ -1,19 +1,19 @@
 {
- "data": "2026-12-15",
- "durata": 89,
+ "data": "2026-12-16",
+ "durata": 86,
  "titluri": [
-  "Horoscop 15 decembrie 2026",
-  "Astrologie cu Olga la Moșu la Știri",
-  "Ce aduce Luna în Pești"
+  "Horoscop 16 decembrie 2026",
+  "Astrologie cu Olga",
+  "Moșu' la Știri Horoscop"
  ],
- "descriere": "Horoscopul zilei de marți, 15 decembrie 2026, prezentat de Olga cu Soare în Săgetător și Lună în Pești la Primul Pătrar.",
- "hashtags": "#horoscop #astrologie #mosulastiri #olgaastrolog #zodii",
+ "descriere": "Horoscopul zilei de miercuri, 16 decembrie 2026, cu Olga de la Moșu' la Știri. Soarele în Săgetător și Luna în Pești la Primul Pătrar aduc energie proaspătă pentru toate zodiile.",
+ "hashtags": "#horoscop #mosulasstiri #olgaastrolog #zodii #16decembrie",
  "cer": {
   "soare": 8,
   "luna": 11,
   "faza": "Primul pătrar",
-  "varsta": 6.2
+  "varsta": 7.4
  },
- "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/horoscop-2026-12-15-1159/horoscop.mp4",
- "raw": "https://raw.githubusercontent.com/galeaserban028-a11y/gim-mob/horoscop/horoscop-2026-12-15.mp4"
+ "video": "https://github.com/galeaserban028-a11y/gim-mob/releases/download/horoscop-2026-12-16/horoscop.mp4",
+ "raw": "https://raw.githubusercontent.com/galeaserban028-a11y/gim-mob/horoscop/horoscop-2026-12-16.mp4"
 }
