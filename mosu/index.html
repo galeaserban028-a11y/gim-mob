@@ -1403,7 +1403,7 @@ $('#epQ').addEventListener('input',list);
 $('#epList').addEventListener('change',e=>{const v=e.target.value;if(e.target.checked){if(sel.size>=N){e.target.checked=false;$('#epFoot').textContent='Poți alege cel mult '+N+' știri.';return}sel.add(v)}else sel.delete(v);label()});
 const free=t=>{const b=$('#epBtn');b.disabled=false;b.querySelector('span').textContent=t||'Fă episodul'};
 async function show(run){const jobs=(await api('actions/runs/'+run.id+'/jobs?per_page=100')).jobs||[];$('#epSteps').hidden=false;
-  const w=jobs.find(j=>/^Scriu/.test(j.name)),m=jobs.filter(j=>/^Montez /.test(j.name)),p=jobs.find(j=>/^Lipesc/.test(j.name)),ok=m.filter(j=>j.conclusion==='success').length,bad=m.filter(j=>j.conclusion==='failure').length,live=run.status!=='completed';
+  const w=jobs.find(j=>/^Scriu/.test(j.name)),m=jobs.filter(j=>/^Montez /.test(j.name)&&j.conclusion!=='skipped'),p=jobs.find(j=>/^Lipesc/.test(j.name)),ok=m.filter(j=>j.conclusion==='success').length,bad=m.filter(j=>j.conclusion==='failure').length,live=run.status!=='completed';
   est('scrie',!w?'on':w.conclusion==='success'?'ok':w.conclusion?'err':'on',!w?'Pornesc…':w.conclusion==='success'?'Gata':w.conclusion?'S-a oprit aici':'Cam 20–40 de minute');
   est('monteaza',m.length?(m.every(j=>j.conclusion)?(ok?'ok':'err'):'on'):'',m.length?ok+' din '+m.length+' gata'+(bad?' · '+bad+' n-au ieșit':''):'');
   est('publica',p&&p.conclusion&&p.conclusion!=='skipped'?(p.conclusion==='success'?'ok':'err'):p&&p.status==='in_progress'?'on':'',p&&p.conclusion==='success'?'Clipurile sunt mai jos':'');
