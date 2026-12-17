@@ -1,81 +1,78 @@
 name: Moșu' Explică (clipurile zilei)
+# Un episod lung + TikTok-urile tăiate din el. Scrie și înregistrează o dată, apoi montează toate bucățile în paralel.
 on:
   schedule:
-    - cron: '7 5 * * *'   # 07:07 ora României iarna (08:07 vara) — clipurile gata pe la prânz
+    - cron: '7 5 * * *'   # 07:07 ora României iarna (08:07 vara)
   workflow_dispatch:
     inputs:
-      clipuri:
-        description: 'Câte clipuri scurte (5-8)'
-        required: false
-        default: '5'
-      minute:
-        description: 'Cât să aibă minim videoul de YouTube (minute)'
-        required: false
-        default: '8'
-      lung:
-        description: 'Fă și videoul lung pentru YouTube: da / nu'
-        required: false
-        default: 'da'
-      saptamana:
-        description: 'Fă și rezumatul săptămânii acum: da / nu (duminica îl face oricum)'
-        required: false
-        default: 'nu'
-      test:
-        description: 'Probă (nu publică nimic): da / nu'
-        required: false
-        default: 'nu'
-permissions:
-  contents: write
-concurrency:
-  group: mosu-zilnic
-  cancel-in-progress: false
+      tiktok: { description: 'Câte TikTok-uri din episod (1-8)', required: false, default: '6' }
+      alese: { description: 'Linkurile știrilor alese, separate cu | (gol = alege Moșu)', required: false, default: '' }
+      saptamana: { description: 'Fă și rezumatul săptămânii: da / nu', required: false, default: 'nu' }
+      test: { description: 'Probă (nu publică nimic): da / nu', required: false, default: 'nu' }
+permissions: { contents: write }
+concurrency: { group: mosu-zilnic, cancel-in-progress: false }
+env: { TZ: Europe/Bucharest }
 jobs:
-  mosu:
+  scrie:
+    name: Scriu și înregistrez
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 180
+    outputs: { bucati: '${{ steps.s.outputs.bucati }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: actions/cache@v4
         with: { path: ~/.cache/huggingface, key: whisper-small-v1 }
-      - name: Whisper (subtitrare exactă)
-        run: pip install -q faster-whisper || echo "Whisper nu s-a instalat; subtitrarea merge pe varianta veche"
+      - run: pip install -q faster-whisper || echo "Fără Whisper; subtitrarea merge pe varianta veche"
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Pregătesc robotul
-        run: npm i --no-save --no-package-lock playwright-core@1 && google-chrome --version
-      - name: ffmpeg + fonturi
-        run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core >/dev/null 2>&1 || true
-      - name: Voci reale reporteri (OpenVoice V2, MIT)
-        continue-on-error: true
-        env:
-          BUBI_VOCE: ${{ secrets.BUBI_VOCE }}
-          BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
-          VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
-        run: |
-          [ -n "$BUBI_VOCE$BOBO_VOCE$VOCE_CHEIE" ] || { echo 'Fără mostre de voce: rămân vocile AI'; exit 0; }
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q librosa soundfile unidecode inflect eng_to_ipa cn2an pypinyin jieba huggingface_hub
-          pip install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
-          python -c "from huggingface_hub import snapshot_download as s; s('myshell-ai/OpenVoiceV2',allow_patterns=['converter/*'],local_dir='ckpt_v2')"
-      - name: Moșu' alege știrile și face clipurile
+        with: { node-version: 20 }
+      - run: npm i --no-save --no-package-lock playwright-core@1
+      - id: s
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
-          BUBI_VOCE: ${{ secrets.BUBI_VOCE }}
-          BOBO_VOCE: ${{ secrets.BOBO_VOCE }}
-          VOCE_CHEIE: ${{ secrets.VOCE_CHEIE }}
-          CLIPURI: ${{ github.event.inputs.clipuri || '5' }}
-          DOAR_LUNG: 'da'
-          LUNG: ${{ github.event.inputs.lung || 'da' }}
-          MINUTE: ${{ github.event.inputs.minute || '8' }}
+          TIKTOK: ${{ github.event.inputs.tiktok || '6' }}
+          ALESE: ${{ github.event.inputs.alese }}
           SAPTAMANA: ${{ github.event.inputs.saptamana || 'nu' }}
-        run: node robot/mosu-zilnic.mjs
-      - name: Public clipurile în aplicație
-        env:
+        run: node robot/mosu-episod.mjs scrie
+      - uses: actions/upload-artifact@v4
+        with: { name: scris, path: out-mosu, retention-days: 3 }
+  monteaza:
+    name: Montez ${{ matrix.id }}
+    needs: scrie
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: { id: '${{ fromJSON(needs.scrie.outputs.bucati) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: scris, path: out-mosu }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save --no-package-lock playwright-core@1
+      - run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          sudo apt-get install -y -qq fonts-noto-core fonts-dejavu-core >/dev/null 2>&1 || true
+      - env: { ID: '${{ matrix.id }}' }
+        run: node robot/mosu-episod.mjs monteaza "$ID"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'video-${{ matrix.id }}', path: 'out-mosu/${{ matrix.id }}.mp4', retention-days: 3, compression-level: 0 }
+  publica:
+    name: Lipesc și public
+    needs: [scrie, monteaza]
+    if: ${{ !cancelled() && needs.scrie.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: scris, path: out-mosu }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'video-*', path: out-mosu, merge-multiple: true }
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - env:
           GH_TOKEN: ${{ github.token }}
           PROBA: ${{ github.event.inputs.test || 'nu' }}
         run: bash robot/mosu-publica.sh

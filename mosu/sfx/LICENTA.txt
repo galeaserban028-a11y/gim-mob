@@ -1,1 +1,2 @@
 Efecte sonore: Kenney (www.kenney.nl), licență Creative Commons CC0 (domeniu public).
+Sunetele tv-*.mp3: compuse pentru Moșu' la Știri (robot/mosu-sunete-tv.py), fără copyright.

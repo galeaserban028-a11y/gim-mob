@@ -37,10 +37,10 @@ function build() {
   world = new THREE.Group(); scene.add(world);
 
   // lights
-  scene.add(new THREE.HemisphereLight(0x9cc0ff, 0x05070c, 0.55));
-  const key = new THREE.DirectionalLight(0xffe2c4, 1.6); key.position.set(3, 5, 7); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xffd9b0, 0x0a0608, 0.6));
+  const key = new THREE.DirectionalLight(0xffd2a0, 1.8); key.position.set(3, 5, 7); scene.add(key);
   const fill = new THREE.DirectionalLight(0x6f9cff, 0.5); fill.position.set(-5, 2, 4); scene.add(fill);
-  for (const [x, col, it] of [[-4.5, 0x2f6dff, 30], [4.5, 0x2f6dff, 30], [0, 0xff2a44, 6]]) { const p = new THREE.PointLight(col, it, 14, 1.6); p.position.set(x, x ? 3.2 : 1.1, x ? -1.5 : 2.2); scene.add(p) }
+  for (const [x, col, it] of [[-4.5, 0xff9a4a, 26], [4.5, 0xff9a4a, 26], [0, 0xff2a44, 6]]) { const p = new THREE.PointLight(col, it, 14, 1.6); p.position.set(x, x ? 3.2 : 1.1, x ? -1.5 : 2.2); scene.add(p) }
 
   // floor: dark, semi-transparent over a mirrored copy of the set = glossy reflection
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: 0x0a1222, transparent: true, opacity: 0.82 }));
@@ -162,7 +162,7 @@ S3D.render = o => {
   if (o.ch && !o.overlay) { if (!charMat.map || charMat.map.image !== o.ch) { charMat.map = new THREE.CanvasTexture(o.ch); charMat.map.colorSpace = THREE.SRGBColorSpace; charMat.needsUpdate = true } charMat.map.needsUpdate = true; charPlane.visible = true } else charPlane.visible = false;
   S3D._W = o.W; S3D._H = o.H;
   const t = o.t || 0;
-  ledMats.forEach((m, i) => { const p = (Math.sin(t * 0.9 + i * 0.7) + 1) / 2; m.color.setRGB(0.05 + 0.08 * p, 0.12 + 0.16 * p, 0.32 + 0.38 * p) });
+  ledMats.forEach((m, i) => { const p = (Math.sin(t * 0.9 + i * 0.7) + 1) / 2; if (i % 3 === 1) m.color.setRGB(0.55 + 0.3 * p, 0.26 + 0.16 * p, 0.08 + 0.05 * p); else m.color.setRGB(0.05 + 0.08 * p, 0.10 + 0.13 * p, 0.28 + 0.3 * p) });
   spotCones.forEach((c, i) => { c.material.opacity = 0.08 + 0.04 * Math.sin(t * 0.7 + i) });
   monMat.color.setRGB(0.1, 0.28 + 0.08 * Math.sin(t * 2), 0.9);
   camFor(!!o.L, o.shot || 0, o.lt || 0, t);
